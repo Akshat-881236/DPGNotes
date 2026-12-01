@@ -376,13 +376,27 @@
       font-size: 0.74rem;
       font-weight: 700;
       cursor: pointer;
-      transition: transform 0.15s, opacity 0.15s;
+      transition: transform 0.15s, opacity 0.15s, box-shadow 0.15s;
       white-space: nowrap;
       font-family: inherit;
     }
-    .ua-action-chip:hover {
-      opacity: 0.9;
+    .ua-action-chip:hover:not(:disabled) {
+      opacity: 0.92;
       transform: translateY(-1px);
+    }
+    .ua-action-chip:disabled {
+      opacity: 0.34;
+      cursor: not-allowed;
+      filter: grayscale(45%);
+      transform: none;
+    }
+    .ua-action-chip.is-active-plan:disabled {
+      opacity: 0.95;
+      filter: none;
+      box-shadow: 0 0 0 1.5px rgba(52, 211, 153, 0.75);
+      background: rgba(16, 185, 129, 0.22) !important;
+      color: #6ee7b7 !important;
+      border-color: rgba(52, 211, 153, 0.65) !important;
     }
     .badge {
       padding: 4px 10px;
@@ -4214,6 +4228,6 @@
       }
     }
   </script>
-  <script type="module" src="admin.js?v=3.6.7"></script>
+  <script type="module" src="admin.js?v=3.6.8"></script>
 </body>
 </html>

@@ -9851,6 +9851,28 @@ window.loadAuditPlansAdmin = async function() {
   }
 };
 
+function uaConfirmDialog(message, options = {}) {
+  if (typeof window.customConfirm === "function") {
+    return window.customConfirm(message, options);
+  }
+  return Promise.resolve(window.confirm(message));
+}
+
+function uaAlertDialog(message, options = {}) {
+  if (typeof window.customAlert === "function") {
+    return window.customAlert(message, options);
+  }
+  window.alert(message);
+  return Promise.resolve();
+}
+
+function uaPromptDialog(message, defaultValue = "") {
+  if (typeof window.customPrompt === "function") {
+    return window.customPrompt(message, defaultValue);
+  }
+  return Promise.resolve(window.prompt(message, defaultValue));
+}
+
 window.filterAuditUsersAdmin = function() {
   const userBody = document.getElementById("uaAdminUsersTableBody");
   if (!userBody) return;
@@ -9865,13 +9887,37 @@ window.filterAuditUsersAdmin = function() {
     userBody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding:1.5rem; color:var(--admin-muted);">No matching contributors found.</td></tr>`;
     return;
   }
+  const tierStyles = {
+    go: "background:rgba(56,189,248,0.18); color:#7dd3fc; border-color:rgba(56,189,248,0.32);",
+    pro: "background:rgba(99,102,241,0.24); color:#c7d2fe; border-color:rgba(99,102,241,0.38);",
+    plus: "background:rgba(16,185,129,0.2); color:#6ee7b7; border-color:rgba(16,185,129,0.35);",
+    free: "background:rgba(148,163,184,0.15); color:#cbd5e1; border-color:rgba(148,163,184,0.25);"
+  };
   userBody.innerHTML = list.map((u) => {
     const isPaid = Boolean(u.plan?.active);
+    const activePlanId = isPaid && u.plan?.id ? String(u.plan.id).toLowerCase() : "free";
     const planLabel = isPaid ? `${u.plan.name} (${u.plan.daysRemaining}d left)` : "Freemium";
     const planBg = isPaid ? "rgba(16,185,129,0.18)" : "rgba(99,102,241,0.16)";
     const planColor = isPaid ? "#6ee7b7" : "#a5b4fc";
     const ut = u.usedToday || {};
     const safeUid = escapeUaAdminHtml(u.uid);
+
+    const makeTierBtn = (tierKey, labelText) => {
+      const isCurrent = activePlanId === tierKey;
+      // Once a paid plan is given, lock other paid plan buttons (and current button); keep Free enabled so Admin can reset/revoke cleanly
+      const isDisabled = isCurrent || (isPaid && tierKey !== "free");
+      const cls = `ua-action-chip${isCurrent ? " is-active-plan" : ""}`;
+      const title = isCurrent
+        ? `Currently on ${labelText} plan`
+        : isDisabled
+          ? "Click Free first to reset the active paid plan before switching tiers"
+          : tierKey === "free"
+            ? "Revoke active paid plan and reset to Freemium"
+            : `Assign ${labelText} plan (30 days)`;
+      const text = isCurrent ? `${labelText} &#10003;` : labelText;
+      return `<button type="button" class="${cls}" data-ua-uid="${safeUid}" data-ua-plan="${tierKey}" style="${tierStyles[tierKey]}" title="${escapeUaAdminHtml(title)}" ${isDisabled ? "disabled" : ""} onclick="window.assignAuditPlanAdmin('${safeUid}', '${tierKey}')">${text}</button>`;
+    };
+
     return `<tr>
       <td>
         <div style="font-weight:700; color:white;">${escapeUaAdminHtml(u.name || "Contributor")}${u.isVerifiedContributor ? ' <span title="Verified Contributor" style="color:#34d399; font-size:0.75rem;">&#10004;</span>' : ""}</div>
@@ -9882,10 +9928,10 @@ window.filterAuditUsersAdmin = function() {
       <td style="font-size:0.82rem; color:#38bdf8; white-space:nowrap;">${u.totalAuditsRun || 0} Audits &bull; ${u.totalLivePreviewsRun || 0} Live</td>
       <td style="text-align:right; white-space:nowrap;">
         <div class="ua-plan-actions">
-          <button type="button" class="ua-action-chip" style="background:rgba(56,189,248,0.18); color:#7dd3fc; border-color:rgba(56,189,248,0.32);" onclick="window.assignAuditPlanAdmin('${safeUid}', 'go')">Go</button>
-          <button type="button" class="ua-action-chip" style="background:rgba(99,102,241,0.24); color:#c7d2fe; border-color:rgba(99,102,241,0.38);" onclick="window.assignAuditPlanAdmin('${safeUid}', 'pro')">Pro</button>
-          <button type="button" class="ua-action-chip" style="background:rgba(16,185,129,0.2); color:#6ee7b7; border-color:rgba(16,185,129,0.35);" onclick="window.assignAuditPlanAdmin('${safeUid}', 'plus')">Plus</button>
-          <button type="button" class="ua-action-chip" style="background:rgba(148,163,184,0.15); color:#cbd5e1; border-color:rgba(148,163,184,0.25);" onclick="window.assignAuditPlanAdmin('${safeUid}', 'free')">Free</button>
+          ${makeTierBtn("go", "Go")}
+          ${makeTierBtn("pro", "Pro")}
+          ${makeTierBtn("plus", "Plus")}
+          ${makeTierBtn("free", "Free")}
         </div>
       </td>
     </tr>`;
@@ -9894,7 +9940,13 @@ window.filterAuditUsersAdmin = function() {
 
 window.approveAuditPlanRequestAdmin = async function(requestId) {
   const adminToken = localStorage.getItem("adminToken");
-  if ((!adminToken && !auth.currentUser) || !confirm("Approve manual payment and activate 30-day plan for this contributor?")) return;
+  if (!adminToken && !auth.currentUser) return;
+  const confirmed = await uaConfirmDialog(
+    "Approve this manual payment request and activate the 30-day audit plan for this contributor?",
+    { title: "Approve Plan Upgrade?", confirmText: "Approve & Activate", isDanger: false }
+  );
+  if (!confirmed) return;
+
   const apiBase = getUaAdminApiBase();
   let apiDone = false;
   if (adminToken) {
@@ -9907,7 +9959,7 @@ window.approveAuditPlanRequestAdmin = async function(requestId) {
       const data = await res.json().catch(() => ({}));
       if (res.ok && data.success) {
         apiDone = true;
-        alert(data.message || "Plan approved.");
+        await uaAlertDialog(data.message || "Plan approved and activated successfully.", { title: "Success" });
       }
     } catch (_e) {}
   }
@@ -9946,9 +9998,9 @@ window.approveAuditPlanRequestAdmin = async function(requestId) {
         expiresAt,
         approvedBy: adminEmail
       });
-      alert(`${plan.name} approved and activated for ${reqData.userName || reqData.userEmail || reqData.uid}.`);
+      await uaAlertDialog(`${plan.name} approved and activated for ${reqData.userName || reqData.userEmail || reqData.uid}.`, { title: "Success" });
     } catch (fbErr) {
-      alert(`Error approving plan: ${fbErr.message}`);
+      await uaAlertDialog(`Error approving plan: ${fbErr.message}`, { title: "Approval Failed", isDanger: true });
     }
   }
   window.loadAuditPlansAdmin();
@@ -9956,8 +10008,10 @@ window.approveAuditPlanRequestAdmin = async function(requestId) {
 
 window.rejectAuditPlanRequestAdmin = async function(requestId) {
   const adminToken = localStorage.getItem("adminToken");
-  const reason = prompt("Reason for rejecting this payment request:", "UTR / payment transaction could not be verified.");
-  if (reason === null || (!adminToken && !auth.currentUser)) return;
+  if (!adminToken && !auth.currentUser) return;
+  const reason = await uaPromptDialog("Enter reason for rejecting this payment request:", "UTR / payment transaction could not be verified.");
+  if (reason === null) return;
+
   const apiBase = getUaAdminApiBase();
   let apiDone = false;
   if (adminToken) {
@@ -9970,7 +10024,7 @@ window.rejectAuditPlanRequestAdmin = async function(requestId) {
       const data = await res.json().catch(() => ({}));
       if (res.ok && data.success) {
         apiDone = true;
-        alert(data.message || "Request rejected.");
+        await uaAlertDialog(data.message || "Request rejected.", { title: "Request Rejected" });
       }
     } catch (_e) {}
   }
@@ -9984,9 +10038,9 @@ window.rejectAuditPlanRequestAdmin = async function(requestId) {
         rejectedAtMs: Date.now(),
         rejectedBy: adminEmail
       });
-      alert("Plan upgrade request rejected.");
+      await uaAlertDialog("Plan upgrade request rejected.", { title: "Request Rejected" });
     } catch (fbErr) {
-      alert(`Error rejecting request: ${fbErr.message}`);
+      await uaAlertDialog(`Error rejecting request: ${fbErr.message}`, { title: "Error", isDanger: true });
     }
   }
   window.loadAuditPlansAdmin();
@@ -9997,8 +10051,32 @@ window.assignAuditPlanAdmin = async function(uid, planId) {
   const planKey = String(planId || "free").toLowerCase().trim();
   const plan = UA_ADMIN_PLANS[planKey];
   if (!plan || (!adminToken && !auth.currentUser)) return;
-  const label = planKey === "free" ? "FREEMIUM (reset paid plan)" : `${plan.name.toUpperCase()} (30 days)`;
-  if (!confirm(`Assign ${label} to this contributor?`)) return;
+
+  const cached = uaAdminUsersCache.find((u) => u.uid === uid) || {};
+  const currentActiveId = (cached.plan?.active && cached.plan?.id) ? String(cached.plan.id).toLowerCase() : "free";
+  if (currentActiveId === planKey) {
+    await uaAlertDialog(`${cached.name || cached.email || "Contributor"} is already on the ${plan.name} plan.`, { title: "No Change Needed" });
+    return;
+  }
+  if (currentActiveId !== "free" && planKey !== "free") {
+    await uaAlertDialog(`${cached.name || cached.email || "Contributor"} already has an active paid plan (${cached.plan?.name || currentActiveId.toUpperCase()}). Please click "Free" first to reset their current plan before assigning another tier.`, { title: "Plan Already Active" });
+    return;
+  }
+
+  const targetName = cached.name || cached.email || uid;
+  const confirmMsg = planKey === "free"
+    ? `Revoke the active paid plan for ${targetName} (${cached.email || ""}) and reset them to Freemium?`
+    : `Assign ${plan.name} (₹${plan.priceInr} • 30 Days validity) to ${targetName} (${cached.email || ""})?`;
+  const confirmed = await uaConfirmDialog(confirmMsg, {
+    title: planKey === "free" ? "Revoke Paid Plan?" : "Confirm Plan Assignment",
+    confirmText: planKey === "free" ? "Yes, Reset to Free" : `Assign ${plan.name}`,
+    isDanger: planKey === "free"
+  });
+  if (!confirmed) return;
+
+  const rowBtns = Array.from(document.querySelectorAll(`.ua-action-chip[data-ua-uid]`))
+    .filter((b) => b.getAttribute("data-ua-uid") === uid);
+  rowBtns.forEach((b) => { b.disabled = true; });
 
   const apiBase = getUaAdminApiBase();
   let apiDone = false;
@@ -10012,14 +10090,13 @@ window.assignAuditPlanAdmin = async function(uid, planId) {
       const data = await res.json().catch(() => ({}));
       if (res.ok && data.success) {
         apiDone = true;
-        alert(data.message || `Assigned ${plan.name}.`);
+        await uaAlertDialog(data.message || `Assigned ${plan.name} successfully.`, { title: "Success" });
       }
     } catch (_e) {}
   }
 
   if (!apiDone) {
     try {
-      const cached = uaAdminUsersCache.find((u) => u.uid === uid) || {};
       const now = Date.now();
       const adminEmail = auth.currentUser?.email || auth.currentUser?.uid || "admin";
       const activePlan = planKey === "free"
@@ -10046,9 +10123,14 @@ window.assignAuditPlanAdmin = async function(uid, planId) {
       }
 
       await setDoc(doc(db, "url_analyzer_users", uid), updatePayload, { merge: true });
-      alert(`Assigned ${plan.name} to ${cached.name || cached.email || uid} directly via Firestore.`);
+      await uaAlertDialog(
+        planKey === "free"
+          ? `Reset ${targetName} back to Freemium.`
+          : `Assigned ${plan.name} (30 days) to ${targetName}.`,
+        { title: "Success" }
+      );
     } catch (fbErr) {
-      alert(`Error assigning plan: ${fbErr.message}`);
+      await uaAlertDialog(`Error assigning plan: ${fbErr.message}`, { title: "Error", isDanger: true });
     }
   }
   window.loadAuditPlansAdmin();
