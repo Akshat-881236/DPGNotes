@@ -429,7 +429,7 @@ service cloud.firestore {
 
     match /url_analyzer_users/{userId} {
       allow read: if request.auth != null && (request.auth.uid == userId || isDPGAdmin());
-      allow write: if false;
+      allow write: if isDPGAdmin();
     }
 
     match /url_analyzer_audits/{auditId} {

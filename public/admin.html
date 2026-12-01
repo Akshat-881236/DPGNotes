@@ -292,32 +292,97 @@
     .table-responsive-wrapper::-webkit-scrollbar-thumb:hover {
       background: var(--admin-primary);
     }
-    .data-table { 
+    .table-responsive {
+      width: 100%;
+      overflow-x: auto;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 12px;
+      background: rgba(15, 23, 42, 0.45);
+    }
+    .table-responsive::-webkit-scrollbar {
+      height: 6px;
+      width: 6px;
+    }
+    .table-responsive::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.4);
+    }
+    .table-responsive::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.16);
+      border-radius: 4px;
+    }
+    .data-table,
+    .admin-table { 
       width: 100%; 
       border-collapse: collapse; 
       text-align: left; 
     }
-    .data-table thead th { 
+    .admin-table {
+      min-width: 680px;
+    }
+    .data-table thead th,
+    .admin-table thead th { 
       position: sticky;
       top: 0;
       background: #151a28;
       padding: 0.9rem 1rem; 
       color: var(--admin-muted); 
       font-weight: 600; 
-      font-size: 0.8rem;
+      font-size: 0.78rem;
       text-transform: uppercase;
       letter-spacing: 0.04em;
       border-bottom: 1px solid var(--admin-border);
       z-index: 2;
       white-space: nowrap;
     }
-    .data-table td {
+    .data-table td,
+    .admin-table td {
       padding: 0.85rem 1rem;
-      border-bottom: 1px solid rgba(255,255,255,0.02);
+      border-bottom: 1px solid rgba(255,255,255,0.04);
       vertical-align: middle;
     }
-    .data-table tbody tr:hover {
-      background: rgba(255, 255, 255, 0.02);
+    .data-table tbody tr:hover,
+    .admin-table tbody tr:hover {
+      background: rgba(255, 255, 255, 0.03);
+    }
+    .audit-plans-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 1.5rem;
+    }
+    .audit-plans-header h1 {
+      font-size: clamp(1.25rem, 2.5vw, 1.85rem);
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .ua-plan-actions {
+      display: inline-flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 6px;
+      flex-wrap: nowrap;
+    }
+    .ua-action-chip {
+      border: 1px solid transparent;
+      border-radius: 7px;
+      padding: 4px 9px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.15s, opacity 0.15s;
+      white-space: nowrap;
+      font-family: inherit;
+    }
+    .ua-action-chip:hover {
+      opacity: 0.9;
+      transform: translateY(-1px);
     }
     .badge {
       padding: 4px 10px;
@@ -3678,44 +3743,47 @@
 
       <!-- AI URL Analyzer: Manage Audit Plan & Usage Analytics -->
       <section id="view-audit-plans" class="view-section">
-        <div class="admin-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
-          <div>
+        <div class="audit-plans-header">
+          <div style="flex:1 1 280px; min-width:0;">
             <h1><i class="ri-radar-line" style="color:#818cf8;"></i> Manage Audit Plan &amp; AI URL Analyzer Analytics</h1>
             <p style="color:var(--admin-muted); font-size:0.85rem; margin-top:4px;">
               Monitor verified contributor adoption, approve manual INR plan upgrades, or assign Go / Pro / Plus plans directly.
             </p>
           </div>
-          <button class="btn-action" onclick="window.loadAuditPlansAdmin && window.loadAuditPlansAdmin()" style="padding:8px 14px; border-radius:8px; background:rgba(99,102,241,0.2); border:1px solid rgba(99,102,241,0.4); color:#c7d2fe; cursor:pointer; font-weight:700;">
-            <i class="ri-refresh-line"></i> Refresh Telemetry
-          </button>
+          <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+            <span id="uaAdminDataSourceBadge" style="display:none; font-size:0.74rem; font-weight:700; padding:4px 10px; border-radius:999px; background:rgba(16,185,129,0.14); color:#34d399; border:1px solid rgba(16,185,129,0.3);"></span>
+            <button class="btn-action" onclick="window.loadAuditPlansAdmin && window.loadAuditPlansAdmin()" style="padding:8px 14px; border-radius:8px; background:rgba(99,102,241,0.2); border:1px solid rgba(99,102,241,0.4); color:#c7d2fe; cursor:pointer; font-weight:700; display:inline-flex; align-items:center; gap:6px;">
+              <i class="ri-refresh-line"></i> Refresh Telemetry
+            </button>
+          </div>
         </div>
 
         <div class="stats-grid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:1rem; margin-bottom:1.5rem;">
-          <div class="stat-card" style="background:rgba(15,23,42,0.85); border:1px solid var(--admin-border); border-radius:12px; padding:1.1rem;">
+          <div class="stat-card" style="background:rgba(15,23,42,0.85); border:1px solid var(--admin-border); border-radius:12px; padding:1.1rem; display:flex; flex-direction:column; gap:4px;">
             <div style="font-size:0.75rem; color:var(--admin-muted); font-weight:700;">VERIFIED CONTRIBUTORS USING ANALYZER</div>
-            <div id="uaAdminVerifiedUsersCount" style="font-size:1.7rem; font-weight:800; color:#818cf8; margin-top:6px;">0</div>
+            <div id="uaAdminVerifiedUsersCount" style="font-size:1.7rem; font-weight:800; color:#818cf8; margin-top:2px;">0</div>
             <div style="font-size:0.74rem; color:#94a3b8;">Total linked accounts: <strong id="uaAdminTotalUsersCount">0</strong></div>
           </div>
-          <div class="stat-card" style="background:rgba(15,23,42,0.85); border:1px solid var(--admin-border); border-radius:12px; padding:1.1rem;">
+          <div class="stat-card" style="background:rgba(15,23,42,0.85); border:1px solid var(--admin-border); border-radius:12px; padding:1.1rem; display:flex; flex-direction:column; gap:4px;">
             <div style="font-size:0.75rem; color:var(--admin-muted); font-weight:700;">ACTIVE PAID AUDIT PLANS</div>
-            <div id="uaAdminPaidPlansCount" style="font-size:1.7rem; font-weight:800; color:#34d399; margin-top:6px;">0</div>
+            <div id="uaAdminPaidPlansCount" style="font-size:1.7rem; font-weight:800; color:#34d399; margin-top:2px;">0</div>
             <div style="font-size:0.74rem; color:#94a3b8;">Pending manual approvals: <strong id="uaAdminPendingReqCount">0</strong></div>
           </div>
-          <div class="stat-card" style="background:rgba(15,23,42,0.85); border:1px solid var(--admin-border); border-radius:12px; padding:1.1rem;">
+          <div class="stat-card" style="background:rgba(15,23,42,0.85); border:1px solid var(--admin-border); border-radius:12px; padding:1.1rem; display:flex; flex-direction:column; gap:4px;">
             <div style="font-size:0.75rem; color:var(--admin-muted); font-weight:700;">TOTAL AUDITS &amp; LIVE PREVIEWS</div>
-            <div id="uaAdminTotalAuditsRun" style="font-size:1.7rem; font-weight:800; color:#38bdf8; margin-top:6px;">0</div>
+            <div id="uaAdminTotalAuditsRun" style="font-size:1.7rem; font-weight:800; color:#38bdf8; margin-top:2px;">0</div>
             <div style="font-size:0.74rem; color:#94a3b8;">Live Previews: <strong id="uaAdminTotalLiveRun">0</strong> &bull; Saved: <strong id="uaAdminSavedAuditsCount">0</strong></div>
           </div>
-          <div class="stat-card" style="background:rgba(15,23,42,0.85); border:1px solid var(--admin-border); border-radius:12px; padding:1.1rem;">
+          <div class="stat-card" style="background:rgba(15,23,42,0.85); border:1px solid var(--admin-border); border-radius:12px; padding:1.1rem; display:flex; flex-direction:column; gap:4px;">
             <div style="font-size:0.75rem; color:var(--admin-muted); font-weight:700;">DPGCOINS PLAN REVENUE</div>
-            <div id="uaAdminCoinsRevenue" style="font-size:1.7rem; font-weight:800; color:#fbbf24; margin-top:6px;">0</div>
+            <div id="uaAdminCoinsRevenue" style="font-size:1.7rem; font-weight:800; color:#fbbf24; margin-top:2px;">0</div>
             <div style="font-size:0.74rem; color:#94a3b8;">Credited directly to Admin Vault</div>
           </div>
         </div>
 
         <div style="background:rgba(15,23,42,0.85); border:1px solid var(--admin-border); border-radius:14px; padding:1.2rem; margin-bottom:1.6rem;">
-          <h3 style="margin:0 0 0.8rem 0; font-size:1.1rem; color:#fbbf24;"><i class="ri-bill-line"></i> Plan Upgrade Requests (DPGCoins Auto-Approved &amp; Manual INR Pending)</h3>
-          <div class="table-responsive" style="max-height:360px; overflow-y:auto;">
+          <h3 style="margin:0 0 0.9rem 0; font-size:1.05rem; color:#fbbf24; display:flex; align-items:center; gap:8px; flex-wrap:wrap;"><i class="ri-bill-line"></i> Plan Upgrade Requests (DPGCoins Auto-Approved &amp; Manual INR Pending)</h3>
+          <div class="table-responsive" style="max-height:360px;">
             <table class="admin-table">
               <thead>
                 <tr>
@@ -3735,11 +3803,11 @@
         </div>
 
         <div style="background:rgba(15,23,42,0.85); border:1px solid var(--admin-border); border-radius:14px; padding:1.2rem;">
-          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:0.8rem;">
-            <h3 style="margin:0; font-size:1.1rem; color:white;"><i class="ri-group-line" style="color:#38bdf8;"></i> Contributor Usage Analytics &amp; Direct Plan Management</h3>
-            <input type="text" id="uaAdminSearchUser" class="admin-input" placeholder="Search contributor email / name..." style="width:250px; margin:0; padding:6px 12px;" oninput="window.filterAuditUsersAdmin && window.filterAuditUsersAdmin()">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:0.9rem;">
+            <h3 style="margin:0; font-size:1.05rem; color:white; display:flex; align-items:center; gap:8px; flex-wrap:wrap;"><i class="ri-group-line" style="color:#38bdf8;"></i> Contributor Usage Analytics &amp; Direct Plan Management</h3>
+            <input type="text" id="uaAdminSearchUser" class="admin-input" placeholder="Search contributor email / name..." style="flex:1 1 220px; max-width:300px; margin:0; padding:7px 12px;" oninput="window.filterAuditUsersAdmin && window.filterAuditUsersAdmin()">
           </div>
-          <div class="table-responsive" style="max-height:420px; overflow-y:auto;">
+          <div class="table-responsive" style="max-height:420px;">
             <table class="admin-table">
               <thead>
                 <tr>
@@ -4146,6 +4214,6 @@
       }
     }
   </script>
-  <script type="module" src="admin.js?v=3.6.6"></script>
+  <script type="module" src="admin.js?v=3.6.7"></script>
 </body>
 </html>
