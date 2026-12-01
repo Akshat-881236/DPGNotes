@@ -9507,3 +9507,148 @@ window.submitAdminVaultTransfer = async function(event) {
     }
   }
 };
+
+// ==========================================
+// AI URL ANALYZER: MANAGE AUDIT PLAN ADMIN
+// ==========================================
+let uaAdminUsersCache = [];
+
+window.loadAuditPlansAdmin = async function() {
+  const reqBody = document.getElementById("uaAdminRequestsTableBody");
+  const userBody = document.getElementById("uaAdminUsersTableBody");
+  if (!reqBody || !userBody) return;
+
+  const adminToken = localStorage.getItem("adminToken");
+  if (!adminToken) return;
+
+  const apiBase = (typeof window.API_BASE_URL === "string" && window.API_BASE_URL && window.API_BASE_URL !== "undefined")
+    ? window.API_BASE_URL.replace(/\/+$/, "")
+    : "https://dpgnotes.onrender.com";
+
+  reqBody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:1.5rem; color:var(--admin-muted);">Loading requests...</td></tr>`;
+  userBody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding:1.5rem; color:var(--admin-muted);">Loading analytics...</td></tr>`;
+
+  try {
+    const res = await fetch(`${apiBase}/api/admin/url-analyzer/overview`, {
+      headers: { Authorization: `Bearer ${adminToken}` }
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.success) throw new Error(data.error || "Failed to load Audit Plan analytics.");
+
+    const st = data.stats || {};
+    const setEl = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = String(v); };
+    setEl("uaAdminVerifiedUsersCount", st.verifiedContributorsUsingAnalyzer ?? 0);
+    setEl("uaAdminTotalUsersCount", st.totalContributorsUsingAnalyzer ?? 0);
+    setEl("uaAdminPaidPlansCount", st.activePaidPlans ?? 0);
+    setEl("uaAdminPendingReqCount", st.pendingRequestsCount ?? 0);
+    setEl("uaAdminTotalAuditsRun", st.totalAuditsRun ?? 0);
+    setEl("uaAdminTotalLiveRun", st.totalLivePreviewsRun ?? 0);
+    setEl("uaAdminSavedAuditsCount", st.savedCloudAuditsCount ?? 0);
+    setEl("uaAdminCoinsRevenue", Number(st.totalCoinsRevenue || 0).toLocaleString());
+
+    const reqs = Array.isArray(data.requests) ? data.requests : [];
+    if (reqs.length === 0) {
+      reqBody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:1.5rem; color:var(--admin-muted);">No plan upgrade requests found.</td></tr>`;
+    } else {
+      reqBody.innerHTML = reqs.map((r) => {
+        const status = r.status || "pending";
+        const badgeColor = status === "approved" || status === "auto_approved" ? "#34d399" : (status === "rejected" ? "#f87171" : "#fbbf24");
+        const payMeta = r.paymentMethod === "dpg_coins"
+          ? `<span style="color:#fbbf24;">DPGCoins Auto-Upgrade</span>`
+          : `<div>Manual UPI: <code>${r.utrOrRef || "-"}</code></div><div style="font-size:0.72rem; color:#94a3b8;">${r.payerContact || ""} ${r.notes || ""}</div>`;
+        const amtText = r.paymentMethod === "dpg_coins"
+          ? `${Number(r.amountCoins || 0).toLocaleString()} Coins`
+          : `&#8377;${Number(r.amountInr || 0)}`;
+        const actionHtml = status === "pending"
+          ? `<button class="admin-btn" style="background:rgba(34,197,94,0.2); color:#4ade80; padding:4px 10px; font-size:0.75rem; margin-right:6px;" onclick="window.approveAuditPlanRequestAdmin('${r.id}')">Approve</button>
+             <button class="admin-btn" style="background:rgba(239,68,68,0.2); color:#f87171; padding:4px 10px; font-size:0.75rem;" onclick="window.rejectAuditPlanRequestAdmin('${r.id}')">Reject</button>`
+          : `<span style="font-size:0.75rem; color:#94a3b8;">Processed</span>`;
+        return `<tr>
+          <td><div style="font-weight:700; color:white;">${r.userName || "Contributor"}</div><div style="font-size:0.75rem; color:#94a3b8;">${r.userEmail || ""}</div></td>
+          <td style="font-weight:700; color:#c7d2fe;">${r.planName || r.planId}</td>
+          <td>${payMeta}</td>
+          <td>${amtText}</td>
+          <td><span style="color:${badgeColor}; font-weight:700; text-transform:uppercase; font-size:0.75rem;">${status}</span></td>
+          <td style="text-align:right; white-space:nowrap;">${actionHtml}</td>
+        </tr>`;
+      }).join("");
+    }
+
+    uaAdminUsersCache = Array.isArray(data.users) ? data.users : [];
+    window.filterAuditUsersAdmin();
+  } catch (err) {
+    console.error("loadAuditPlansAdmin error:", err);
+    reqBody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:#ef4444;">${err.message}</td></tr>`;
+    userBody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:#ef4444;">${err.message}</td></tr>`;
+  }
+};
+
+window.filterAuditUsersAdmin = function() {
+  const userBody = document.getElementById("uaAdminUsersTableBody");
+  if (!userBody) return;
+  const q = (document.getElementById("uaAdminSearchUser")?.value || "").trim().toLowerCase();
+  const list = uaAdminUsersCache.filter((u) => !q || (u.name || "").toLowerCase().includes(q) || (u.email || "").toLowerCase().includes(q) || (u.studentId || "").toLowerCase().includes(q));
+  if (list.length === 0) {
+    userBody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding:1.5rem; color:var(--admin-muted);">No matching contributors found.</td></tr>`;
+    return;
+  }
+  userBody.innerHTML = list.map((u) => {
+    const planLabel = u.plan?.active ? `${u.plan.name} (${u.plan.daysRemaining}d left)` : "Freemium";
+    const ut = u.usedToday || {};
+    return `<tr>
+      <td><div style="font-weight:700; color:white;">${u.name || "Contributor"}</div><div style="font-size:0.75rem; color:#94a3b8;">${u.email || ""} ${u.studentId ? `&bull; ${u.studentId}` : ""}</div></td>
+      <td><span style="background:rgba(99,102,241,0.2); color:#a5b4fc; padding:3px 9px; border-radius:8px; font-size:0.75rem; font-weight:700;">${planLabel}</span></td>
+      <td style="font-size:0.82rem; color:#cbd5e1;">${ut.quickToday || 0} / ${ut.deepToday || 0} / ${ut.liveToday || 0}</td>
+      <td style="font-size:0.82rem; color:#38bdf8;">${u.totalAuditsRun || 0} Audits &bull; ${u.totalLivePreviewsRun || 0} Live</td>
+      <td style="text-align:right; white-space:nowrap;">
+        <button class="admin-btn" style="background:rgba(56,189,248,0.18); color:#7dd3fc; padding:3px 7px; font-size:0.72rem;" onclick="window.assignAuditPlanAdmin('${u.uid}', 'go')">Go</button>
+        <button class="admin-btn" style="background:rgba(99,102,241,0.25); color:#c7d2fe; padding:3px 7px; font-size:0.72rem;" onclick="window.assignAuditPlanAdmin('${u.uid}', 'pro')">Pro</button>
+        <button class="admin-btn" style="background:rgba(16,185,129,0.2); color:#6ee7b7; padding:3px 7px; font-size:0.72rem;" onclick="window.assignAuditPlanAdmin('${u.uid}', 'plus')">Plus</button>
+        <button class="admin-btn" style="background:rgba(148,163,184,0.15); color:#cbd5e1; padding:3px 7px; font-size:0.72rem;" onclick="window.assignAuditPlanAdmin('${u.uid}', 'free')">Free</button>
+      </td>
+    </tr>`;
+  }).join("");
+};
+
+window.approveAuditPlanRequestAdmin = async function(requestId) {
+  const adminToken = localStorage.getItem("adminToken");
+  if (!adminToken || !confirm("Approve manual payment and activate 30-day plan for this contributor?")) return;
+  const apiBase = (typeof window.API_BASE_URL === "string" && window.API_BASE_URL && window.API_BASE_URL !== "undefined") ? window.API_BASE_URL.replace(/\/+$/, "") : "https://dpgnotes.onrender.com";
+  const res = await fetch(`${apiBase}/api/admin/url-analyzer/approve-plan`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${adminToken}` },
+    body: JSON.stringify({ requestId })
+  });
+  const data = await res.json().catch(() => ({}));
+  alert(data.message || data.error || "Done");
+  window.loadAuditPlansAdmin();
+};
+
+window.rejectAuditPlanRequestAdmin = async function(requestId) {
+  const adminToken = localStorage.getItem("adminToken");
+  const reason = prompt("Reason for rejecting this payment request:", "UTR / payment transaction could not be verified.");
+  if (reason === null || !adminToken) return;
+  const apiBase = (typeof window.API_BASE_URL === "string" && window.API_BASE_URL && window.API_BASE_URL !== "undefined") ? window.API_BASE_URL.replace(/\/+$/, "") : "https://dpgnotes.onrender.com";
+  const res = await fetch(`${apiBase}/api/admin/url-analyzer/reject-plan`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${adminToken}` },
+    body: JSON.stringify({ requestId, adminNote: reason })
+  });
+  const data = await res.json().catch(() => ({}));
+  alert(data.message || data.error || "Done");
+  window.loadAuditPlansAdmin();
+};
+
+window.assignAuditPlanAdmin = async function(uid, planId) {
+  const adminToken = localStorage.getItem("adminToken");
+  if (!adminToken || !confirm(`Assign ${planId.toUpperCase()} plan (30 days) to this contributor?`)) return;
+  const apiBase = (typeof window.API_BASE_URL === "string" && window.API_BASE_URL && window.API_BASE_URL !== "undefined") ? window.API_BASE_URL.replace(/\/+$/, "") : "https://dpgnotes.onrender.com";
+  const res = await fetch(`${apiBase}/api/admin/url-analyzer/set-plan`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${adminToken}` },
+    body: JSON.stringify({ uid, planId, durationDays: 30 })
+  });
+  const data = await res.json().catch(() => ({}));
+  alert(data.message || data.error || "Done");
+  window.loadAuditPlansAdmin();
+};

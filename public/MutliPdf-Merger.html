@@ -68,32 +68,41 @@
   .danger { color:var(--danger); }
   input, select { color:var(--text); background:var(--surface); border:1px solid var(--border); border-radius:9px; padding:.6rem .7rem; }
   .app { max-width:1440px; margin:auto; padding:clamp(14px,3vw,34px); }
-  header { display:flex; gap:16px; align-items:center; justify-content:space-between; flex-wrap:wrap; margin-bottom:22px; }
-  h1 { font-size:clamp(1.45rem,3vw,2rem); margin:0; letter-spacing:-.03em; }
+  header { display:flex; gap:12px; align-items:center; justify-content:space-between; flex-wrap:nowrap; margin-bottom:22px; overflow-x:auto; scrollbar-width:none; -webkit-overflow-scrolling:touch; padding-bottom:4px; }
+  header::-webkit-scrollbar { display:none; }
+  h1 { font-size:clamp(1.2rem,2.5vw,1.8rem); margin:0; letter-spacing:-.03em; }
   h2 { font-size:1.2rem; margin:0; }
   h3 { font-size:1rem; margin:.2rem 0; overflow-wrap:anywhere; }
   p { margin:.3rem 0; }
   button, input, select { font:inherit; }
-  .brand { display:flex; gap:12px; align-items:center; }
+  .brand { display:flex; gap:12px; align-items:center; flex-shrink:0; }
   .logo { width:42px; height:42px; display:grid; place-items:center; background:var(--accent); color:var(--accent-contrast); border-radius:12px; font-size:1.35rem; font-weight:800; }
   .subtle, .meta { color:var(--muted); font-size:.9rem; }
-  .header-actions, .row, .toolbar, .card-actions { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .header-actions { display:flex; align-items:center; gap:8px; flex-wrap:nowrap; }
+  .header-status { display:flex; align-items:center; gap:8px; flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; }
+  .header-status::-webkit-scrollbar { display:none; }
   .section { margin:18px 0; padding:clamp(14px,2.4vw,24px); background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); box-shadow:var(--shadow); }
   .section-heading { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:14px; flex-wrap:wrap; }
   .dropzone { border:2px dashed var(--border); border-radius:14px; background:var(--surface-2); padding:clamp(22px,5vw,44px) 16px; text-align:center; transition:.15s ease; }
   .dropzone.over, .drop-target { border-color:var(--accent)!important; box-shadow:inset 0 0 0 2px var(--accent); }
   .dropzone strong { display:block; font-size:1.1rem; margin-bottom:5px; }
   .dropzone input { display:none; }
-  .cards { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,235px),1fr)); gap:14px; }
-  .doc-card, .page-card { border:1px solid var(--border); background:var(--surface); border-radius:12px; padding:12px; min-width:0; }
-  .doc-card { cursor:grab; }
+  .cards { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr)); gap:16px; }
+  .doc-card, .page-card { border:1px solid var(--border); background:var(--surface); border-radius:12px; padding:12px; min-width:0; box-sizing:border-box; overflow:hidden; }
+  .doc-card { cursor:grab; display:flex; flex-direction:column; }
   .doc-card:active, .page-card:active { cursor:grabbing; }
   .doc-card.dragging, .page-card.dragging { opacity:.48; }
   .thumb { width:100%; aspect-ratio:1.35; display:grid; place-items:center; overflow:hidden; background:var(--surface-2); border-radius:8px; color:var(--muted); }
   .thumb img { display:block; max-width:100%; max-height:100%; object-fit:contain; }
-  .doc-title { margin-top:10px; min-height:2.8em; }
-  .card-actions { margin-top:10px; }
-  .card-actions button { padding:.45rem .6rem; min-height:38px; }
+  .doc-title { margin-top:10px; margin-bottom:8px; overflow-wrap:anywhere; word-break:break-word; }
+  .doc-title h3 { font-size:0.98rem; margin:0 0 4px 0; overflow-wrap:anywhere; word-break:break-word; line-height:1.35; }
+  .card-actions { margin-top:auto; padding-top:10px; display:flex; align-items:center; gap:6px; flex-wrap:wrap !important; width:100%; box-sizing:border-box; }
+  .card-actions button { display:inline-flex; align-items:center; justify-content:center; gap:4px; padding:6px 10px; min-height:34px; font-size:0.82rem; font-weight:500; border-radius:8px; border:1px solid var(--border); background:var(--surface-2); color:var(--text); cursor:pointer; transition:background 0.15s ease, border-color 0.15s ease; flex:1 1 auto; white-space:nowrap; box-sizing:border-box; }
+  .card-actions button:hover:not(:disabled) { background:var(--surface); border-color:var(--accent); color:var(--accent); }
+  .card-actions button:disabled { opacity:0.45; cursor:not-allowed; }
+  .card-actions button.btn-move { flex:0 0 34px; min-width:34px; padding:6px; font-weight:700; }
+  .card-actions button.danger { color:var(--danger); border-color:rgba(239,68,68,0.3); }
+  .card-actions button.danger:hover:not(:disabled) { background:rgba(239,68,68,0.12); border-color:var(--danger); }
   .page-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,155px),1fr)); gap:12px; }
   .page-card { padding:9px; cursor:grab; position:relative; }
   .page-card.selected { border:2px solid var(--accent); background:var(--surface-2); }
@@ -101,8 +110,24 @@
   .page-card .thumb img { max-height:100%; }
   .page-info { font-size:.85rem; margin-top:7px; overflow-wrap:anywhere; }
   .page-select { position:absolute; z-index:1; top:12px; left:12px; width:24px; height:24px; accent-color:var(--accent); }
-  .toolbar { padding:10px; background:var(--surface-2); border-radius:10px; margin-bottom:12px; }
-  .toolbar label { display:flex; align-items:center; gap:6px; }
+  .toolbar { padding:8px 10px; background:var(--surface-2); border-radius:12px; margin-bottom:12px; display:flex; align-items:center; gap:6px; flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; -webkit-overflow-scrolling:touch; }
+  .toolbar::-webkit-scrollbar { display:none; }
+  .toolbar button { display:inline-flex; align-items:center; gap:5px; white-space:nowrap; padding:6px 10px; font-size:0.85rem; border-radius:8px; flex-shrink:0; }
+  .toolbar label { display:inline-flex; align-items:center; gap:5px; white-space:nowrap; flex-shrink:0; font-size:0.85rem; }
+  @media (max-width: 640px) {
+    .brand .subtle { display:none; }
+    .brand h1 { font-size:1.05rem; }
+    .header-actions label { display:none; }
+    .header-status a .btn-text,
+    #clearBtn .btn-text,
+    #dpgUtilityCoinsPill span,
+    #dpgUtilityQuotaBadge span { display:none !important; }
+    #clearBtn, .header-status a, #dpgUtilityCoinsPill, #dpgUtilityQuotaBadge { padding:5px 8px !important; border-radius:14px !important; font-size:0.85rem !important; }
+    .toolbar button .btn-text, .toolbar label .btn-text { display:none !important; }
+    .toolbar button { padding:6px 9px !important; font-size:0.95rem !important; }
+    .card-actions button { font-size:0.78rem; padding:5px 8px; min-height:32px; }
+    .card-actions button.btn-move { flex:0 0 30px; min-width:30px; padding:5px; }
+  }
   .status { min-height:1.5em; color:var(--muted); }
   .status.error { color:var(--danger); }
   .status.success { color:var(--success); }
@@ -132,24 +157,24 @@
   <header>
     <div class="brand">
       <a href="index.html" style="text-decoration:none; display:flex; align-items:center; gap:12px; color:inherit;">
-        <img src="ANH.png" alt="DPGNotes Logo" style="width:40px; height:40px; border-radius:10px; object-fit:contain;">
+        <img src="ANH.png" alt="DPGNotes Logo" style="width:40px; height:40px; border-radius:10px; object-fit:contain; flex-shrink:0;">
         <div>
-          <h1 style="font-size:clamp(1.2rem,2.5vw,1.65rem);">Multi-PDF Merger &amp; Organizer</h1>
+          <h1 style="font-size:clamp(1.1rem,2.2vw,1.65rem); white-space:nowrap;">Multi-PDF Merger &amp; Organizer</h1>
           <div class="subtle">Client-side offline processing &bull; Zero server upload</div>
         </div>
       </a>
     </div>
-    <div class="header-status" style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-      <a href="study-hub.html" style="display:inline-flex; align-items:center; gap:5px; background:rgba(99,102,241,0.14); border:1px solid rgba(99,102,241,0.38); color:#818cf8; padding:5px 12px; border-radius:20px; font-size:0.75rem; font-weight:700; text-decoration:none;">
-        <i class="ri-book-read-line"></i> Study Hub
+    <div class="header-status" style="display:flex; align-items:center; gap:8px; flex-wrap:nowrap;">
+      <a href="study-hub.html" title="Study Hub" style="display:inline-flex; align-items:center; gap:5px; background:rgba(99,102,241,0.14); border:1px solid rgba(99,102,241,0.38); color:#818cf8; padding:5px 12px; border-radius:20px; font-size:0.75rem; font-weight:700; text-decoration:none; white-space:nowrap; flex-shrink:0;">
+        <i class="ri-book-read-line"></i> <span class="btn-text">Study Hub</span>
       </a>
     </div>
-    <div class="header-actions">
+    <div class="header-actions" style="display:flex; align-items:center; gap:8px; flex-wrap:nowrap; flex-shrink:0;">
       <label for="themeSelect" class="subtle">Theme</label>
-      <select id="themeSelect" aria-label="Color theme">
+      <select id="themeSelect" aria-label="Color theme" style="padding:4px 8px; font-size:0.85rem;">
         <option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option><option value="oled">OLED black</option>
       </select>
-      <button id="clearBtn" type="button">Clear workspace</button>
+      <button id="clearBtn" type="button" title="Clear workspace" style="display:inline-flex; align-items:center; gap:5px; white-space:nowrap;"><i class="ri-delete-bin-line"></i> <span class="btn-text">Clear workspace</span></button>
     </div>
   </header>
 
@@ -172,17 +197,17 @@
   <section class="section" aria-labelledby="pagesTitle">
     <div class="section-heading"><h2 id="pagesTitle">Page organizer <span id="pageCount" class="subtle"></span></h2><span class="subtle">Drag pages to set the final output sequence.</span></div>
     <div class="toolbar" role="toolbar" aria-label="Selected page actions">
-      <button id="selectAllBtn" type="button">Select all</button>
-      <button id="clearSelectionBtn" type="button">Clear selection</button>
-      <button id="moveStartBtn" type="button">Move to beginning</button>
-      <button id="moveEndBtn" type="button">Move to end</button>
-      <button id="duplicateBtn" type="button">Duplicate</button>
-      <button id="rotateBtn" type="button">Rotate 90°</button>
-      <button id="deletePagesBtn" class="danger" type="button">Delete from output</button>
-      <button id="undoBtn" type="button" aria-label="Undo">↶ Undo</button>
-      <button id="redoBtn" type="button" aria-label="Redo">↷ Redo</button>
-      <label>Move to position <input id="positionInput" type="number" min="1" value="1" style="width:82px" aria-label="Target position"></label>
-      <button id="movePositionBtn" type="button">Move</button>
+      <button id="selectAllBtn" type="button" title="Select all"><i class="ri-checkbox-multiple-line"></i> <span class="btn-text">Select all</span></button>
+      <button id="clearSelectionBtn" type="button" title="Clear selection"><i class="ri-checkbox-blank-line"></i> <span class="btn-text">Clear selection</span></button>
+      <button id="moveStartBtn" type="button" title="Move to beginning"><i class="ri-skip-back-line"></i> <span class="btn-text">Move to start</span></button>
+      <button id="moveEndBtn" type="button" title="Move to end"><i class="ri-skip-forward-line"></i> <span class="btn-text">Move to end</span></button>
+      <button id="duplicateBtn" type="button" title="Duplicate"><i class="ri-file-copy-line"></i> <span class="btn-text">Duplicate</span></button>
+      <button id="rotateBtn" type="button" title="Rotate 90°"><i class="ri-anticlockwise-2-line"></i> <span class="btn-text">Rotate 90°</span></button>
+      <button id="deletePagesBtn" class="danger" type="button" title="Delete from output"><i class="ri-delete-bin-line"></i> <span class="btn-text">Delete</span></button>
+      <button id="undoBtn" type="button" aria-label="Undo" title="Undo"><i class="ri-arrow-go-back-line"></i> <span class="btn-text">Undo</span></button>
+      <button id="redoBtn" type="button" aria-label="Redo" title="Redo"><i class="ri-arrow-go-forward-line"></i> <span class="btn-text">Redo</span></button>
+      <label title="Target position"><span class="btn-text">Pos</span> <input id="positionInput" type="number" min="1" value="1" style="width:55px; padding:4px 6px;" aria-label="Target position"></label>
+      <button id="movePositionBtn" type="button" title="Move to position"><i class="ri-arrow-right-line"></i> <span class="btn-text">Move</span></button>
     </div>
     <div id="pages" class="page-grid"></div>
     <p id="pageStatus" class="status" role="status" aria-live="polite"></p>
@@ -401,12 +426,12 @@
       const meta = document.createElement("div"); meta.className = "meta"; meta.textContent = `${doc.pageCount} pages · ${formatSize(doc.size)}`;
       title.append(heading, meta);
       const actions = document.createElement("div"); actions.className = "card-actions";
-      const up = button("↑", `Move ${doc.name} up`, () => reorderDoc(index, -1), index === 0);
-      const down = button("↓", `Move ${doc.name} down`, () => reorderDoc(index, 1), index === state.docs.length - 1);
-      const rename = button("Rename", `Rename ${doc.name}`, () => renameDoc(doc));
-      const replace = button("Replace", `Replace ${doc.name}`, () => replaceDoc(doc));
-      const preview = button("Preview first page", `Preview ${doc.name}`, () => openPreview(state.refs.find(r => r.docId === doc.id)));
-      const remove = button("Remove", `Remove ${doc.name}`, () => removeDoc(doc), false, "danger");
+      const up = button('<i class="ri-arrow-up-line"></i>', `Move ${doc.name} up`, () => reorderDoc(index, -1), index === 0, "btn-move");
+      const down = button('<i class="ri-arrow-down-line"></i>', `Move ${doc.name} down`, () => reorderDoc(index, 1), index === state.docs.length - 1, "btn-move");
+      const rename = button('<i class="ri-edit-line"></i> <span>Rename</span>', `Rename ${doc.name}`, () => renameDoc(doc));
+      const replace = button('<i class="ri-refresh-line"></i> <span>Replace</span>', `Replace ${doc.name}`, () => replaceDoc(doc));
+      const preview = button('<i class="ri-eye-line"></i> <span>Preview</span>', `Preview first page of ${doc.name}`, () => openPreview(state.refs.find(r => r.docId === doc.id)));
+      const remove = button('<i class="ri-delete-bin-line"></i> <span>Remove</span>', `Remove ${doc.name}`, () => removeDoc(doc), false, "danger");
       actions.append(up, down, rename, replace, preview, remove);
       card.append(thumb, title, actions);
       card.addEventListener("dragstart", e => {
@@ -430,7 +455,7 @@
     });
   }
   function button(text, label, action, disabled = false, cls = "") {
-    const b = document.createElement("button"); b.type = "button"; b.textContent = text; b.setAttribute("aria-label", label);
+    const b = document.createElement("button"); b.type = "button"; b.innerHTML = text; b.setAttribute("aria-label", label); b.title = label;
     b.disabled = disabled; if (cls) b.className = cls; b.addEventListener("click", action); return b;
   }
   function reorderDoc(index, delta) {
@@ -576,7 +601,7 @@
     const list = $("sequence"); list.replaceChildren();
     state.refs.forEach((ref, i) => {
       const li = document.createElement("li"), doc = getDoc(ref.docId);
-      li.textContent = `${i + 1}. ${doc?.name || "Missing source"} — original page ${ref.pageIndex + 1}${ref.rotation ? ` (+${ref.rotation}°)` : ""}`;
+      li.textContent = `${doc?.name || "Missing source"} — original page ${ref.pageIndex + 1}${ref.rotation ? ` (+${ref.rotation}°)` : ""}`;
       list.append(li);
     });
     const valid = state.refs.every(validRef);
@@ -620,6 +645,17 @@
     if (window.DpgUtilityQuota) {
       const allowed = await window.DpgUtilityQuota.requestTokenOrLockdown('Multi-PDF Merger');
       if (!allowed) return;
+    }
+    const totalOutputPages = state.refs.length;
+    if (window.DPGCoinsPolicy && typeof window.DPGCoinsPolicy.executeUtilityDeduction === 'function') {
+      try {
+        await window.DPGCoinsPolicy.executeUtilityDeduction('Multi-PDF Merger', totalOutputPages, {
+          outputFilename: escapeFilename($("filename").value || "merged-document.pdf"),
+          outputPages: totalOutputPages
+        });
+      } catch (e) {
+        console.warn("Merger utility coins deduction error:", e);
+      }
     }
     if (!window.PDFLib) { status("exportStatus", "PDF library is unavailable.", "error"); return; }
     if (!state.refs.every(validRef)) { status("exportStatus", "Cannot export: a page reference is invalid.", "error"); return; }

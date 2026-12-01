@@ -603,12 +603,22 @@
       try {
         const parsed = new URL(target, window.location.origin);
         if (parsed.origin === window.location.origin) {
-          resolved = parsed.pathname + parsed.search + parsed.hash;
+          parsed.searchParams.delete('action');
+          parsed.searchParams.delete('auth');
+          parsed.searchParams.delete('go-to');
+          parsed.searchParams.delete('goto');
+          parsed.searchParams.delete('redirect');
+          parsed.searchParams.delete('returnUrl');
+          const search = parsed.searchParams.toString();
+          resolved = parsed.pathname + (search ? '?' + search : '') + parsed.hash;
         }
       } catch (e) {}
-      if (resolved === '/dashboard.html' && target.startsWith('/') && !target.startsWith('//')) {
-        resolved = target;
+
+      // Reject redirecting back into auth layer or index
+      if (!resolved || resolved === '/' || resolved.includes('auth-layer.html') || resolved.includes('index.html')) {
+        resolved = '/dashboard.html';
       }
+
       if (resolved && resolved !== '/dashboard.html') {
         try {
           sessionStorage.setItem('dpg_auth_redirect', resolved);
@@ -616,8 +626,55 @@
       }
       return resolved;
     }
+    const ssoApp = (new URLSearchParams(window.location.search).get('sso_app') || '').trim();
+    const ssoOriginRaw = (new URLSearchParams(window.location.search).get('sso_origin') || '').trim();
+    function getSafeSsoOrigin() {
+      if (ssoApp !== 'ai-url-analyzer' || !ssoOriginRaw) return null;
+      try {
+        const u = new URL(ssoOriginRaw);
+        const host = u.hostname.toLowerCase();
+        if (
+          host === 'localhost' ||
+          host === '127.0.0.1' ||
+          host === 'ai-advance-url-analyzer.vercel.app' ||
+          host.endsWith('.vercel.app')
+        ) {
+          return u.origin;
+        }
+      } catch (e) {}
+      return null;
+    }
+    const safeSsoOrigin = getSafeSsoOrigin();
+    async function dispatchSsoHandoffIfApplicable(user) {
+      if (!safeSsoOrigin || !user) return false;
+      try {
+        const idToken = await user.getIdToken(true);
+        if (window.opener && !window.opener.closed) {
+          window.opener.postMessage({
+            type: 'DPGNOTES_SSO_TOKEN',
+            idToken,
+            uid: user.uid,
+            email: user.email || '',
+            name: user.displayName || ''
+          }, safeSsoOrigin);
+          showAlert('DPGNotes identity verified! Completing Sign-In in AI URL Analyzer...', 'success');
+          setTimeout(() => { window.close(); }, 650);
+          return true;
+        }
+      } catch (e) {
+        console.warn('SSO handoff error:', e);
+      }
+      return false;
+    }
     const safeTarget = getSafeRedirectTarget();
-    if (safeTarget && safeTarget !== '/dashboard.html') {
+    if (safeSsoOrigin) {
+      const badge = document.getElementById('destBadge');
+      const destText = document.getElementById('destPathText');
+      if (badge && destText) {
+        badge.style.display = 'inline-flex';
+        destText.textContent = 'AI URL Analyzer SSO (' + safeSsoOrigin + ')';
+      }
+    } else if (safeTarget && safeTarget !== '/dashboard.html') {
       const badge = document.getElementById('destBadge');
       const destText = document.getElementById('destPathText');
       if (badge && destText) {
@@ -781,6 +838,7 @@
           }));
           localStorage.removeItem("dpg_quota_locked");
           await migrateGuestQuizAttempts(user);
+          if (await dispatchSsoHandoffIfApplicable(user)) return;
           showAlert("Active contributor session verified. Redirecting...", "success");
           setTimeout(() => {
             window.location.replace(safeTarget);
@@ -838,6 +896,7 @@
         if (window.DPGCoinsPolicy && typeof window.DPGCoinsPolicy.recordSignInReward === "function") {
           try { await window.DPGCoinsPolicy.recordSignInReward(user.uid); } catch (_) {}
         }
+        if (await dispatchSsoHandoffIfApplicable(user)) return;
         showAlert("Authentication successful! Redirecting to workspace...", "success");
         setTimeout(() => {
           window.location.replace(safeTarget);
@@ -889,6 +948,7 @@
         if (window.DPGCoinsPolicy && typeof window.DPGCoinsPolicy.recordSignInReward === "function") {
           try { await window.DPGCoinsPolicy.recordSignInReward(user.uid); } catch (_) {}
         }
+        if (await dispatchSsoHandoffIfApplicable(user)) return;
         showAlert("Welcome back! Loading authoring workspace...", "success");
         setTimeout(() => {
           window.location.replace(safeTarget);
@@ -968,6 +1028,7 @@
         }));
         localStorage.removeItem("dpg_quota_locked");
         await migrateGuestQuizAttempts(user);
+        if (await dispatchSsoHandoffIfApplicable(user)) return;
         showAlert("Account created successfully! Loading authoring workspace...", "success");
         setTimeout(() => {
           window.location.replace(safeTarget);

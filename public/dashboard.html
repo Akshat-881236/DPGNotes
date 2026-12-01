@@ -715,6 +715,7 @@
         <button class="tab-btn" data-target="passwordVaultTab"><i class="ri-shield-keyhole-line" style="margin-right:6px;"></i> Password Vault <span id="vaultSidebarBadge" style="display:none; margin-left:6px; background:#ef4444; color:white; font-size:0.72rem; padding:1px 6px; border-radius:10px; font-weight:700;">0</span></button>
         <button class="tab-btn" data-target="manageDevicesTab"><i class="ri-device-line" style="margin-right:6px;"></i> Manage Devices</button>
         <button class="tab-btn" data-target="manageCoinsTab"><i class="ri-copper-coin-line" style="margin-right:6px; color:#f59e0b;"></i> Manage DPGCoins</button>
+        <button class="tab-btn" data-target="auditHistoryTab"><i class="ri-radar-line" style="margin-right:6px; color:#818cf8;"></i> Audit History &amp; Plans</button>
         <button class="tab-btn" data-target="ytVideosTab"><i class="ri-youtube-line" style="margin-right:6px; color:#ef4444;"></i> YT Videos</button>
         <button class="tab-btn" data-target="uploadAdsTab">Promote & Upload Ads</button>
         <button class="tab-btn" data-target="websiteTab">Website</button>
@@ -1205,6 +1206,166 @@
                 </tr>
               </tbody>
             </table>
+          </div>
+        </section>
+
+        <section id="auditHistoryTab" class="dashboard-tab">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:1rem; margin-bottom:1.5rem;">
+            <div>
+              <h2 style="margin:0 0 0.35rem 0; font-family:'Outfit',sans-serif; display:flex; align-items:center; gap:10px;">
+                <i class="ri-radar-line" style="color:#818cf8;"></i> AI URL Analyzer &mdash; Audit History &amp; Plans
+              </h2>
+              <p style="margin:0; color:var(--text-muted); font-size:0.88rem;">
+                Manage your synced website audit reports, open full reports, upgrade daily quotas with DPGCoins, or submit a manual INR payment reference.
+              </p>
+            </div>
+            <div style="display:flex; gap:10px; flex-wrap:wrap;">
+              <a href="https://ai-advance-url-analyzer.vercel.app/" target="_blank" rel="noopener noreferrer" style="padding:0.65rem 1.15rem; border-radius:10px; background:linear-gradient(135deg,#6366f1,#4f46e5); color:white; font-weight:700; font-size:0.85rem; text-decoration:none; display:inline-flex; align-items:center; gap:6px;">
+                <i class="ri-external-link-line"></i> Open AI URL Analyzer
+              </a>
+              <button type="button" onclick="window.loadAuditHistoryData && window.loadAuditHistoryData()" style="padding:0.65rem 1rem; border-radius:10px; border:1px solid var(--border); background:rgba(255,255,255,0.05); color:var(--text); font-weight:600; font-size:0.85rem; cursor:pointer;">
+                <i class="ri-refresh-line"></i> Refresh
+              </button>
+            </div>
+          </div>
+
+          <!-- Active Plan & Remaining Quotas -->
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:1rem; margin-bottom:1.6rem;">
+            <div style="background:linear-gradient(135deg, rgba(99,102,241,0.16), rgba(30,41,59,0.8)); border:1px solid rgba(99,102,241,0.35); border-radius:14px; padding:1.15rem;">
+              <div style="font-size:0.75rem; text-transform:uppercase; color:#a5b4fc; font-weight:700;">Current Audit Plan</div>
+              <div id="uaContribPlanBadge" style="font-size:1.45rem; font-weight:800; color:white; margin:6px 0;">Freemium</div>
+              <div id="uaContribPlanMeta" style="font-size:0.8rem; color:#94a3b8;">Loading plan status...</div>
+            </div>
+            <div style="background:rgba(15,23,42,0.75); border:1px solid var(--border); border-radius:14px; padding:1.15rem;">
+              <div style="font-size:0.75rem; text-transform:uppercase; color:#94a3b8; font-weight:700;">Quick Check Quota</div>
+              <div id="uaContribQuickQuota" style="font-size:1.35rem; font-weight:800; color:#34d399; margin:6px 0;">-</div>
+              <div style="font-size:0.78rem; color:var(--text-muted);">Standard fast URL inspections</div>
+            </div>
+            <div style="background:rgba(15,23,42,0.75); border:1px solid var(--border); border-radius:14px; padding:1.15rem;">
+              <div style="font-size:0.75rem; text-transform:uppercase; color:#94a3b8; font-weight:700;">Full Site Review Quota</div>
+              <div id="uaContribDeepQuota" style="font-size:1.35rem; font-weight:800; color:#60a5fa; margin:6px 0;">-</div>
+              <div style="font-size:0.78rem; color:var(--text-muted);">Deep multi-layer audits</div>
+            </div>
+            <div style="background:rgba(15,23,42,0.75); border:1px solid var(--border); border-radius:14px; padding:1.15rem;">
+              <div style="font-size:0.75rem; text-transform:uppercase; color:#94a3b8; font-weight:700;">Live Preview Quota</div>
+              <div id="uaContribLiveQuota" style="font-size:1.35rem; font-weight:800; color:#fbbf24; margin:6px 0;">-</div>
+              <div id="uaContribCoinsMirror" style="font-size:0.78rem; color:#fde68a;">DPGCoins: 0</div>
+            </div>
+          </div>
+
+          <!-- Paid Plans Grid (30-Day Validity) -->
+          <div style="background:rgba(15,23,42,0.75); border:1px solid var(--border); border-radius:14px; padding:1.3rem; margin-bottom:1.6rem;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:1rem;">
+              <div>
+                <h3 style="margin:0; font-size:1.08rem; color:white;"><i class="ri-vip-crown-line" style="color:#f59e0b;"></i> Upgrade AI URL Analyzer Plan (30-Day Validity)</h3>
+                <p style="margin:3px 0 0 0; font-size:0.8rem; color:var(--text-muted);">
+                  Pay instantly with DPGCoins (<strong>1 INR = 800 DPGCoins</strong>, auto-activated immediately) or submit Manual INR payment via UPI <code>9953854901@ybl</code> / Phone <code>9953854901</code>.
+                </p>
+              </div>
+            </div>
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(230px, 1fr)); gap:1rem;">
+              <div style="background:rgba(30,41,59,0.65); border:1px solid rgba(56,189,248,0.3); border-radius:12px; padding:1.1rem; display:flex; flex-direction:column; gap:8px;">
+                <div style="font-weight:800; color:#38bdf8; font-size:1.05rem;">Go Plan</div>
+                <div style="font-size:1.35rem; font-weight:800; color:white;">&#8377;99 <span style="font-size:0.82rem; color:#f59e0b; font-weight:600;">/ 79,200 DPGCoins</span></div>
+                <ul style="margin:0; padding-left:1.1rem; font-size:0.82rem; color:#cbd5e1; line-height:1.6;">
+                  <li>5 Quick Checks / day</li>
+                  <li>1 Live Preview / day</li>
+                  <li>3 Full Site Reviews / day</li>
+                  <li>30 Days active validity</li>
+                </ul>
+                <div style="display:flex; gap:6px; margin-top:auto; padding-top:8px;">
+                  <button type="button" onclick="window.purchaseAuditPlanWithCoins('go')" style="flex:1; padding:8px; border-radius:8px; border:none; background:#f59e0b; color:#111827; font-weight:700; font-size:0.78rem; cursor:pointer;">Use Coins</button>
+                  <button type="button" onclick="window.openManualAuditPlanBox('go')" style="flex:1; padding:8px; border-radius:8px; border:1px solid rgba(56,189,248,0.4); background:rgba(56,189,248,0.12); color:#bae6fd; font-weight:700; font-size:0.78rem; cursor:pointer;">Pay &#8377;99 UPI</button>
+                </div>
+              </div>
+              <div style="background:rgba(30,41,59,0.75); border:1.5px solid rgba(99,102,241,0.55); border-radius:12px; padding:1.1rem; display:flex; flex-direction:column; gap:8px;">
+                <div style="font-weight:800; color:#818cf8; font-size:1.05rem;">Pro Plan</div>
+                <div style="font-size:1.35rem; font-weight:800; color:white;">&#8377;199 <span style="font-size:0.82rem; color:#f59e0b; font-weight:600;">/ 1,59,200 DPGCoins</span></div>
+                <ul style="margin:0; padding-left:1.1rem; font-size:0.82rem; color:#cbd5e1; line-height:1.6;">
+                  <li>15 Quick Checks / day</li>
+                  <li>5 Live Previews / day</li>
+                  <li>8 Full Site Reviews / day</li>
+                  <li>30 Days active validity</li>
+                </ul>
+                <div style="display:flex; gap:6px; margin-top:auto; padding-top:8px;">
+                  <button type="button" onclick="window.purchaseAuditPlanWithCoins('pro')" style="flex:1; padding:8px; border-radius:8px; border:none; background:#f59e0b; color:#111827; font-weight:700; font-size:0.78rem; cursor:pointer;">Use Coins</button>
+                  <button type="button" onclick="window.openManualAuditPlanBox('pro')" style="flex:1; padding:8px; border-radius:8px; border:1px solid rgba(129,140,248,0.5); background:rgba(99,102,241,0.2); color:#e0e7ff; font-weight:700; font-size:0.78rem; cursor:pointer;">Pay &#8377;199 UPI</button>
+                </div>
+              </div>
+              <div style="background:rgba(30,41,59,0.65); border:1px solid rgba(16,185,129,0.4); border-radius:12px; padding:1.1rem; display:flex; flex-direction:column; gap:8px;">
+                <div style="font-weight:800; color:#34d399; font-size:1.05rem;">Plus Plan</div>
+                <div style="font-size:1.35rem; font-weight:800; color:white;">&#8377;399 <span style="font-size:0.82rem; color:#f59e0b; font-weight:600;">/ 3,19,200 DPGCoins</span></div>
+                <ul style="margin:0; padding-left:1.1rem; font-size:0.82rem; color:#cbd5e1; line-height:1.6;">
+                  <li>25 Quick Checks / day</li>
+                  <li>10 Live Previews / day</li>
+                  <li>14 Full Site Reviews / day</li>
+                  <li>30 Days active validity</li>
+                </ul>
+                <div style="display:flex; gap:6px; margin-top:auto; padding-top:8px;">
+                  <button type="button" onclick="window.purchaseAuditPlanWithCoins('plus')" style="flex:1; padding:8px; border-radius:8px; border:none; background:#f59e0b; color:#111827; font-weight:700; font-size:0.78rem; cursor:pointer;">Use Coins</button>
+                  <button type="button" onclick="window.openManualAuditPlanBox('plus')" style="flex:1; padding:8px; border-radius:8px; border:1px solid rgba(52,211,153,0.4); background:rgba(16,185,129,0.16); color:#a7f3d0; font-weight:700; font-size:0.78rem; cursor:pointer;">Pay &#8377;399 UPI</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Inline Manual INR Payment Box -->
+            <div id="uaManualPlanBox" style="display:none; margin-top:1.1rem; padding:1rem; border-radius:12px; background:rgba(99,102,241,0.08); border:1px solid rgba(99,102,241,0.35);">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.65rem;">
+                <strong id="uaManualPlanHeading" style="color:#c7d2fe;">Submit Manual Payment Proof</strong>
+                <button type="button" onclick="document.getElementById('uaManualPlanBox').style.display='none'" style="background:none; border:none; color:#94a3b8; font-size:1.15rem; cursor:pointer;">&times;</button>
+              </div>
+              <p style="margin:0 0 0.8rem 0; font-size:0.82rem; color:#cbd5e1; line-height:1.5;">
+                Transfer to DPGNotes Official UPI: <code>9953854901@ybl</code> or Phone: <code>9953854901</code>, and also optionally share receipt to <code>akshatpsd2005@gmail.com</code> / <code>its.akshatnetworkhub23@gmail.com</code>.
+              </p>
+              <form onsubmit="window.submitManualAuditPlan(event)" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); gap:10px; align-items:end;">
+                <input type="hidden" id="uaManualPlanId" value="go" />
+                <div>
+                  <label style="display:block; font-size:0.75rem; color:#94a3b8; margin-bottom:4px;">UTR / UPI Transaction ID *</label>
+                  <input type="text" id="uaManualUtrInput" required placeholder="e.g. 612345678901" style="width:100%; box-sizing:border-box; padding:8px 10px; border-radius:8px; border:1px solid var(--border); background:#0f172a; color:white;">
+                </div>
+                <div>
+                  <label style="display:block; font-size:0.75rem; color:#94a3b8; margin-bottom:4px;">Sender Phone / WhatsApp</label>
+                  <input type="text" id="uaManualContactInput" placeholder="e.g. 98xxxxxxxx" style="width:100%; box-sizing:border-box; padding:8px 10px; border-radius:8px; border:1px solid var(--border); background:#0f172a; color:white;">
+                </div>
+                <div>
+                  <label style="display:block; font-size:0.75rem; color:#94a3b8; margin-bottom:4px;">Notes (Optional)</label>
+                  <input type="text" id="uaManualNotesInput" placeholder="Paid via PhonePe / GPay" style="width:100%; box-sizing:border-box; padding:8px 10px; border-radius:8px; border:1px solid var(--border); background:#0f172a; color:white;">
+                </div>
+                <button type="submit" id="uaManualSubmitBtn" style="padding:9px 14px; border-radius:8px; border:none; background:#6366f1; color:white; font-weight:700; cursor:pointer;">Submit for Admin Approval</button>
+              </form>
+            </div>
+          </div>
+
+          <!-- Plan Purchase Requests Status -->
+          <div id="uaPlanRequestsCard" style="background:rgba(15,23,42,0.75); border:1px solid var(--border); border-radius:14px; padding:1.2rem; margin-bottom:1.6rem;">
+            <h3 style="margin:0 0 0.7rem 0; font-size:1rem; color:white;"><i class="ri-bill-line" style="color:#60a5fa;"></i> Recent Audit Plan Requests</h3>
+            <div id="uaContribPlanRequestsBody" style="font-size:0.84rem; color:var(--text-muted);">No plan upgrade requests yet.</div>
+          </div>
+
+          <!-- Saved Cloud Audit History Table -->
+          <div style="background:rgba(15,23,42,0.75); border:1px solid var(--border); border-radius:14px; padding:1.3rem;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:1rem;">
+              <h3 style="margin:0; font-size:1.05rem; color:white;"><i class="ri-history-line" style="color:#818cf8;"></i> Saved Website Audit History (<span id="uaCloudAuditCount">0</span>)</h3>
+              <button type="button" onclick="window.clearCloudAuditHistory()" style="padding:7px 12px; border-radius:8px; border:1px solid rgba(239,68,68,0.35); background:rgba(239,68,68,0.12); color:#fca5a5; font-weight:700; font-size:0.8rem; cursor:pointer;">
+                <i class="ri-delete-bin-6-line"></i> Clear All Audits
+              </button>
+            </div>
+            <div style="overflow-x:auto;">
+              <table style="width:100%; border-collapse:collapse; text-align:left; font-size:0.86rem; min-width:640px;">
+                <thead>
+                  <tr style="border-bottom:1px solid var(--border); color:var(--text-muted);">
+                    <th style="padding:10px 12px;">Website URL &amp; Title</th>
+                    <th style="padding:10px 12px;">Mode</th>
+                    <th style="padding:10px 12px;">Score</th>
+                    <th style="padding:10px 12px;">Date</th>
+                    <th style="padding:10px 12px; text-align:right;">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="uaCloudAuditTableBody">
+                  <tr><td colspan="5" style="padding:1.6rem; text-align:center; color:var(--text-muted);">Open this tab to load your saved audits...</td></tr>
+                </tbody>
+              </table>
+            </div>
           </div>
         </section>
 
