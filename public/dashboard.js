@@ -4616,12 +4616,16 @@ window.handleYtVideoSubmit = async function(e) {
 // ==========================================
 async function getUaContributorToken() {
   try {
-    const authInst = getAuth();
-    if (authInst && authInst.currentUser) {
-      return await authInst.currentUser.getIdToken();
+    const u = currentUser || (auth && auth.currentUser) || null;
+    if (u && typeof u.getIdToken === "function") {
+      return await u.getIdToken();
     }
   } catch (_) {}
   return "";
+}
+
+function getUaCurrentUid() {
+  return (currentUser && currentUser.uid) || (auth && auth.currentUser && auth.currentUser.uid) || localStorage.getItem("dpgActiveUserUid") || "";
 }
 
 function getUaApiBase() {
@@ -4631,15 +4635,42 @@ function getUaApiBase() {
     : "https://dpgnotes.onrender.com";
 }
 
+function normalizeCloudAuditRecord(docId, d) {
+  let parsed = null;
+  if (d && typeof d.rawJson === "string" && d.rawJson.trim()) {
+    try { parsed = JSON.parse(d.rawJson); } catch (_) { parsed = null; }
+  }
+  const snapData = (parsed && parsed.data) || d.reportSnapshot || null;
+  const sessionSlug = d.session_slug || (parsed && parsed.session_slug) || (parsed && parsed.id) || "";
+  const url = d.url || (parsed && parsed.url) || (snapData && snapData.summary && snapData.summary.final_url) || "";
+  const title = d.title || (snapData && snapData.metadata && snapData.metadata.title) || url || "Website Audit";
+  const score = Number(d.score ?? d.overall_score ?? (parsed && parsed.overall_score) ?? 0);
+  const auditMode = d.audit_mode || (snapData && snapData.crawl_mode) || "standard";
+  const timestamp = Number(d.timestamp || (parsed && parsed.timestamp) || Date.now());
+  return {
+    id: docId || d.id || sessionSlug,
+    auditId: docId || d.auditId || sessionSlug,
+    session_slug: sessionSlug,
+    url,
+    title,
+    score,
+    audit_mode: auditMode,
+    timestamp,
+    rawJson: d.rawJson || null
+  };
+}
+
 window.loadAuditHistoryData = async function() {
   const tbody = document.getElementById("uaCloudAuditTableBody");
   const countEl = document.getElementById("uaCloudAuditCount");
   const reqBody = document.getElementById("uaContribPlanRequestsBody");
   if (!tbody) return;
 
+  const u = currentUser || (auth && auth.currentUser) || null;
+  const uid = getUaCurrentUid();
   const token = await getUaContributorToken();
-  if (!token) {
-    tbody.innerHTML = `<tr><td colspan="5" style="padding:1.5rem; text-align:center; color:#f87171;">Please sign in to view your synced AI URL Analyzer audits.</td></tr>`;
+  if (!uid && !token) {
+    tbody.innerHTML = `<tr><td colspan="5" style="padding:1.5rem; text-align:center; color:#f87171;">Please wait for contributor session initialization or sign in again.</td></tr>`;
     return;
   }
 
@@ -4647,14 +4678,95 @@ window.loadAuditHistoryData = async function() {
   const apiBase = getUaApiBase();
 
   try {
-    const [accRes, audRes] = await Promise.all([
-      fetch(`${apiBase}/api/url-analyzer/account`, { headers: { Authorization: `Bearer ${token}` } }),
-      fetch(`${apiBase}/api/url-analyzer/audits`, { headers: { Authorization: `Bearer ${token}` } })
-    ]);
-    const accData = await accRes.json().catch(() => ({}));
-    const audData = await audRes.json().catch(() => ({}));
+    let accData = {};
+    let audits = [];
 
-    if (accRes.ok && accData.success && accData.quota) {
+    // 1. Try Primary Backend API if token available
+    if (token) {
+      const [accRes, audRes] = await Promise.all([
+        fetch(`${apiBase}/api/url-analyzer/account`, { headers: { Authorization: `Bearer ${token}` } }).catch(() => null),
+        fetch(`${apiBase}/api/url-analyzer/audits`, { headers: { Authorization: `Bearer ${token}` } }).catch(() => null)
+      ]);
+      if (accRes && accRes.ok) accData = await accRes.json().catch(() => ({}));
+      if (audRes && audRes.ok) {
+        const audJson = await audRes.json().catch(() => ({}));
+        if (Array.isArray(audJson.audits)) {
+          audits = audJson.audits.map((row) => normalizeCloudAuditRecord(row.id || row.auditId, row));
+        }
+      }
+    }
+
+    // 2. Fallback / Merge directly from Firestore SDK when Render API is offline or behind
+    if (uid && db) {
+      try {
+        if (audits.length === 0) {
+          const fsAudSnap = await getDocs(query(collection(db, "url_analyzer_audits"), where("uid", "==", uid)));
+          const directList = [];
+          fsAudSnap.forEach((docSnap) => {
+            directList.push(normalizeCloudAuditRecord(docSnap.id, docSnap.data() || {}));
+          });
+          directList.sort((a, b) => Number(b.timestamp || 0) - Number(a.timestamp || 0));
+          audits = directList;
+        }
+        if (!accData.success) {
+          const [uSnap, uaSnap, reqSnap] = await Promise.all([
+            getDoc(doc(db, "users", uid)).catch(() => null),
+            getDoc(doc(db, "url_analyzer_users", uid)).catch(() => null),
+            getDocs(query(collection(db, "url_analyzer_plan_requests"), where("uid", "==", uid))).catch(() => null)
+          ]);
+          const uDoc = uSnap && uSnap.exists() ? uSnap.data() : {};
+          const uaDoc = uaSnap && uaSnap.exists() ? uaSnap.data() : {};
+          const ap = uaDoc.activePlan || {};
+          const isPaidActive = ap.planId && ap.planId !== "free" && Number(ap.expiresAt || 0) > Date.now();
+          const istIso = new Date(Date.now() + 5.5 * 60 * 60 * 1000).toISOString();
+          const dayKey = istIso.slice(0, 10);
+          const monthKey = istIso.slice(0, 7);
+          const dUsed = (uaDoc.usageDaily && uaDoc.usageDaily[dayKey]) || {};
+          const mUsed = (uaDoc.usageMonthly && uaDoc.usageMonthly[monthKey]) || {};
+          const planLimits = {
+            go: { name: "Go Plan", quickPerDay: 5, livePerDay: 1, deepPerDay: 3 },
+            pro: { name: "Pro Plan", quickPerDay: 15, livePerDay: 5, deepPerDay: 8 },
+            plus: { name: "Plus Plan", quickPerDay: 25, livePerDay: 10, deepPerDay: 14 }
+          };
+          const pDef = isPaidActive ? planLimits[ap.planId] : null;
+          const planObj = pDef ? {
+            id: ap.planId,
+            name: pDef.name,
+            active: true,
+            expiresAt: ap.expiresAt,
+            daysRemaining: Math.max(1, Math.ceil((ap.expiresAt - Date.now()) / 86400000))
+          } : { id: "free", name: "Freemium", active: false };
+          const planReqs = [];
+          if (reqSnap) {
+            reqSnap.forEach((d) => planReqs.push({ id: d.id, ...(d.data() || {}) }));
+            planReqs.sort((a, b) => Number(b.createdAtMs || 0) - Number(a.createdAtMs || 0));
+          }
+          accData = {
+            success: true,
+            user: { dpgCoins: Number(uDoc.dpgCoins ?? localStorage.getItem("dpg_user_coins_balance") ?? 0) },
+            planRequests: planReqs,
+            quota: {
+              plan: planObj,
+              limits: pDef || { quickPerMonth: 3, deepPerMonth: 1, livePerMonth: 5, livePerDay: 1 },
+              remaining: pDef ? {
+                quick: Math.max(0, pDef.quickPerDay - Number(dUsed.quick || 0)),
+                deep: Math.max(0, pDef.deepPerDay - Number(dUsed.deep || 0)),
+                live: Math.max(0, pDef.livePerDay - Number(dUsed.live || 0))
+              } : {
+                quick: Math.max(0, 3 - Number(mUsed.quick || 0)),
+                deep: Math.max(0, 1 - Number(mUsed.deep || 0)),
+                liveMonth: Math.max(0, 5 - Number(mUsed.live || 0)),
+                live: Math.min(Math.max(0, 1 - Number(dUsed.live || 0)), Math.max(0, 5 - Number(mUsed.live || 0)))
+              }
+            }
+          };
+        }
+      } catch (fsErr) {
+        console.warn("Direct Firestore Audit History read warning:", fsErr);
+      }
+    }
+
+    if (accData && accData.success && accData.quota) {
       const q = accData.quota;
       const plan = q.plan || {};
       const rem = q.remaining || {};
@@ -4694,14 +4806,23 @@ window.loadAuditHistoryData = async function() {
       }
     }
 
-    const audits = (audRes.ok && Array.isArray(audData.audits)) ? audData.audits : [];
-    if (countEl) countEl.textContent = String(audits.length);
-    if (audits.length === 0) {
+    // Deduplicate by session_slug or id
+    const seen = new Set();
+    const dedupedAudits = [];
+    for (const a of audits) {
+      const k = a.session_slug || a.id;
+      if (k && seen.has(k)) continue;
+      if (k) seen.add(k);
+      dedupedAudits.push(a);
+    }
+
+    if (countEl) countEl.textContent = String(dedupedAudits.length);
+    if (dedupedAudits.length === 0) {
       tbody.innerHTML = `<tr><td colspan="5" style="padding:1.8rem; text-align:center; color:var(--text-muted);">No cloud-synced audits found yet. Sign in on AI URL Analyzer or run a scan to sync automatically!</td></tr>`;
       return;
     }
 
-    tbody.innerHTML = audits.map((a) => {
+    tbody.innerHTML = dedupedAudits.map((a) => {
       const reportUrl = a.session_slug
         ? `https://ai-advance-url-analyzer.vercel.app/reports/${encodeURIComponent(a.session_slug)}`
         : `https://ai-advance-url-analyzer.vercel.app/`;
@@ -4795,15 +4916,23 @@ window.submitManualAuditPlan = async function(e) {
 
 window.deleteCloudAuditItem = async function(auditId) {
   const token = await getUaContributorToken();
-  if (!token || !auditId) return;
+  const uid = getUaCurrentUid();
+  if ((!token && !uid) || !auditId) return;
   if (!confirm("Delete this saved audit report from DPGNotes cloud history?")) return;
   try {
-    const res = await fetch(`${getUaApiBase()}/api/url-analyzer/audits/${encodeURIComponent(auditId)}`, {
-      method: "DELETE",
-      headers: { Authorization: `Bearer ${token}` }
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok || !data.success) throw new Error(data.error || "Delete failed.");
+    let deleted = false;
+    if (token) {
+      const res = await fetch(`${getUaApiBase()}/api/url-analyzer/audits/${encodeURIComponent(auditId)}`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${token}` }
+      }).catch(() => null);
+      if (res && res.ok) deleted = true;
+    }
+    if (!deleted && db && uid) {
+      await deleteDoc(doc(db, "url_analyzer_audits", auditId));
+      deleted = true;
+    }
+    if (!deleted) throw new Error("Delete failed.");
     await window.loadAuditHistoryData();
   } catch (err) {
     alert("Could not delete audit: " + err.message);
@@ -4812,15 +4941,24 @@ window.deleteCloudAuditItem = async function(auditId) {
 
 window.clearCloudAuditHistory = async function() {
   const token = await getUaContributorToken();
-  if (!token) return;
+  const uid = getUaCurrentUid();
+  if (!token && !uid) return;
   if (!confirm("Clear ALL saved AI URL Analyzer audits from your DPGNotes cloud history?")) return;
   try {
-    const res = await fetch(`${getUaApiBase()}/api/url-analyzer/audits/clear`, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${token}` }
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok || !data.success) throw new Error(data.error || "Clear failed.");
+    let cleared = false;
+    if (token) {
+      const res = await fetch(`${getUaApiBase()}/api/url-analyzer/audits/clear`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` }
+      }).catch(() => null);
+      if (res && res.ok) cleared = true;
+    }
+    if (!cleared && db && uid) {
+      const snap = await getDocs(query(collection(db, "url_analyzer_audits"), where("uid", "==", uid)));
+      await Promise.all(snap.docs.map((d) => deleteDoc(d.ref)));
+      cleared = true;
+    }
+    if (!cleared) throw new Error("Clear failed.");
     await window.loadAuditHistoryData();
   } catch (err) {
     alert("Could not clear audits: " + err.message);
