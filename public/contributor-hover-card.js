@@ -457,9 +457,11 @@
     }
     if (uid) {
       try {
-        const db = window.solDb || window.db || (typeof firebase !== 'undefined' && firebase.firestore ? firebase.firestore() : null);
-        if (db && window.solGetDoc && window.solDoc) {
-          const snap = await window.solGetDoc(window.solDoc(db, "users", uid));
+        const db = window.solDb || window.dpgDb || window.db || (typeof firebase !== 'undefined' && firebase.firestore ? firebase.firestore() : null);
+        const getDocFn = window.solGetDoc || window.getDoc;
+        const docFn = window.solDoc || window.doc;
+        if (db && getDocFn && docFn) {
+          const snap = await getDocFn(docFn(db, "users", uid));
           if (snap && snap.exists()) {
             const data = snap.data();
             const fullUser = {
@@ -765,10 +767,11 @@
     let name = triggerEl.getAttribute("data-contrib-name") || triggerEl.dataset.contribName || "";
     let photo = triggerEl.getAttribute("src") || triggerEl.getAttribute("data-contrib-photo") || "";
 
-    if (!uid) {
-      const nearTrigger = triggerEl.parentElement?.querySelector(".contributor-photo-trigger, [data-contrib-uid]");
+    if (!uid || !photo) {
+      const scopeRoot = triggerEl.closest(".contributor-badge-unit, .result-breadcrumb-url, .res-card-meta, .dpg-contrib-unit") || triggerEl.parentElement;
+      const nearTrigger = scopeRoot?.querySelector(".contributor-photo-trigger, [data-contrib-uid]");
       if (nearTrigger) {
-        uid = nearTrigger.getAttribute("data-contrib-uid") || nearTrigger.dataset.contribUid || "";
+        if (!uid) uid = nearTrigger.getAttribute("data-contrib-uid") || nearTrigger.dataset.contribUid || "";
         if (!photo) photo = nearTrigger.getAttribute("src") || nearTrigger.getAttribute("data-contrib-photo") || "";
         if (!name) name = nearTrigger.getAttribute("data-contrib-name") || nearTrigger.dataset.contribName || "";
       }

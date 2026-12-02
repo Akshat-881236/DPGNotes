@@ -3107,10 +3107,13 @@
           userSnap.forEach(uDoc => {
             const uData = uDoc.data();
             const displayName = uData.displayName || uData.name || (uData.email ? uData.email.split('@')[0] : 'Contributor');
+            const resolvedPhoto = uData.avatarUrl || uData.profilePic || uData.photoURL || uData.avatar || '';
+            window.__dpgUserCache = window.__dpgUserCache || {};
+            window.__dpgUserCache[uDoc.id] = { uid: uDoc.id, ...uData, name: displayName, photoURL: resolvedPhoto };
             usersMap.set(uDoc.id, {
               uid: uDoc.id,
               name: displayName,
-              photoURL: uData.photoURL || uData.profilePic || '',
+              photoURL: resolvedPhoto,
               role: uData.role || 'Contributor',
               discipline: uData.discipline || 'Academic',
               docsCount: 0,
@@ -3118,7 +3121,7 @@
             });
           });
 
-          // Match docs counts to users
+          // Match docs counts & enrich contributor photos/UIDs across allDocs
           allDocs.forEach(d => {
             const authorUid = d.contributorUid || d.userId || d.uid || d.uploaderId;
             const author = d.userName || d.uploader || d.studentName || d.contributorName;
@@ -3128,17 +3131,21 @@
               const u = usersMap.get(authorUid);
               u.docsCount++;
               u.likesCount += docLikes;
+              if (!d.photoURL && u.photoURL) d.photoURL = u.photoURL;
+              if (!d.contributorUid) d.contributorUid = u.uid;
             } else if (author && author !== 'Guest') {
               let existing = Array.from(usersMap.values()).find(x => x.name.toLowerCase() === author.toLowerCase());
               if (existing) {
                 existing.docsCount++;
                 existing.likesCount += docLikes;
                 if (!existing.uid && authorUid) existing.uid = authorUid;
+                if (!d.photoURL && existing.photoURL) d.photoURL = existing.photoURL;
+                if (!d.contributorUid && existing.uid) d.contributorUid = existing.uid;
               } else {
                 usersMap.set(authorUid || author, {
                   uid: authorUid || '',
                   name: author,
-                  photoURL: '',
+                  photoURL: d.photoURL || '',
                   role: 'Verified Contributor',
                   discipline: d.discipline || 'Academic',
                   docsCount: 1,
@@ -3663,14 +3670,14 @@
         const disciplineLabel = d.discipline || 'General';
 
         const authorUid = d.contributorUid || d.userId || d.uid || d.uploaderId || '';
-        const authorPhoto = d.photoURL || d.profilePic || d.userPhoto || d.authorPhoto || d.avatar || '';
+        const cachedU = (authorUid && window.__dpgUserCache && window.__dpgUserCache[authorUid]) || null;
+        const authorPhoto = (cachedU && (cachedU.avatarUrl || cachedU.profilePic || cachedU.photoURL)) || d.photoURL || d.profilePic || d.userPhoto || d.authorPhoto || d.avatar || '';
+        const resolvedPhoto = authorPhoto || 'https://dpgnotes.web.app/ANH.png';
         const authorProfileUrl = authorUid ? `https://dpgnotes.web.app/profile.html?uid=${encodeURIComponent(authorUid)}` : 'https://dpgnotes.web.app/profile.html';
-        const authorImgHtml = authorPhoto
-          ? `<img src="${authorPhoto}" alt="${escapeHtml(uploaderName)}" class="contributor-photo-trigger author-avatar-mini" data-contrib-uid="${escapeHtml(authorUid)}" data-contrib-name="${escapeHtml(uploaderName)}" style="width:20px; height:20px; border-radius:50%; object-fit:cover; vertical-align:middle; margin-right:5px; border:1px solid #38bdf8; cursor:pointer;" onerror="this.onerror=null; this.src='https://dpgnotes.web.app/ANH.png';">`
-          : `<img src="https://dpgnotes.web.app/ANH.png" alt="DPG" class="contributor-photo-trigger author-avatar-mini" data-contrib-uid="${escapeHtml(authorUid)}" data-contrib-name="${escapeHtml(uploaderName)}" style="width:20px; height:20px; border-radius:50%; object-fit:cover; vertical-align:middle; margin-right:5px; cursor:pointer;">`;
+        const authorImgHtml = `<a href="${authorProfileUrl}" target="_blank" style="display:inline-flex; align-items:center; text-decoration:none;"><img src="${resolvedPhoto}" alt="${escapeHtml(uploaderName)}" class="contributor-photo-trigger author-avatar-mini" data-contrib-uid="${escapeHtml(authorUid)}" data-contrib-name="${escapeHtml(uploaderName)}" data-contrib-photo="${escapeHtml(resolvedPhoto)}" style="width:20px; height:20px; border-radius:50%; object-fit:cover; vertical-align:middle; margin-right:5px; border:1px solid #38bdf8; cursor:pointer;" onerror="this.onerror=null; this.src='https://dpgnotes.web.app/ANH.png';"></a>`;
         const authorHtml = authorUid 
-          ? `<span style="display:inline-flex; align-items:center;">${authorImgHtml}<a href="${authorProfileUrl}" target="_blank" class="result-author-link contributor-name-link">${escapeHtml(uploaderName)}</a></span>` 
-          : `<span style="display:inline-flex; align-items:center;">${authorImgHtml}${escapeHtml(uploaderName)}</span>`;
+          ? `<span class="contributor-badge-unit" style="display:inline-flex; align-items:center;">${authorImgHtml}<a href="${authorProfileUrl}" target="_blank" class="result-author-link contributor-name-link" data-contrib-uid="${escapeHtml(authorUid)}" data-contrib-name="${escapeHtml(uploaderName)}" data-contrib-photo="${escapeHtml(resolvedPhoto)}">${escapeHtml(uploaderName)}</a></span>` 
+          : `<span class="contributor-badge-unit" style="display:inline-flex; align-items:center;">${authorImgHtml}<span class="contributor-name-link" data-contrib-uid="" data-contrib-name="${escapeHtml(uploaderName)}" data-contrib-photo="${escapeHtml(resolvedPhoto)}">${escapeHtml(uploaderName)}</span></span>`;
 
         const domainIconBg = isQuiz ? '#fef3c7' : (isSol ? '#e0f2fe' : '#eff6ff');
         const domainIconColor = isQuiz ? '#d97706' : (isSol ? '#0284c7' : '#1a73e8');
@@ -4243,14 +4250,14 @@
 
         const authorUid = s.contributorUid || s.userId || s.uid || '';
         const authorName = s.userName || s.uploader || 'Verified Contributor';
-        const authorPhoto = s.photoURL || s.profilePic || s.userPhoto || s.authorPhoto || s.avatar || '';
+        const cachedU = (authorUid && window.__dpgUserCache && window.__dpgUserCache[authorUid]) || null;
+        const authorPhoto = (cachedU && (cachedU.avatarUrl || cachedU.profilePic || cachedU.photoURL)) || s.photoURL || s.profilePic || s.userPhoto || s.authorPhoto || s.avatar || '';
+        const resolvedPhoto = authorPhoto || 'https://dpgnotes.web.app/ANH.png';
         const authorProfileUrl = authorUid ? `https://dpgnotes.web.app/profile.html?uid=${encodeURIComponent(authorUid)}` : 'https://dpgnotes.web.app/profile.html';
-        const authorImgHtml = authorPhoto
-          ? `<img src="${authorPhoto}" alt="${escapeHtml(authorName)}" style="width:18px; height:18px; border-radius:50%; object-fit:cover; vertical-align:middle; margin-right:4px; border:1px solid #38bdf8;" onerror="this.onerror=null; this.src='https://dpgnotes.web.app/ANH.png';">`
-          : `<img src="https://dpgnotes.web.app/ANH.png" alt="DPG" style="width:18px; height:18px; border-radius:50%; object-fit:cover; vertical-align:middle; margin-right:4px;">`;
+        const authorImgHtml = `<a href="${authorProfileUrl}" target="_blank" style="display:inline-flex; align-items:center; text-decoration:none;"><img src="${resolvedPhoto}" alt="${escapeHtml(authorName)}" class="contributor-photo-trigger author-avatar-mini" data-contrib-uid="${escapeHtml(authorUid)}" data-contrib-name="${escapeHtml(authorName)}" data-contrib-photo="${escapeHtml(resolvedPhoto)}" style="width:20px; height:20px; border-radius:50%; object-fit:cover; vertical-align:middle; margin-right:5px; border:1px solid #38bdf8; cursor:pointer;" onerror="this.onerror=null; this.src='https://dpgnotes.web.app/ANH.png';"></a>`;
         const authorHtml = authorUid 
-          ? `<a href="${authorProfileUrl}" target="_blank" class="result-author-link" style="display:inline-flex; align-items:center;">${authorImgHtml}${escapeHtml(authorName)}</a>` 
-          : `<span style="display:inline-flex; align-items:center;">${authorImgHtml}${escapeHtml(authorName)}</span>`;
+          ? `<span class="contributor-badge-unit" style="display:inline-flex; align-items:center;">${authorImgHtml}<a href="${authorProfileUrl}" target="_blank" class="result-author-link contributor-name-link" data-contrib-uid="${escapeHtml(authorUid)}" data-contrib-name="${escapeHtml(authorName)}" data-contrib-photo="${escapeHtml(resolvedPhoto)}">${escapeHtml(authorName)}</a></span>` 
+          : `<span class="contributor-badge-unit" style="display:inline-flex; align-items:center;">${authorImgHtml}<span class="contributor-name-link" data-contrib-uid="" data-contrib-name="${escapeHtml(authorName)}" data-contrib-photo="${escapeHtml(resolvedPhoto)}">${escapeHtml(authorName)}</span></span>`;
 
         solHtml += `
           <div class="result-card">
@@ -4307,20 +4314,21 @@
       let html = `<div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:16px; width:100%; max-width:960px;">`;
       contributors.forEach(c => {
         const initial = (c.name || 'C').charAt(0).toUpperCase();
+        const resolvedAvatar = c.photoURL || 'https://dpgnotes.web.app/ANH.png';
         const avatarContent = c.photoURL 
-          ? `<img src="${c.photoURL}" alt="${escapeHtml(c.name)}" style="width:100%; height:100%; object-fit:cover; border-radius:50%;" onerror="this.onerror=null; this.parentNode.innerText='${initial}';">` 
-          : initial;
+          ? `<img src="${c.photoURL}" alt="${escapeHtml(c.name)}" class="contributor-photo-trigger" data-contrib-uid="${escapeHtml(c.uid || '')}" data-contrib-name="${escapeHtml(c.name)}" data-contrib-photo="${escapeHtml(resolvedAvatar)}" style="width:100%; height:100%; object-fit:cover; border-radius:50%; cursor:pointer;" onerror="this.onerror=null; this.src='https://dpgnotes.web.app/ANH.png';">` 
+          : `<span class="contributor-photo-trigger" data-contrib-uid="${escapeHtml(c.uid || '')}" data-contrib-name="${escapeHtml(c.name)}" style="width:100%; height:100%; display:flex; align-items:center; justify-content:center; cursor:pointer;">${initial}</span>`;
 
         const profileLink = c.uid ? `profile.html?uid=${encodeURIComponent(c.uid)}` : 'profile.html';
 
         html += `
-          <div class="result-card" style="display:flex; align-items:center; gap:14px; padding:1.1rem;">
-            <div style="width:48px; height:48px; border-radius:50%; background:#1a73e8; color:white; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:1.2rem; flex-shrink:0; overflow:hidden;">
+          <div class="result-card contributor-badge-unit" style="display:flex; align-items:center; gap:14px; padding:1.1rem;">
+            <a href="${profileLink}" target="_blank" style="width:48px; height:48px; border-radius:50%; background:#1a73e8; color:white; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:1.2rem; flex-shrink:0; overflow:hidden; text-decoration:none;">
               ${avatarContent}
-            </div>
+            </a>
             <div style="flex:1; min-width:0;">
               <h4 style="margin:0 0 3px 0; font-size:1rem; font-weight:700; color:#1e293b; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
-                <a href="${profileLink}" style="color:#1e293b; text-decoration:none;">${escapeHtml(c.name)}</a>
+                <a href="${profileLink}" target="_blank" class="contributor-name-link" data-contrib-uid="${escapeHtml(c.uid || '')}" data-contrib-name="${escapeHtml(c.name)}" data-contrib-photo="${escapeHtml(resolvedAvatar)}" style="color:#1e293b; text-decoration:none;">${escapeHtml(c.name)}</a>
               </h4>
               <div style="font-size:0.78rem; color:#5f6368; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
                 ${escapeHtml(c.role || 'Contributor')} &bull; ${escapeHtml(c.discipline || 'General')}

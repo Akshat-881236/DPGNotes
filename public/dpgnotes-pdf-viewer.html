@@ -1083,6 +1083,7 @@
   <script src="dpg-feed.js"></script>
   <script type="module" src="auth-component.js"></script>
   <script src="reader-theme.js"></script>
+  <script src="/contributor-hover-card.js" defer></script>
   <script>
     if (typeof marked !== 'undefined') marked.setOptions({ breaks: true, gfm: true });
     function renderMarkdown(md) {
@@ -1669,6 +1670,88 @@
     html[data-theme="light"] .dpg-admin-req-card h2, body[data-theme="light"] .dpg-admin-req-card h2 { color:#0f172a !important; }
     html[data-theme="light"] .dpg-admin-req-card p, body[data-theme="light"] .dpg-admin-req-card p { color:#334155 !important; }
     html[data-theme="light"] .dpg-admin-req-card .btn-home-return, body[data-theme="light"] .dpg-admin-req-card .btn-home-return { background:#f1f5f9 !important; color:#0f172a !important; border:1px solid #cbd5e1 !important; }
+
+    /* Mini Search Items */
+    .mini-search-item { display:flex; flex-direction:column; gap:3px; padding:7px 9px; border-radius:8px; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.08); text-decoration:none; transition:background 0.15s, border-color 0.15s; }
+    .mini-search-item:hover { background:rgba(99,102,241,0.14); border-color:rgba(99,102,241,0.4); }
+    .mini-search-item-title { font-size:0.79rem; font-weight:600; color:var(--txt); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .mini-search-item-meta { font-size:0.71rem; color:var(--mut); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    html[data-theme="light"] .mini-search-item { background:#f8fafc !important; border-color:#e2e8f0 !important; }
+    html[data-theme="light"] .mini-search-item:hover { background:#eef2ff !important; border-color:#818cf8 !important; }
+    html[data-theme="light"] #sidebarSearchInput { background:#f8fafc !important; color:#0f172a !important; border-color:#cbd5e1 !important; }
+
+    /* ========================================================
+       VIEWER SEARCH EXPLORER & SERP FALLBACK INTERFACE
+       ======================================================== */
+    .dpg-viewer-explorer { width:100%; max-width:960px; margin:1.25rem auto 3rem; padding:0 1rem; box-sizing:border-box; display:flex; flex-direction:column; gap:1.15rem; }
+    .dpg-exp-hero { background:var(--surface); border:1px solid var(--bdr); border-radius:18px; padding:1.5rem 1.6rem; box-shadow:0 10px 30px rgba(0,0,0,0.28); }
+    .dpg-exp-hero-top { display:flex; align-items:flex-start; justify-content:space-between; flex-wrap:wrap; gap:12px; margin-bottom:1rem; }
+    .dpg-exp-title { font-family:'Outfit',sans-serif; font-size:1.35rem; font-weight:700; color:#ffffff; margin:0 0 4px 0; display:flex; align-items:center; gap:9px; }
+    .dpg-exp-subtitle { font-size:0.86rem; color:var(--mut); margin:0; line-height:1.45; }
+    .dpg-exp-notice-pill { display:inline-flex; align-items:center; gap:6px; background:rgba(245,158,11,0.14); border:1px solid rgba(245,158,11,0.35); color:#fbbf24; padding:5px 12px; border-radius:999px; font-size:0.76rem; font-weight:600; }
+    .dpg-exp-searchbar { display:flex; align-items:center; gap:8px; background:rgba(0,0,0,0.38); border:1.5px solid rgba(99,102,241,0.35); border-radius:14px; padding:8px 14px; transition:border-color 0.2s, box-shadow 0.2s; }
+    .dpg-exp-searchbar:focus-within { border-color:#818cf8; box-shadow:0 0 0 3px rgba(99,102,241,0.22); }
+    .dpg-exp-searchbar i.ri-search-2-line { color:#818cf8; font-size:1.15rem; flex-shrink:0; }
+    .dpg-exp-searchbar input { flex:1; background:transparent; border:none; outline:none; color:#f8fafc; font-family:inherit; font-size:0.95rem; min-width:0; }
+    .dpg-exp-searchbar input::placeholder { color:#64748b; }
+    .dpg-exp-clear-btn { background:rgba(255,255,255,0.08); border:none; color:#94a3b8; width:26px; height:26px; border-radius:50%; cursor:pointer; display:none; align-items:center; justify-content:center; font-size:0.9rem; flex-shrink:0; }
+    .dpg-exp-clear-btn:hover { color:#ffffff; background:rgba(255,255,255,0.16); }
+    .dpg-exp-controls-row { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-top:0.9rem; }
+    .dpg-exp-chips { display:flex; align-items:center; gap:7px; flex-wrap:wrap; flex:1; min-width:0; }
+    .dpg-exp-chip { background:rgba(255,255,255,0.05); border:1px solid var(--bdr); color:#cbd5e1; padding:5px 12px; border-radius:999px; font-size:0.78rem; font-weight:600; cursor:pointer; display:inline-flex; align-items:center; gap:5px; transition:all 0.16s; font-family:inherit; white-space:nowrap; }
+    .dpg-exp-chip:hover { border-color:rgba(99,102,241,0.5); color:#ffffff; }
+    .dpg-exp-chip.active { background:linear-gradient(135deg,#6366f1,#8b5cf6); border-color:transparent; color:#ffffff; box-shadow:0 4px 12px rgba(99,102,241,0.35); }
+    .dpg-exp-sort-wrap { display:flex; align-items:center; gap:8px; flex-shrink:0; }
+    .dpg-exp-select { background:rgba(0,0,0,0.35); border:1px solid var(--bdr); color:#e2e8f0; border-radius:9px; padding:5px 10px; font-size:0.79rem; font-family:inherit; cursor:pointer; outline:none; }
+    .dpg-exp-meta-bar { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; padding:0 4px; font-size:0.82rem; color:var(--mut); }
+    .dpg-exp-results { display:flex; flex-direction:column; gap:1rem; width:100%; }
+    .dpg-exp-card { background:var(--surface); border:1px solid var(--bdr); border-radius:16px; padding:1.2rem 1.4rem; transition:transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease; box-sizing:border-box; word-break:break-word; }
+    .dpg-exp-card:hover { transform:translateY(-2px); border-color:rgba(99,102,241,0.45); box-shadow:0 12px 26px rgba(0,0,0,0.32); }
+    .dpg-exp-card-head { display:flex; align-items:center; gap:10px; margin-bottom:8px; }
+    .dpg-exp-domain-icon { width:30px; height:30px; border-radius:9px; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:0.86rem; flex-shrink:0; border:1px solid transparent; }
+    .dpg-exp-domain-info { flex:1; min-width:0; display:flex; flex-direction:column; line-height:1.3; }
+    .dpg-exp-domain-name { font-size:0.8rem; font-weight:600; color:#cbd5e1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .dpg-exp-breadcrumb { font-size:0.75rem; color:#94a3b8; display:flex; align-items:center; flex-wrap:wrap; gap:4px; margin-top:2px; }
+    .dpg-exp-pill { margin-left:auto; padding:3px 10px; border-radius:999px; font-size:0.72rem; font-weight:700; display:inline-flex; align-items:center; gap:4px; white-space:nowrap; flex-shrink:0; border:1px solid transparent; }
+    .dpg-exp-card-title { font-family:'Outfit',sans-serif; font-size:1.15rem; font-weight:600; margin:4px 0 6px; line-height:1.35; }
+    .dpg-exp-card-title a { color:#93c5fd; text-decoration:none; }
+    .dpg-exp-card-title a:hover { color:#60a5fa; text-decoration:underline; }
+    .dpg-exp-card-desc { font-size:0.88rem; color:#94a3b8; line-height:1.55; margin-bottom:0.85rem; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
+    .dpg-exp-card-foot { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; border-top:1px solid rgba(255,255,255,0.07); padding-top:0.75rem; }
+    .dpg-exp-tags { display:flex; align-items:center; flex-wrap:wrap; gap:6px; }
+    .dpg-exp-tag { background:rgba(255,255,255,0.06); color:#cbd5e1; border:1px solid rgba(255,255,255,0.09); border-radius:999px; padding:3px 9px; font-size:0.73rem; display:inline-flex; align-items:center; gap:4px; }
+    .dpg-exp-open-btn { background:linear-gradient(135deg,#6366f1,#8b5cf6); color:#ffffff !important; padding:7px 14px; border-radius:9px; text-decoration:none; font-size:0.81rem; font-weight:700; display:inline-flex; align-items:center; gap:5px; white-space:nowrap; transition:opacity 0.18s, transform 0.18s; }
+    .dpg-exp-open-btn:hover { opacity:0.92; transform:translateY(-1px); }
+
+    /* Light Theme Explorer Overrides */
+    html[data-theme="light"] .dpg-exp-hero, body[data-theme="light"] .dpg-exp-hero,
+    html[data-theme="light"] .dpg-exp-card, body[data-theme="light"] .dpg-exp-card { background:#ffffff !important; border-color:#cbd5e1 !important; box-shadow:0 4px 16px rgba(15,23,42,0.06) !important; }
+    html[data-theme="light"] .dpg-exp-title { color:#0f172a !important; }
+    html[data-theme="light"] .dpg-exp-subtitle, html[data-theme="light"] .dpg-exp-card-desc, html[data-theme="light"] .dpg-exp-breadcrumb { color:#475569 !important; }
+    html[data-theme="light"] .dpg-exp-searchbar { background:#f8fafc !important; border-color:#cbd5e1 !important; }
+    html[data-theme="light"] .dpg-exp-searchbar input { color:#0f172a !important; }
+    html[data-theme="light"] .dpg-exp-chip { background:#f1f5f9 !important; border-color:#cbd5e1 !important; color:#334155 !important; }
+    html[data-theme="light"] .dpg-exp-chip.active { background:linear-gradient(135deg,#4338ca,#6366f1) !important; color:#ffffff !important; border-color:transparent !important; }
+    html[data-theme="light"] .dpg-exp-select { background:#f8fafc !important; border-color:#cbd5e1 !important; color:#0f172a !important; }
+    html[data-theme="light"] .dpg-exp-domain-name { color:#334155 !important; }
+    html[data-theme="light"] .dpg-exp-card-title a { color:#1d4ed8 !important; }
+    html[data-theme="light"] .dpg-exp-card-foot { border-top-color:#e2e8f0 !important; }
+    html[data-theme="light"] .dpg-exp-tag { background:#f1f5f9 !important; border-color:#e2e8f0 !important; color:#334155 !important; }
+    html[data-theme="light"] .dpg-exp-notice-pill { background:#fef3c7 !important; border-color:#f59e0b !important; color:#b45309 !important; }
+    .dpg-type-pdf { background:rgba(99,102,241,0.16); color:#818cf8; border-color:rgba(99,102,241,0.35); }
+    .dpg-type-sol { background:rgba(6,182,212,0.16); color:#38bdf8; border-color:rgba(6,182,212,0.35); }
+    .dpg-type-quiz { background:rgba(245,158,11,0.16); color:#fbbf24; border-color:rgba(245,158,11,0.35); }
+    html[data-theme="light"] .dpg-type-pdf { background:#eef2ff !important; color:#4338ca !important; border-color:#c7d2fe !important; }
+    html[data-theme="light"] .dpg-type-sol { background:#e0f2fe !important; color:#0369a1 !important; border-color:#bae6fd !important; }
+    html[data-theme="light"] .dpg-type-quiz { background:#fef3c7 !important; color:#b45309 !important; border-color:#fde68a !important; }
+
+    @media (max-width:640px) {
+      .dpg-viewer-explorer { padding:0 0.5rem; margin:0.75rem auto 2rem; }
+      .dpg-exp-hero { padding:1rem; border-radius:14px; }
+      .dpg-exp-title { font-size:1.1rem; }
+      .dpg-exp-card { padding:0.95rem 1rem; border-radius:13px; }
+      .dpg-exp-card-title { font-size:1.03rem; }
+    }
   </style>
   <script src="history-monitoring.js" defer></script>
 </head>
@@ -1721,8 +1804,8 @@
     </div>
     <div class="scard">
       <h3><i class="ri-search-2-line"></i> Mini Search Engine</h3>
-      <input type="text" id="sidebarSearchInput" placeholder="Search resources..." style="width:100%; padding:0.5rem 0.75rem; background:rgba(0,0,0,0.4); border:1px solid rgba(255,255,255,0.1); border-radius:8px; color:white; font-size:0.8rem; font-family:inherit;" oninput="handleSidebarMiniSearch(this.value)">
-      <div id="sidebarSearchResults" style="display:none; max-height:220px; overflow-y:auto; margin-top:8px; display:flex; flex-direction:column; gap:6px;"></div>
+      <input type="text" id="sidebarSearchInput" placeholder="Search PDFs, Solutions, Quizzes..." style="width:100%; padding:0.5rem 0.75rem; background:rgba(0,0,0,0.4); border:1px solid rgba(255,255,255,0.1); border-radius:8px; color:white; font-size:0.8rem; font-family:inherit;" oninput="handleSidebarMiniSearch(this.value)" onkeydown="if(event.key==='Enter' && this.value.trim()){ if(document.getElementById('dpgViewerExplorer')){ window.setExplorerQuery(this.value.trim()); } else { window.open('/dpgnotes-serp.html?q=' + encodeURIComponent(this.value.trim()), '_blank'); } }">
+      <div id="sidebarSearchResults" style="display:none; max-height:240px; overflow-y:auto; margin-top:8px; flex-direction:column; gap:6px;"></div>
     </div>
     <div class="scard" style="display: flex; flex-direction: column;">
       <h3><i class="ri-robot-2-line"></i> AI Chat Assistant</h3>
@@ -1835,7 +1918,7 @@
 <script type="module">
 import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-auth.js";
-import { getFirestore, doc, getDoc, collection, query, where, getDocs, addDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-firestore.js";
+import { getFirestore, doc, getDoc, collection, collectionGroup, query, where, limit, getDocs, addDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-firestore.js";
 const cfg = {
   apiKey:"AIzaSyClhxuoGf7ELHD0srUBUPyQM6_CvYNafIE",authDomain:"dpgnotes.firebaseapp.com",
   projectId:"dpgnotes",storageBucket:"dpgnotes.firebasestorage.app",
@@ -1848,8 +1931,10 @@ window.dpgDb = db;
 window.doc = doc;
 window.getDoc = getDoc;
 window.collection = collection;
+window.collectionGroup = collectionGroup;
 window.query = query;
 window.where = where;
+window.limit = limit;
 window.getDocs = getDocs;
 window.setDoc = setDoc;
 window.addDoc = addDoc;
@@ -1874,15 +1959,17 @@ function updateViewerUserInfo(user) {
   if (user) {
     const isAdmin = user.email === 'its.akshatnetworkhub23@gmail.com';
     const profileLink = isAdmin ? 'admin.html' : `profile.html?uid=${user.uid}`;
+    const safeName = (user.displayName || 'Contributor').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    const safePhoto = (user.photoURL || 'https://dpgnotes.web.app/ANH.png').replace(/"/g,'&quot;');
     const av = user.photoURL
-      ? `<img src="${user.photoURL}" style="width:36px;height:36px;border-radius:50%;border:2px solid #6366f1;vertical-align:middle;margin-right:8px;cursor:pointer;" title="View Profile">`
-      : `<span style="display:inline-flex;width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,#6366f1,#8b5cf6);align-items:center;justify-content:center;font-weight:700;color:#fff;font-size:.95rem;margin-right:8px;vertical-align:middle;cursor:pointer;" title="View Profile">${(user.displayName||user.email||'?')[0].toUpperCase()}</span>`;
+      ? `<img src="${safePhoto}" class="contributor-photo-trigger author-avatar-mini" data-contrib-uid="${user.uid}" data-contrib-name="${safeName}" data-contrib-photo="${safePhoto}" style="width:36px;height:36px;border-radius:50%;border:2px solid #6366f1;vertical-align:middle;margin-right:8px;cursor:pointer;" title="View Profile" onerror="this.onerror=null;this.src='https://dpgnotes.web.app/ANH.png';">`
+      : `<span class="contributor-photo-trigger" data-contrib-uid="${user.uid}" data-contrib-name="${safeName}" style="display:inline-flex;width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,#6366f1,#8b5cf6);align-items:center;justify-content:center;font-weight:700;color:#fff;font-size:.95rem;margin-right:8px;vertical-align:middle;cursor:pointer;" title="View Profile">${(user.displayName||user.email||'?')[0].toUpperCase()}</span>`;
     el.innerHTML = `
-      <div style="display:flex;align-items:center;">
+      <div class="contributor-badge-unit" style="display:flex;align-items:center;">
         <a href="${profileLink}" target="_blank" style="text-decoration:none;">${av}</a>
         <div>
           <div style="font-weight:600;color:#e2e8f0;font-size:.88rem;display:flex;align-items:center;gap:6px;">
-            <a href="${profileLink}" target="_blank" style="color:#e2e8f0;text-decoration:none;">${user.displayName||'Contributor'}</a>
+            <a href="${profileLink}" target="_blank" class="contributor-name-link" data-contrib-uid="${user.uid}" data-contrib-name="${safeName}" data-contrib-photo="${safePhoto}" style="color:#e2e8f0;text-decoration:none;">${safeName}</a>
             ${isAdmin ? '<span style="background:#ef4444;color:white;font-size:0.68rem;padding:1px 6px;border-radius:4px;font-weight:700;">ADMIN</span>' : '<span style="background:rgba(99,102,241,0.2);color:#a5b4fc;font-size:0.68rem;padding:1px 6px;border-radius:4px;">CONTRIBUTOR</span>'}
           </div>
           <div style="color:#64748b;font-size:.74rem;">${user.email||''}</div>
@@ -1978,7 +2065,26 @@ function updateDocMetadataUI() {
   document.getElementById('mTitle').textContent   = docTitle;
   document.getElementById('mCat').textContent     = docCat;
   document.getElementById('mDisc').textContent    = docDisc;
-  document.getElementById('mUp').textContent      = docUp;
+  const mUpEl = document.getElementById('mUp');
+  if (mUpEl) {
+    if (docUp && docUp !== '—') {
+      const uid = window.currentDocAuthorUid || '';
+      const photo = window.currentDocAuthorPhoto || 'https://dpgnotes.web.app/ANH.png';
+      const profUrl = uid ? `profile.html?uid=${encodeURIComponent(uid)}` : 'profile.html';
+      const safeUp = docUp.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+      const safePh = photo.replace(/"/g,'&quot;');
+      mUpEl.innerHTML = `
+        <span class="contributor-badge-unit" style="display:inline-flex;align-items:center;justify-content:flex-end;gap:5px;">
+          <a href="${profUrl}" target="_blank" style="display:inline-flex;align-items:center;text-decoration:none;">
+            <img src="${safePh}" alt="${safeUp}" class="contributor-photo-trigger author-avatar-mini" data-contrib-uid="${uid}" data-contrib-name="${safeUp}" data-contrib-photo="${safePh}" style="width:18px;height:18px;border-radius:50%;object-fit:cover;border:1px solid #38bdf8;cursor:pointer;" onerror="this.onerror=null;this.src='https://dpgnotes.web.app/ANH.png';">
+          </a>
+          <a href="${profUrl}" target="_blank" class="contributor-name-link" data-contrib-uid="${uid}" data-contrib-name="${safeUp}" data-contrib-photo="${safePh}" style="color:inherit;text-decoration:none;">${safeUp}</a>
+        </span>
+      `;
+    } else {
+      mUpEl.textContent = docUp;
+    }
+  }
   document.getElementById('mId').textContent      = docId;
   const accessEl = document.getElementById('mAccess');
   if (accessEl && window.currentDocAccessHtml) {
@@ -2035,8 +2141,13 @@ function adSlot(n) {
   return d;
 }
 async function renderAllPages() {
-  if (!pdfUrl) {
-    spinner.innerHTML = `<i class="ri-file-warning-line" style="font-size:3rem;color:#ef4444;"></i><p style="color:#ef4444;">No PDF URL provided.</p>`;
+  const cleanPdfUrl = (pdfUrl || '').trim();
+  if (!cleanPdfUrl || cleanPdfUrl === '#' || cleanPdfUrl === 'null' || cleanPdfUrl === 'undefined') {
+    const requestedId = (resourceId || P.get('docid') || P.get('id') || '').trim();
+    const notice = requestedId
+      ? `Resource "${requestedId}" could not be resolved to a PDF document. Browse or search all verified DPGNotes resources below.`
+      : 'No PDF URL or resource ID provided. Explore & search all PDFs, Assignment Solutions, Practical Solutions, and Quizzes below.';
+    await window.renderViewerSearchExplorer(notice);
     return;
   }
   try {
@@ -2137,40 +2248,618 @@ async function renderAllPages() {
     }
   } catch(err) {
     console.error(err);
-    spinner.innerHTML = `<i class="ri-file-warning-line" style="font-size:3rem;color:#ef4444;"></i><p style="color:#ef4444;">Failed to load PDF.</p>`;
-    spinner.style.display = 'flex';
+    await window.renderViewerSearchExplorer('The requested PDF file could not be loaded or is unavailable. Search and explore other DPGNotes resources below.');
   }
 }
 window.allDocsCache = [];
-window.handleSidebarMiniSearch = function(val) {
+window.allUnifiedResourcesCache = [];
+window.__viewerExplorerState = {
+  query: (new URLSearchParams(location.search).get('q') || new URLSearchParams(location.search).get('tag') || '').trim(),
+  filter: 'ALL',
+  sort: 'relevance'
+};
+
+function viewerEsc(str) {
+  if (!str) return '';
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function renderViewerContributorBadge(uid, name, photo, size) {
+  const s = size || 20;
+  const safeName = viewerEsc(name || 'Verified Contributor');
+  const safeUid = viewerEsc(uid || '');
+  const resolvedPhoto = photo || 'https://dpgnotes.web.app/ANH.png';
+  const safePhoto = viewerEsc(resolvedPhoto);
+  const profileUrl = uid ? `profile.html?uid=${encodeURIComponent(uid)}` : 'profile.html';
+  return `
+    <span class="contributor-badge-unit" style="display:inline-flex;align-items:center;gap:5px;vertical-align:middle;">
+      <a href="${profileUrl}" target="_blank" style="display:inline-flex;align-items:center;text-decoration:none;">
+        <img src="${safePhoto}"
+             alt="${safeName}"
+             class="contributor-photo-trigger author-avatar-mini"
+             data-contrib-uid="${safeUid}"
+             data-contrib-name="${safeName}"
+             data-contrib-photo="${safePhoto}"
+             style="width:${s}px;height:${s}px;border-radius:50%;object-fit:cover;border:1px solid #38bdf8;cursor:pointer;vertical-align:middle;"
+             onerror="this.onerror=null;this.src='https://dpgnotes.web.app/ANH.png';">
+      </a>
+      <a href="${profileUrl}"
+         target="_blank"
+         class="result-author-link contributor-name-link"
+         data-contrib-uid="${safeUid}"
+         data-contrib-name="${safeName}"
+         data-contrib-photo="${safePhoto}"
+         style="font-weight:600;font-size:inherit;text-decoration:none;cursor:pointer;">
+        ${safeName}
+      </a>
+    </span>
+  `;
+}
+
+const VIEWER_SYNONYMS = {
+  'se': ['sessional', 'sessional exam', 'midterm', 'internal paper'],
+  'sessional': ['se', 'sessional exam', 'midterm', 'internal paper'],
+  'ue': ['university', 'university exam', 'endterm', 'final exam', 'mdu'],
+  'university': ['ue', 'university exam', 'endterm', 'final exam', 'mdu'],
+  'sp': ['sample paper', 'model paper', 'practice paper'],
+  'sample': ['sp', 'sample paper', 'model paper'],
+  'tn': ['t&n', 'tutorials', 'notes', 'tutorial'],
+  't&n': ['tutorials', 'notes', 'tutorial'],
+  'notes': ['t&n', 'tutorials', 'tutorial'],
+  'assignment': ['assignment solution', 'homework', 'questions', 'answers'],
+  'practical': ['practical solution', 'lab', 'experiment', 'viva', 'manual'],
+  'quiz': ['quizzes', 'mock test', 'mcq', 'assessment', 'exam'],
+  'quizzes': ['quiz', 'mock test', 'mcq', 'assessment', 'exam']
+};
+
+window.loadUnifiedViewerCatalog = function() {
+  if (window.__viewerCatalogPromise) return window.__viewerCatalogPromise;
+  window.__viewerCatalogPromise = (async () => {
+    let attempts = 0;
+    while ((!window.dpgDb || !window.collection || !window.getDocs) && attempts < 25) {
+      await new Promise(r => setTimeout(r, 150));
+      attempts++;
+    }
+    const db = window.dpgDb;
+    if (!db || !window.collection || !window.getDocs) return [];
+
+    const usersMap = {};
+    try {
+      const [docsSnap, solsSnap, quizzesSnap, usersSnap] = await Promise.all([
+        window.getDocs(window.collection(db, "documents")).catch(() => ({ forEach: () => {} })),
+        (window.collectionGroup ? window.getDocs(window.collectionGroup(db, "solutions")) : Promise.resolve({ forEach: () => {} })).catch(() => ({ forEach: () => {} })),
+        window.getDocs(window.collection(db, "quizDirectory")).catch(() => ({ forEach: () => {} })),
+        window.getDocs(window.collection(db, "users")).catch(() => ({ forEach: () => {} }))
+      ]);
+
+      usersSnap.forEach(uDoc => {
+        const uData = uDoc.data();
+        const resolvedName = uData.displayName || uData.name || (uData.email ? uData.email.split('@')[0] : 'Contributor');
+        const resolvedPhoto = uData.avatarUrl || uData.profilePic || uData.photoURL || uData.avatar || '';
+        const uObj = { uid: uDoc.id, ...uData, name: resolvedName, photoURL: resolvedPhoto };
+        usersMap[uDoc.id] = uObj;
+        window.__dpgUserCache = window.__dpgUserCache || {};
+        window.__dpgUserCache[uDoc.id] = { ...(window.__dpgUserCache[uDoc.id] || {}), ...uObj };
+      });
+
+      const resolveAuthor = (uid, name, fallbackPhoto) => {
+        let u = (uid && usersMap[uid]) ? usersMap[uid] : null;
+        if (!u && name) {
+          const lower = String(name).trim().toLowerCase();
+          u = Object.values(usersMap).find(x => x.name && x.name.toLowerCase() === lower) || null;
+        }
+        return {
+          uid: (u && u.uid) || uid || '',
+          name: name || (u && u.name) || 'Verified Contributor',
+          photo: (u && u.photoURL) || fallbackPhoto || 'https://dpgnotes.web.app/ANH.png'
+        };
+      };
+
+      const pdfDocs = [];
+      const unified = [];
+
+      // 1. PDF Documents (All Categories)
+      docsSnap.forEach(dSnap => {
+        const d = dSnap.data();
+        const isApproved = d.status === "approved" || d.status === "Approved" || d.isApproved === true;
+        const isPrivate = d.visibility === "private" || d.isPasswordProtected === true || d.isPublic === false;
+        if (!isApproved || isPrivate) return;
+
+        const rawUid = d.userId || d.uploaderId || d.contributorUid || d.uid || '';
+        const rawName = d.userName || d.uploader || d.author || 'DPG Contributor';
+        const author = resolveAuthor(rawUid, rawName, d.photoURL || d.profilePic || d.userPhoto || '');
+        const vUrl = `dpgnotes-pdf-viewer.html?resourceID=${encodeURIComponent(dSnap.id)}&pdf=${encodeURIComponent(d.pdfUrl || '')}&title=${encodeURIComponent(d.title || '')}&category=${encodeURIComponent(d.category || '')}&discipline=${encodeURIComponent(d.discipline || '')}&uploader=${encodeURIComponent(author.name)}&docid=${encodeURIComponent(d.documentId || dSnap.id)}&description=${encodeURIComponent(d.description || '')}`;
+        const likesCount = Array.isArray(d.likes) ? d.likes.length : (typeof d.likes === 'number' ? d.likes : 0);
+        const viewsCount = Number(d.views || d.sharesCount || 0);
+        const createdSec = d.createdAt?.seconds ? d.createdAt.seconds : (d.createdAt ? Math.floor(new Date(d.createdAt).getTime() / 1000) || 0 : 0);
+        const tagsArr = Array.isArray(d.tags) ? d.tags : (d.tags ? String(d.tags).split(',').map(s => s.trim()).filter(Boolean) : []);
+
+        const pdfRaw = { id: dSnap.id, ...d, userId: author.uid, userName: author.name, photoURL: author.photo };
+        pdfDocs.push(pdfRaw);
+
+        unified.push({
+          id: dSnap.id,
+          itemType: 'pdf',
+          typeLabel: 'PDF Resource',
+          title: d.title || 'Academic PDF Resource',
+          description: d.description || `Verified academic PDF study material in ${d.category || 'Notes'} (${d.discipline || 'General'}).`,
+          category: d.category || 'Notes',
+          discipline: d.discipline || 'General',
+          subjectName: d.subject || d.subjectName || '',
+          subjectCode: d.subjectCode || '',
+          tags: tagsArr,
+          uploaderName: author.name,
+          authorUid: author.uid,
+          authorPhoto: author.photo,
+          likes: likesCount,
+          views: viewsCount,
+          sharesCount: Number(d.sharesCount || 0),
+          createdAtSec: createdSec,
+          viewerUrl: vUrl,
+          pdfUrl: d.pdfUrl || '',
+          isVerified: Boolean(d.isVerified || isApproved),
+          searchBlob: [d.title, d.description, d.category, d.discipline, d.subject, d.subjectCode, author.name, tagsArr.join(' ')].join(' ').toLowerCase()
+        });
+      });
+
+      // 2. Assignment & Practical Solutions
+      solsSnap.forEach(sSnap => {
+        const s = sSnap.data();
+        if (s.status === 'unverified' || s.isVerified === false) return;
+        if (s.isEncrypted || s.visibility === 'private') return;
+        const parentPath = (sSnap.ref && sSnap.ref.path) ? sSnap.ref.path : '';
+        const isPractical = parentPath.includes('practical_solutions') || s.type === 'practical' || (s.id && String(s.id).startsWith('prac_'));
+        const solCategory = isPractical ? 'Practical Solution' : 'Assignment Solution';
+        const solViewer = isPractical ? 'PracticalSolution/index.html' : 'AssignmentSolution/index.html';
+        const rawUid = s.contributorUid || s.userId || s.uid || '';
+        const rawName = s.studentName || s.contributorName || s.userName || 'Verified Contributor';
+        const author = resolveAuthor(rawUid, rawName, s.photoURL || s.profilePic || s.userPhoto || s.authorPhoto || '');
+        const solId = s.id || sSnap.id;
+        const viewerUrl = `${solViewer}?id=${encodeURIComponent(solId)}${author.uid ? '&contributor=' + encodeURIComponent(author.uid) : ''}`;
+        const subName = s.subjectName || s.title || 'Academic Solution';
+        const subCode = s.subjectCode ? ` (${s.subjectCode})` : '';
+        const title = `${subName}${subCode}`;
+        const course = s.course || s.courseSec || s.discipline || 'Academic';
+        const likesCount = Array.isArray(s.likes) ? s.likes.length : (Array.isArray(s.likedBy) ? s.likedBy.length : (typeof s.likes === 'number' ? s.likes : 0));
+        const viewsCount = Number(s.views || s.shareCount || 0);
+        const createdSec = s.createdAt?.seconds ? s.createdAt.seconds : (s.createdAt ? Math.floor(new Date(s.createdAt).getTime() / 1000) || 0 : 0);
+        const tagsArr = [isPractical ? 'practical' : 'assignment', 'solution', s.subjectCode || '', course].filter(Boolean);
+
+        unified.push({
+          id: solId,
+          itemType: isPractical ? 'practical' : 'assignment',
+          typeLabel: solCategory,
+          title: title,
+          description: `${solCategory} for ${title}. Course: ${course}. Prepared by ${author.name}.`,
+          category: solCategory,
+          discipline: course,
+          subjectName: s.subjectName || '',
+          subjectCode: s.subjectCode || '',
+          tags: tagsArr,
+          uploaderName: author.name,
+          authorUid: author.uid,
+          authorPhoto: author.photo,
+          likes: likesCount,
+          views: viewsCount,
+          sharesCount: Number(s.shareCount || 0),
+          createdAtSec: createdSec,
+          viewerUrl: viewerUrl,
+          isVerified: true,
+          searchBlob: [title, s.subjectName, s.subjectCode, solCategory, course, author.name, tagsArr.join(' ')].join(' ').toLowerCase()
+        });
+      });
+
+      // 3. Quizzes
+      const seenQuizIds = new Set();
+      quizzesSnap.forEach(qSnap => {
+        const qz = qSnap.data();
+        if (!qz || seenQuizIds.has(qSnap.id)) return;
+        if (qz.isPublic === false || qz.status === 'archived') return;
+        seenQuizIds.add(qSnap.id);
+
+        const rawUid = qz.ownerUid || qz.contributorUid || qz.uid || '';
+        const rawName = qz.ownerName || qz.authorName || qz.contributorName || 'Verified Contributor';
+        const author = resolveAuthor(rawUid, rawName, qz.photoURL || qz.contributorPhoto || '');
+        const subName = qz.subjectName || qz.subject || 'Academic Assessment';
+        const qCount = qz.totalQuestions || (Array.isArray(qz.questions) ? qz.questions.length : 15);
+        const timeMin = qz.timeMinutes || 20;
+        const title = qz.title || `${subName} Quiz`;
+        const tagsArr = ['quiz', 'mcq', 'assessment', qz.subjectCode || '', subName, ...(Array.isArray(qz.tags) ? qz.tags : [])].filter(Boolean);
+        const createdSec = qz.createdAt?.seconds ? qz.createdAt.seconds : (qz.createdAt ? Math.floor(new Date(qz.createdAt).getTime() / 1000) || 0 : 0);
+
+        unified.push({
+          id: qSnap.id,
+          itemType: 'quiz',
+          typeLabel: 'Quiz',
+          title: title,
+          description: qz.description || `Online academic assessment on ${subName}. ${qCount} questions · ${timeMin} mins.`,
+          category: 'Quiz',
+          discipline: qz.discipline || subName || 'Computer Science',
+          subjectName: subName,
+          subjectCode: qz.subjectCode || '',
+          tags: tagsArr,
+          uploaderName: author.name,
+          authorUid: author.uid,
+          authorPhoto: author.photo,
+          likes: Number(qz.likes || 0),
+          views: Number(qz.views || 0),
+          sharesCount: Number(qz.sharesCount || 0),
+          totalQuestions: qCount,
+          timeMinutes: timeMin,
+          createdAtSec: createdSec,
+          viewerUrl: `/Quizes/index.html?quizId=${encodeURIComponent(qSnap.id)}`,
+          isVerified: true,
+          searchBlob: [title, subName, qz.subjectCode, qz.discipline, qz.description, qz.questionKeywords, author.name, tagsArr.join(' ')].join(' ').toLowerCase()
+        });
+      });
+
+      window.allDocsCache = pdfDocs;
+      window.allUnifiedResourcesCache = unified;
+      if (docUp && docUp !== '—' && (!window.currentDocAuthorUid || !window.currentDocAuthorPhoto)) {
+        const matchedAuthor = resolveAuthor(window.currentDocAuthorUid || '', docUp, window.currentDocAuthorPhoto || '');
+        if (matchedAuthor.uid) window.currentDocAuthorUid = matchedAuthor.uid;
+        if (matchedAuthor.photo) window.currentDocAuthorPhoto = matchedAuthor.photo;
+        updateDocMetadataUI();
+      }
+      populateViewerSidebarDiscovery(pdfDocs, unified);
+      return unified;
+    } catch (e) {
+      console.warn("Unified catalog load error:", e);
+      return [];
+    }
+  })();
+  return window.__viewerCatalogPromise;
+};
+
+function populateViewerSidebarDiscovery(allDocs, unified) {
+  const listPool = (allDocs && allDocs.length > 0) ? allDocs : [];
+  const relevant = listPool.filter(d => (d.id !== docId && (docCat === '—' || d.category === docCat || d.discipline === docDisc))).slice(0, 4);
+  const fromContributor = listPool.filter(d => (d.id !== docId && docUp !== '—' && (d.userName === docUp || d.uploader === docUp))).slice(0, 4);
+  const highRated = [...listPool].sort((a,b) => ((Array.isArray(b.likes)?b.likes.length:Number(b.likes||0)) - (Array.isArray(a.likes)?a.likes.length:Number(a.likes||0)))).slice(0, 4);
+  const mostShared = [...listPool].sort((a,b) => ((b.sharesCount || 0) - (a.sharesCount || 0))).slice(0, 4);
+
+  function renderSidebarMiniLinks(containerId, items) {
+    const container = document.getElementById(containerId);
+    if (!container) return;
+    if (!items || items.length === 0) {
+      container.innerHTML = `<div style="color:var(--mut); font-size:0.72rem;">No items found.</div>`;
+      return;
+    }
+    container.innerHTML = items.map(d => {
+      const vUrl = d.viewerUrl || `dpgnotes-pdf-viewer.html?resourceID=${encodeURIComponent(d.id)}&pdf=${encodeURIComponent(d.pdfUrl || '')}&title=${encodeURIComponent(d.title || '')}&category=${encodeURIComponent(d.category || '')}&discipline=${encodeURIComponent(d.discipline || '')}&uploader=${encodeURIComponent(d.userName || d.uploader || '')}&docid=${encodeURIComponent(d.documentId || d.id)}`;
+      return `
+        <a href="${vUrl}" target="_blank" style="color:var(--txt); text-decoration:none; display:flex; justify-content:space-between; align-items:center; gap:6px; padding:4px 0; border-bottom:1px solid rgba(255,255,255,0.04);">
+          <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:85%; font-weight:500;">${viewerEsc(d.title || 'Untitled')}</span>
+          <i class="ri-arrow-right-s-line" style="color:#6366f1;"></i>
+        </a>
+      `;
+    }).join('');
+  }
+
+  renderSidebarMiniLinks("sbRelGrid", relevant.length ? relevant : highRated);
+  renderSidebarMiniLinks("sbSameGrid", fromContributor.length ? fromContributor : (unified || []).filter(u => u.itemType !== 'pdf').slice(0, 4));
+  renderSidebarMiniLinks("sbTopLikedGrid", highRated);
+  renderSidebarMiniLinks("sbTopSharedGrid", mostShared);
+  renderSidebarMiniLinks("sbDomainGrid", relevant.length ? relevant : highRated);
+}
+
+function scoreAndFilterUnified(items, queryText, activeFilter, sortBy) {
+  const q = (queryText || '').trim().toLowerCase();
+  const tokens = q ? q.split(/[\s,+-]+/).filter(Boolean) : [];
+
+  let results = (items || []).filter(item => {
+    // 1. Category / Type filter
+    if (activeFilter && activeFilter !== 'ALL') {
+      if (activeFilter === 'PDF_ALL') {
+        if (item.itemType !== 'pdf') return false;
+      } else if (activeFilter === 'ASSIGNMENT') {
+        if (item.itemType !== 'assignment') return false;
+      } else if (activeFilter === 'PRACTICAL') {
+        if (item.itemType !== 'practical') return false;
+      } else if (activeFilter === 'QUIZ') {
+        if (item.itemType !== 'quiz') return false;
+      } else if (activeFilter.startsWith('CAT::')) {
+        const targetCat = activeFilter.slice(5).toLowerCase();
+        if (item.itemType !== 'pdf' || (item.category || '').toLowerCase() !== targetCat) return false;
+      }
+    }
+
+    // 2. Search matching
+    if (q) {
+      let score = 0;
+      const tLow = (item.title || '').toLowerCase();
+      const cLow = (item.category || '').toLowerCase();
+      const dLow = (item.discipline || '').toLowerCase();
+      const aLow = (item.uploaderName || '').toLowerCase();
+      const blob = item.searchBlob || '';
+
+      if (tLow.includes(q)) score += 45;
+      if (blob.includes(q)) score += 30;
+      if (cLow.includes(q)) score += 25;
+      if (dLow.includes(q)) score += 20;
+      if (aLow.includes(q)) score += 20;
+
+      const phraseSyns = VIEWER_SYNONYMS[q] || [];
+      phraseSyns.forEach(syn => {
+        if (blob.includes(syn)) score += 25;
+      });
+
+      let tokenHits = 0;
+      tokens.forEach(tok => {
+        let hit = false;
+        if (tLow.includes(tok)) { score += 15; hit = true; }
+        if (blob.includes(tok)) { score += 10; hit = true; }
+        const syns = VIEWER_SYNONYMS[tok] || [];
+        syns.forEach(syn => {
+          if (blob.includes(syn)) { score += 12; hit = true; }
+        });
+        if (hit) tokenHits++;
+      });
+
+      if (score <= 0 || (tokens.length > 1 && tokenHits === 0)) return false;
+      item._expScore = score;
+    } else {
+      item._expScore = 0;
+    }
+    return true;
+  });
+
+  if (sortBy === 'likes') {
+    results.sort((a, b) => (b.likes || 0) - (a.likes || 0));
+  } else if (sortBy === 'views') {
+    results.sort((a, b) => (b.views || 0) - (a.views || 0));
+  } else if (sortBy === 'title') {
+    results.sort((a, b) => (a.title || '').localeCompare(b.title || ''));
+  } else if (q) {
+    results.sort((a, b) => (b._expScore || 0) - (a._expScore || 0) || (b.createdAtSec || 0) - (a.createdAtSec || 0));
+  } else {
+    results.sort((a, b) => (b.createdAtSec || 0) - (a.createdAtSec || 0));
+  }
+
+  return results;
+}
+
+window.renderViewerExplorerResults = function() {
+  const listEl = document.getElementById('viewerExplorerResultsList');
+  const countEl = document.getElementById('viewerExplorerCountLabel');
+  if (!listEl) return;
+
+  const st = window.__viewerExplorerState;
+  const filtered = scoreAndFilterUnified(window.allUnifiedResourcesCache, st.query, st.filter, st.sort);
+
+  if (countEl) {
+    countEl.innerHTML = `Showing <strong>${filtered.length}</strong> ${filtered.length === 1 ? 'resource' : 'resources'}${st.query ? ` for "<em>${viewerEsc(st.query)}</em>"` : ''}`;
+  }
+
+  if (filtered.length === 0) {
+    listEl.innerHTML = `
+      <div class="dpg-exp-card" style="text-align:center; padding:2.5rem 1.25rem;">
+        <i class="ri-search-eye-line" style="font-size:2.6rem; color:#818cf8; display:block; margin-bottom:0.6rem;"></i>
+        <h3 style="font-family:'Outfit',sans-serif; font-size:1.1rem; margin-bottom:0.4rem;">No matching resources found</h3>
+        <p style="font-size:0.86rem; color:var(--mut); max-width:460px; margin:0 auto 1rem;">Try different keywords, clear the active category filter, or check spelling.</p>
+        <button type="button" onclick="window.setExplorerFilter('ALL'); window.setExplorerQuery('');" style="background:linear-gradient(135deg,#6366f1,#8b5cf6); color:#fff; border:none; padding:8px 16px; border-radius:9px; font-weight:600; font-size:0.82rem; cursor:pointer; font-family:inherit;">Reset Explorer Filters</button>
+      </div>
+    `;
+    return;
+  }
+
+  listEl.innerHTML = filtered.map(item => {
+    const isQuiz = item.itemType === 'quiz';
+    const isPrac = item.itemType === 'practical';
+    const isAssign = item.itemType === 'assignment';
+    const isSol = isPrac || isAssign;
+
+    const typeClass = isQuiz ? 'dpg-type-quiz' : (isSol ? 'dpg-type-sol' : 'dpg-type-pdf');
+    const iconHtml = isQuiz
+      ? '<i class="ri-questionnaire-line"></i>'
+      : (isPrac ? '<i class="ri-flask-line"></i>' : (isAssign ? '<i class="ri-file-code-line"></i>' : '<i class="ri-file-pdf-2-line"></i>'));
+
+    const pillText = isQuiz ? 'Quiz' : (isPrac ? 'Practical Solution' : (isAssign ? 'Assignment Solution' : 'Verified PDF'));
+    const btnText = isQuiz
+      ? 'Attempt Quiz <i class="ri-play-fill"></i>'
+      : (isSol ? 'Open Solution <i class="ri-arrow-right-line"></i>' : 'Open PDF <i class="ri-book-open-line"></i>');
+
+    const authorHtml = renderViewerContributorBadge(item.authorUid, item.uploaderName, item.authorPhoto, 20);
+    const extraTags = isQuiz
+      ? `<span class="dpg-exp-tag"><i class="ri-questionnaire-line"></i> ${item.totalQuestions || 15} Qs</span><span class="dpg-exp-tag"><i class="ri-time-line"></i> ${item.timeMinutes || 20}m</span>`
+      : '';
+
+    return `
+      <div class="dpg-exp-card">
+        <div class="dpg-exp-card-head">
+          <div class="dpg-exp-domain-icon ${typeClass}">${iconHtml}</div>
+          <div class="dpg-exp-domain-info">
+            <span class="dpg-exp-domain-name">dpgnotes.web.app &rsaquo; ${viewerEsc(item.category)}</span>
+            <div class="dpg-exp-breadcrumb">Shared by ${authorHtml} &bull; <span>${viewerEsc(item.discipline)}</span></div>
+          </div>
+          <span class="dpg-exp-pill ${typeClass}">${pillText}</span>
+        </div>
+        <h3 class="dpg-exp-card-title">
+          <a href="${item.viewerUrl}">${viewerEsc(item.title)}</a>
+        </h3>
+        <p class="dpg-exp-card-desc">${viewerEsc(item.description)}</p>
+        <div class="dpg-exp-card-foot">
+          <div class="dpg-exp-tags">
+            <span class="dpg-exp-tag"><i class="ri-folder-2-line"></i> ${viewerEsc(item.category)}</span>
+            <span class="dpg-exp-tag"><i class="ri-book-open-line"></i> ${viewerEsc(item.discipline)}</span>
+            ${extraTags}
+            <span class="dpg-exp-tag"><i class="ri-heart-3-fill" style="color:#f43f5e;"></i> ${item.likes || 0}</span>
+            <span class="dpg-exp-tag"><i class="ri-eye-line" style="color:#38bdf8;"></i> ${item.views || 0}</span>
+          </div>
+          <a href="${item.viewerUrl}" class="dpg-exp-open-btn">${btnText}</a>
+        </div>
+      </div>
+    `;
+  }).join('');
+};
+
+window.setExplorerFilter = function(filterVal) {
+  window.__viewerExplorerState.filter = filterVal || 'ALL';
+  document.querySelectorAll('.dpg-exp-chip').forEach(btn => {
+    btn.classList.toggle('active', btn.getAttribute('data-filter') === window.__viewerExplorerState.filter);
+  });
+  window.renderViewerExplorerResults();
+};
+
+window.setExplorerQuery = function(val) {
+  window.__viewerExplorerState.query = val || '';
+  const inp = document.getElementById('viewerExplorerSearchInput');
+  if (inp && inp.value !== val) inp.value = val;
+  const clearBtn = document.getElementById('viewerExplorerClearBtn');
+  if (clearBtn) clearBtn.style.display = val && val.trim() ? 'inline-flex' : 'none';
+  window.renderViewerExplorerResults();
+};
+
+window.renderViewerSearchExplorer = async function(noticeMessage) {
+  if (spinner) spinner.style.display = 'none';
+  if (!pdfArea) return;
+
+  const navTitle = document.getElementById('navTitle');
+  if (navTitle && (!docTitle || docTitle === 'Untitled Document')) {
+    navTitle.textContent = 'DPGNotes Resource Explorer';
+  }
+  const mTitleEl = document.getElementById('mTitle');
+  if (mTitleEl && mTitleEl.textContent === 'Untitled Document') {
+    mTitleEl.textContent = 'Explorer Mode';
+  }
+
+  let wrap = document.getElementById('dpgViewerExplorer');
+  if (!wrap) {
+    wrap = document.createElement('section');
+    wrap.id = 'dpgViewerExplorer';
+    wrap.className = 'dpg-viewer-explorer';
+    pdfArea.appendChild(wrap);
+  }
+
+  const initialQ = viewerEsc(window.__viewerExplorerState.query);
+  const noticeHtml = noticeMessage
+    ? `<div class="dpg-exp-notice-pill"><i class="ri-information-line"></i> <span>${viewerEsc(noticeMessage)}</span></div>`
+    : '';
+
+  wrap.innerHTML = `
+    <div class="dpg-exp-hero">
+      <div class="dpg-exp-hero-top">
+        <div>
+          <h1 class="dpg-exp-title"><i class="ri-compass-discover-line" style="color:#818cf8;"></i> DPGNotes Academic Search Explorer</h1>
+          <p class="dpg-exp-subtitle">Search across all verified PDF Notes, Exam Papers across all categories, Assignment Solutions, Practical Solutions &amp; Quizzes.</p>
+        </div>
+        ${noticeHtml}
+      </div>
+      <div class="dpg-exp-searchbar">
+        <i class="ri-search-2-line"></i>
+        <input type="text" id="viewerExplorerSearchInput" value="${initialQ}" placeholder="Search PDFs, SE/SP/UE/T&amp;N notes, Assignment Solutions, Practical Solutions, Quizzes or Contributors..." autocomplete="off">
+        <button type="button" id="viewerExplorerClearBtn" class="dpg-exp-clear-btn" title="Clear search" style="display:${initialQ ? 'inline-flex' : 'none'};" onclick="window.setExplorerQuery('')"><i class="ri-close-line"></i></button>
+      </div>
+      <div class="dpg-exp-controls-row">
+        <div class="dpg-exp-chips" id="viewerExplorerChips">
+          <button type="button" class="dpg-exp-chip active" data-filter="ALL" onclick="window.setExplorerFilter('ALL')"><i class="ri-apps-line"></i> All Resources</button>
+          <button type="button" class="dpg-exp-chip" data-filter="PDF_ALL" onclick="window.setExplorerFilter('PDF_ALL')"><i class="ri-file-pdf-2-line"></i> All PDFs</button>
+          <button type="button" class="dpg-exp-chip" data-filter="ASSIGNMENT" onclick="window.setExplorerFilter('ASSIGNMENT')"><i class="ri-file-code-line"></i> Assignment Solutions</button>
+          <button type="button" class="dpg-exp-chip" data-filter="PRACTICAL" onclick="window.setExplorerFilter('PRACTICAL')"><i class="ri-flask-line"></i> Practical Solutions</button>
+          <button type="button" class="dpg-exp-chip" data-filter="QUIZ" onclick="window.setExplorerFilter('QUIZ')"><i class="ri-questionnaire-line"></i> Quizzes</button>
+        </div>
+        <div class="dpg-exp-sort-wrap">
+          <select id="viewerExplorerSortSelect" class="dpg-exp-select" aria-label="Sort results">
+            <option value="relevance">Relevance / Latest</option>
+            <option value="likes">Most Liked</option>
+            <option value="views">Most Viewed</option>
+            <option value="title">Title (A–Z)</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="dpg-exp-meta-bar">
+      <span id="viewerExplorerCountLabel">Loading academic resources...</span>
+      <a href="/dpgnotes-serp.html" style="color:#818cf8; text-decoration:none; font-weight:600; display:inline-flex; align-items:center; gap:4px;">Open Full SERP Engine <i class="ri-external-link-line"></i></a>
+    </div>
+    <div id="viewerExplorerResultsList" class="dpg-exp-results">
+      <div class="spinner" style="padding:2.5rem;"><i class="ri-loader-4-line spin-icon"></i><p>Indexing all PDF categories, solutions &amp; quizzes...</p></div>
+    </div>
+  `;
+
+  const searchInp = document.getElementById('viewerExplorerSearchInput');
+  if (searchInp) {
+    searchInp.addEventListener('input', (e) => window.setExplorerQuery(e.target.value));
+  }
+  const sortSel = document.getElementById('viewerExplorerSortSelect');
+  if (sortSel) {
+    sortSel.addEventListener('change', (e) => {
+      window.__viewerExplorerState.sort = e.target.value;
+      window.renderViewerExplorerResults();
+    });
+  }
+
+  const unified = await window.loadUnifiedViewerCatalog();
+
+  // Dynamically populate PDF Category chips (UE, SE, SP, T&N, etc.)
+  const chipsContainer = document.getElementById('viewerExplorerChips');
+  if (chipsContainer && unified.length > 0) {
+    const pdfCats = [...new Set(unified.filter(i => i.itemType === 'pdf' && i.category).map(i => i.category.trim()))].sort();
+    const pdfCount = unified.filter(i => i.itemType === 'pdf').length;
+    const assignCount = unified.filter(i => i.itemType === 'assignment').length;
+    const pracCount = unified.filter(i => i.itemType === 'practical').length;
+    const quizCount = unified.filter(i => i.itemType === 'quiz').length;
+
+    let chipsHtml = `
+      <button type="button" class="dpg-exp-chip ${window.__viewerExplorerState.filter === 'ALL' ? 'active' : ''}" data-filter="ALL" onclick="window.setExplorerFilter('ALL')"><i class="ri-apps-line"></i> All (${unified.length})</button>
+      <button type="button" class="dpg-exp-chip ${window.__viewerExplorerState.filter === 'PDF_ALL' ? 'active' : ''}" data-filter="PDF_ALL"><i class="ri-file-pdf-2-line"></i> All PDFs (${pdfCount})</button>
+    `;
+    pdfCats.forEach(cat => {
+      const fKey = 'CAT::' + cat;
+      const catCount = unified.filter(i => i.itemType === 'pdf' && i.category === cat).length;
+      chipsHtml += `<button type="button" class="dpg-exp-chip ${window.__viewerExplorerState.filter === fKey ? 'active' : ''}" data-filter="${viewerEsc(fKey)}"><i class="ri-folder-2-line"></i> ${viewerEsc(cat)} (${catCount})</button>`;
+    });
+    chipsHtml += `
+      <button type="button" class="dpg-exp-chip ${window.__viewerExplorerState.filter === 'ASSIGNMENT' ? 'active' : ''}" data-filter="ASSIGNMENT"><i class="ri-file-code-line"></i> Assignments (${assignCount})</button>
+      <button type="button" class="dpg-exp-chip ${window.__viewerExplorerState.filter === 'PRACTICAL' ? 'active' : ''}" data-filter="PRACTICAL"><i class="ri-flask-line"></i> Practicals (${pracCount})</button>
+      <button type="button" class="dpg-exp-chip ${window.__viewerExplorerState.filter === 'QUIZ' ? 'active' : ''}" data-filter="QUIZ"><i class="ri-questionnaire-line"></i> Quizzes (${quizCount})</button>
+    `;
+    chipsContainer.innerHTML = chipsHtml;
+    chipsContainer.querySelectorAll('.dpg-exp-chip').forEach(btn => {
+      btn.addEventListener('click', () => window.setExplorerFilter(btn.getAttribute('data-filter')));
+    });
+  }
+
+  window.renderViewerExplorerResults();
+};
+
+window.handleSidebarMiniSearch = async function(val) {
   const container = document.getElementById("sidebarSearchResults");
   if (!container) return;
-  const q = val.trim().toLowerCase();
+  const q = val.trim();
   if (!q) {
     container.style.display = "none";
     container.innerHTML = "";
     return;
   }
   container.style.display = "flex";
-  const matches = window.allDocsCache.filter(d => {
-    const isApproved = d.status === "approved" || d.status === "Approved" || d.isApproved === true;
-    const isPrivate = d.visibility === "private" || d.isPasswordProtected === true || d.isPublic === false;
-    if (!isApproved || isPrivate) return false;
-    const title = (d.title || "").toLowerCase();
-    const desc = (d.description || "").toLowerCase();
-    const tags = Array.isArray(d.tags) ? d.tags.join(" ").toLowerCase() : (d.tags || "").toLowerCase();
-    return title.includes(q) || desc.includes(q) || tags.includes(q);
-  }).slice(0, 5);
+  if (!window.allUnifiedResourcesCache || window.allUnifiedResourcesCache.length === 0) {
+    container.innerHTML = `<div style="color:var(--mut); font-size:0.75rem; padding:4px;">Loading all resources...</div>`;
+    await window.loadUnifiedViewerCatalog();
+  }
+
+  const matches = scoreAndFilterUnified(window.allUnifiedResourcesCache, q, 'ALL', 'relevance').slice(0, 12);
   if (matches.length === 0) {
-    container.innerHTML = `<div style="color:var(--mut); font-size:0.75rem; padding:4px;">No matching resources found.</div>`;
+    container.innerHTML = `<div style="color:var(--mut); font-size:0.75rem; padding:4px;">No matching PDFs, solutions, or quizzes found.</div>`;
     return;
   }
-  container.innerHTML = matches.map(d => {
-    const vUrl = `dpgnotes-pdf-viewer.html?resourceID=${d.id}&pdf=${encodeURIComponent(d.pdfUrl || '')}&title=${encodeURIComponent(d.title || '')}&category=${encodeURIComponent(d.category || '')}&discipline=${encodeURIComponent(d.discipline || '')}&uploader=${encodeURIComponent(d.userName || d.uploader || '')}&docid=${encodeURIComponent(d.documentId || d.id)}&description=${encodeURIComponent(d.description || '')}`;
+  container.innerHTML = matches.map(item => {
+    const typePill = item.itemType === 'quiz'
+      ? '<span style="color:#fbbf24;font-weight:700;">Quiz</span>'
+      : (item.itemType === 'practical'
+          ? '<span style="color:#38bdf8;font-weight:700;">Practical</span>'
+          : (item.itemType === 'assignment'
+              ? '<span style="color:#34d399;font-weight:700;">Assignment</span>'
+              : `<span style="color:#818cf8;font-weight:700;">${viewerEsc(item.category || 'PDF')}</span>`));
     return `
-      <a href="${vUrl}" target="_blank" class="mini-search-item">
-        <span class="mini-search-item-title">${d.title || 'Untitled'}</span>
-        <span class="mini-search-item-meta">${d.category || 'Notes'} • ${d.userName || d.uploader || 'Contributor'}</span>
+      <a href="${item.viewerUrl}" target="_blank" class="mini-search-item">
+        <span class="mini-search-item-title">${viewerEsc(item.title)}</span>
+        <span class="mini-search-item-meta">${typePill} &bull; ${viewerEsc(item.discipline)} &bull; ${viewerEsc(item.uploaderName)}</span>
       </a>
     `;
   }).join('');
@@ -2223,34 +2912,28 @@ document.addEventListener("DOMContentLoaded", () => {
       })
     }).catch(e => console.warn("Telemetry ping failed:", e));
   }
-  sendTelemetry('view');
-  window.addEventListener('beforeunload', () => sendTelemetry('leave'));
+  if (pdfUrl) {
+    sendTelemetry('view');
+    window.addEventListener('beforeunload', () => sendTelemetry('leave'));
+  }
+  if (typeof window.loadUnifiedViewerCatalog === 'function') {
+    window.loadUnifiedViewerCatalog();
+  }
 });
 async function loadEndPdfRecommendations() {
   const relGrid = document.getElementById("relevantResourcesGrid");
   const moreGrid = document.getElementById("moreFromContributorGrid");
   const topGrid = document.getElementById("highRatedResourcesGrid");
   const upSpan = document.getElementById("uploaderNameSpan");
-  if (upSpan && docUp) upSpan.textContent = docUp;
+  if (upSpan && docUp && docUp !== '—') upSpan.textContent = docUp;
   const db = window.dpgDb;
   if (!db || !window.collection || !window.getDocs) return;
   try {
-    const snap = await window.getDocs(window.collection(db, "documents"));
-    if (snap.empty) return;
-    const allDocs = [];
-    snap.forEach(dSnap => {
-      const d = dSnap.data();
-      const isApproved = d.status === "approved" || d.status === "Approved" || d.isApproved === true;
-      const isPrivate = d.visibility === "private" || d.isPasswordProtected === true || d.isPublic === false;
-      if (isApproved && !isPrivate) {
-        allDocs.push({ id: dSnap.id, ...d });
-      }
-    });
-    window.allDocsCache = allDocs;
+    const unified = await window.loadUnifiedViewerCatalog();
+    const allDocs = (window.allDocsCache && window.allDocsCache.length) ? window.allDocsCache : (unified || []).filter(i => i.itemType === 'pdf');
     const relevant = allDocs.filter(d => (d.id !== docId && (d.category === docCat || d.discipline === docDisc))).slice(0, 3);
     const fromContributor = allDocs.filter(d => (d.id !== docId && (d.userName === docUp || d.uploader === docUp))).slice(0, 3);
-    const highRated = [...allDocs].sort((a,b) => ((b.likes?.length || 0) - (a.likes?.length || 0))).slice(0, 3);
-    const mostShared = [...allDocs].sort((a,b) => ((b.sharesCount || 0) - (a.sharesCount || 0))).slice(0, 3);
+    const highRated = [...allDocs].sort((a,b) => ((b.likes?.length || Number(b.likes||0)) - (a.likes?.length || Number(a.likes||0)))).slice(0, 3);
     function renderMiniCards(container, docs) {
       if (!container) return;
       if (docs.length === 0) {
@@ -2258,42 +2941,23 @@ async function loadEndPdfRecommendations() {
         return;
       }
       container.innerHTML = docs.map(d => {
-        const vUrl = `dpgnotes-pdf-viewer.html?resourceID=${d.id}&pdf=${encodeURIComponent(d.pdfUrl || '')}&title=${encodeURIComponent(d.title || '')}&category=${encodeURIComponent(d.category || '')}&discipline=${encodeURIComponent(d.discipline || '')}&uploader=${encodeURIComponent(d.userName || d.uploader || '')}&docid=${encodeURIComponent(d.documentId || d.id)}&description=${encodeURIComponent(d.description || '')}`;
+        const upName = d.userName || d.uploader || 'Contributor';
+        const upUid = d.userId || d.uploaderId || d.contributorUid || '';
+        const upPhoto = d.photoURL || d.profilePic || d.userPhoto || 'https://dpgnotes.web.app/ANH.png';
+        const vUrl = `dpgnotes-pdf-viewer.html?resourceID=${d.id}&pdf=${encodeURIComponent(d.pdfUrl || '')}&title=${encodeURIComponent(d.title || '')}&category=${encodeURIComponent(d.category || '')}&discipline=${encodeURIComponent(d.discipline || '')}&uploader=${encodeURIComponent(upName)}&docid=${encodeURIComponent(d.documentId || d.id)}&description=${encodeURIComponent(d.description || '')}`;
         return `
           <div class="pdf-recommendation-card" style="border-radius:12px; padding:1rem; display:flex; flex-direction:column; gap:8px;">
-            <div style="font-size:0.7rem; font-weight:700; color:#818cf8; text-transform:uppercase;">${d.category || 'Notes'}</div>
-            <div class="pdf-rec-title" style="font-weight:700; font-size:0.92rem; line-height:1.3; overflow:hidden; text-overflow:ellipsis; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical;">${d.title || 'Untitled'}</div>
-            <div style="font-size:0.75rem; color:#94a3b8;">Uploaded by ${d.userName || d.uploader || 'Contributor'}</div>
+            <div style="font-size:0.7rem; font-weight:700; color:#818cf8; text-transform:uppercase;">${viewerEsc(d.category || 'Notes')}</div>
+            <div class="pdf-rec-title" style="font-weight:700; font-size:0.92rem; line-height:1.3; overflow:hidden; text-overflow:ellipsis; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical;">${viewerEsc(d.title || 'Untitled')}</div>
+            <div style="font-size:0.75rem; color:#94a3b8; display:flex; align-items:center; gap:5px; flex-wrap:wrap;">By ${renderViewerContributorBadge(upUid, upName, upPhoto, 18)}</div>
             <a href="${vUrl}" target="_blank" style="margin-top:auto; background:linear-gradient(135deg,#6366f1,#8b5cf6); color:white; padding:6px 12px; border-radius:8px; text-decoration:none; font-size:0.8rem; font-weight:700; text-align:center;">Open Resource</a>
           </div>
-        `;
-      }).join('');
-    }
-    function renderSidebarMiniLinks(containerId, docs) {
-      const container = document.getElementById(containerId);
-      if (!container) return;
-      if (docs.length === 0) {
-        container.innerHTML = `<div style="color:var(--mut); font-size:0.72rem;">No items found.</div>`;
-        return;
-      }
-      container.innerHTML = docs.map(d => {
-        const vUrl = `dpgnotes-pdf-viewer.html?resourceID=${d.id}&pdf=${encodeURIComponent(d.pdfUrl || '')}&title=${encodeURIComponent(d.title || '')}&category=${encodeURIComponent(d.category || '')}&discipline=${encodeURIComponent(d.discipline || '')}&uploader=${encodeURIComponent(d.userName || d.uploader || '')}&docid=${encodeURIComponent(d.documentId || d.id)}`;
-        return `
-          <a href="${vUrl}" target="_blank" style="color:#cbd5e1; text-decoration:none; display:flex; justify-content:space-between; align-items:center; gap:6px; padding:4px 0; border-bottom:1px solid rgba(255,255,255,0.04);">
-            <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:82%; font-weight:500;">${d.title || 'Untitled'}</span>
-            <i class="ri-arrow-right-s-line" style="color:#6366f1;"></i>
-          </a>
         `;
       }).join('');
     }
     renderMiniCards(relGrid, relevant);
     renderMiniCards(moreGrid, fromContributor);
     renderMiniCards(topGrid, highRated);
-    renderSidebarMiniLinks("sbRelGrid", relevant);
-    renderSidebarMiniLinks("sbSameGrid", fromContributor);
-    renderSidebarMiniLinks("sbTopLikedGrid", highRated);
-    renderSidebarMiniLinks("sbTopSharedGrid", mostShared);
-    renderSidebarMiniLinks("sbDomainGrid", relevant);
     const adSnap = await window.getDocs(window.collection(db, "user_ads"));
     if (!adSnap.empty) {
       const approvedAds = [];
@@ -2878,6 +3542,8 @@ async function resolveAndRender() {
           if (d.category) docCat = d.category;
           if (d.discipline) docDisc = d.discipline;
           if (d.userName || d.uploader) docUp = d.userName || d.uploader;
+          window.currentDocAuthorUid = d.userId || d.uid || d.uploaderId || d.contributorUid || '';
+          window.currentDocAuthorPhoto = d.photoURL || d.profilePic || d.userPhoto || d.authorPhoto || '';
           if (d.description) docDesc = d.description;
           if (d.tags) docTags = Array.isArray(d.tags) ? d.tags.join(', ') : d.tags;
           if (d.trackId) window.resolvedTrackId = d.trackId;
@@ -3126,7 +3792,9 @@ async function resolveAndRender() {
       }, 1000);
     }
   };
-  window.initLiveTelemetryLogger();
+  if (pdfUrl) {
+    window.initLiveTelemetryLogger();
+  }
 }
 window.toggleSidebar = function() {
   const sb = document.getElementById('sb');
@@ -3140,7 +3808,7 @@ window.toggleSidebar = function() {
 resolveAndRender();
 const urlParams = new URLSearchParams(window.location.search);
 const q = urlParams.get('q');
-if (q) {
+if (q && (pdfUrl || urlParams.get('resourceId') || urlParams.get('resourceID') || urlParams.get('docid') || urlParams.get('id'))) {
   const input = document.getElementById("aiChatInput");
   if (input) {
     input.value = decodeURIComponent(q);
