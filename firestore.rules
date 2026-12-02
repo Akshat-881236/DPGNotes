@@ -429,7 +429,20 @@ service cloud.firestore {
 
     match /url_analyzer_users/{userId} {
       allow read: if request.auth != null && (request.auth.uid == userId || isDPGAdmin());
-      allow write: if isDPGAdmin();
+      allow create: if isDPGAdmin() || (
+        request.auth != null &&
+        request.auth.uid == userId &&
+        !request.resource.data.keys().hasAny(['activePlan', 'totalCoinsSpent'])
+      );
+      allow update: if isDPGAdmin() || (
+        request.auth != null &&
+        request.auth.uid == userId &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'usageDaily', 'usageMonthly', 'totalAuditsRun', 'totalLivePreviewsRun',
+          'lastAuditAt', 'uid', 'email', 'name', 'studentId'
+        ])
+      );
+      allow delete: if isDPGAdmin();
     }
 
     match /url_analyzer_audits/{auditId} {
