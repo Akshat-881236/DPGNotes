@@ -1,4 +1,4 @@
-import { getFirestore, collection, collectionGroup, getDocs, getCountFromServer, doc, deleteDoc, updateDoc, setDoc, query, where, orderBy, limit, addDoc, serverTimestamp, increment } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-firestore.js";
+import { getFirestore, collection, collectionGroup, getDoc, getDocs, getCountFromServer, doc, deleteDoc, updateDoc, setDoc, query, where, orderBy, limit, addDoc, serverTimestamp, increment } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-firestore.js";
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-app.js";
 import { getAuth, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-auth.js";
 const firebaseConfig = {
@@ -9506,4 +9506,632 @@ window.submitAdminVaultTransfer = async function(event) {
       btn.innerHTML = '<i class="ri-check-line"></i> Confirm &amp; Transfer from Vault';
     }
   }
+};
+
+// ==========================================
+// AI URL ANALYZER: MANAGE AUDIT PLAN ADMIN
+// ==========================================
+let uaAdminUsersCache = [];
+
+const UA_ADMIN_PLANS = {
+  free: { id: "free", name: "Freemium", priceInr: 0, coinCost: 0, durationDays: 0, period: "monthly", quickPerMonth: 3, deepPerMonth: 1, livePerMonth: 5, livePerDay: 1 },
+  go: { id: "go", name: "Go Plan", priceInr: 99, coinCost: 79200, durationDays: 30, period: "daily", quickPerDay: 5, livePerDay: 1, deepPerDay: 3 },
+  pro: { id: "pro", name: "Pro Plan", priceInr: 199, coinCost: 159200, durationDays: 30, period: "daily", quickPerDay: 15, livePerDay: 5, deepPerDay: 8 },
+  plus: { id: "plus", name: "Plus Plan", priceInr: 399, coinCost: 319200, durationDays: 30, period: "daily", quickPerDay: 25, livePerDay: 10, deepPerDay: 14 }
+};
+
+function escapeUaAdminHtml(val) {
+  return String(val ?? "").replace(/[&<>"']/g, (ch) => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    "\"": "&quot;",
+    "'": "&#39;"
+  }[ch]));
+}
+
+function getUaAdminIstKeys() {
+  const ist = new Date(Date.now() + 5.5 * 60 * 60 * 1000);
+  const iso = ist.toISOString();
+  return { dayKey: iso.slice(0, 10), monthKey: iso.slice(0, 7) };
+}
+
+function computeUaAdminQuotaSnapshot(accountData) {
+  const now = Date.now();
+  const ap = accountData && accountData.activePlan ? accountData.activePlan : null;
+  let plan;
+  if (ap && ap.planId && ap.planId !== "free" && UA_ADMIN_PLANS[ap.planId] && (!ap.expiresAt || Number(ap.expiresAt) > now)) {
+    const def = UA_ADMIN_PLANS[ap.planId];
+    const expiresAt = Number(ap.expiresAt || (now + def.durationDays * 24 * 60 * 60 * 1000));
+    plan = {
+      ...def,
+      active: true,
+      activatedAt: ap.activatedAt || now,
+      expiresAt,
+      daysRemaining: Math.max(1, Math.ceil((expiresAt - now) / (1000 * 60 * 60 * 24))),
+      paymentMethod: ap.paymentMethod || "manual"
+    };
+  } else {
+    plan = {
+      ...UA_ADMIN_PLANS.free,
+      active: false,
+      activatedAt: null,
+      expiresAt: null,
+      daysRemaining: 0,
+      paymentMethod: "freemium"
+    };
+  }
+  const { dayKey, monthKey } = getUaAdminIstKeys();
+  const usageDaily = (accountData && accountData.usageDaily && accountData.usageDaily[dayKey]) || {};
+  const usageMonthly = (accountData && accountData.usageMonthly && accountData.usageMonthly[monthKey]) || {};
+  return {
+    plan,
+    used: {
+      quickToday: Number(usageDaily.quick || 0),
+      deepToday: Number(usageDaily.deep || 0),
+      liveToday: Number(usageDaily.live || 0),
+      quickMonth: Number(usageMonthly.quick || 0),
+      deepMonth: Number(usageMonthly.deep || 0),
+      liveMonth: Number(usageMonthly.live || 0)
+    }
+  };
+}
+
+function getUaAdminApiBase() {
+  return (typeof window.API_BASE_URL === "string" && window.API_BASE_URL && window.API_BASE_URL !== "undefined")
+    ? window.API_BASE_URL.replace(/\/+$/, "")
+    : "https://dpgnotes.onrender.com";
+}
+
+function setUaAdminSourceBadge(label, isDirect) {
+  const badge = document.getElementById("uaAdminDataSourceBadge");
+  if (!badge) return;
+  badge.style.display = "inline-flex";
+  badge.textContent = label;
+  if (isDirect) {
+    badge.style.background = "rgba(56,189,248,0.14)";
+    badge.style.color = "#38bdf8";
+    badge.style.borderColor = "rgba(56,189,248,0.35)";
+  } else {
+    badge.style.background = "rgba(16,185,129,0.14)";
+    badge.style.color = "#34d399";
+    badge.style.borderColor = "rgba(16,185,129,0.35)";
+  }
+}
+
+async function fetchAuditPlansFromFirestoreDirect() {
+  const safeGetDocs = async (colName) => {
+    try {
+      return await getDocs(collection(db, colName));
+    } catch (e) {
+      console.warn(`Firestore read skipped for ${colName}:`, e?.message || e);
+      return null;
+    }
+  };
+
+  const [uaUsersSnap, requestsSnap, auditsSnap, baseUsersSnap] = await Promise.all([
+    safeGetDocs("url_analyzer_users"),
+    safeGetDocs("url_analyzer_plan_requests"),
+    safeGetDocs("url_analyzer_audits"),
+    safeGetDocs("users")
+  ]);
+
+  if (!uaUsersSnap && !requestsSnap && !auditsSnap && !baseUsersSnap) {
+    throw new Error("Admin Firebase session unavailable to read Firestore collections.");
+  }
+
+  const baseUserMap = new Map();
+  if (baseUsersSnap) {
+    baseUsersSnap.forEach((docSnap) => {
+      baseUserMap.set(docSnap.id, docSnap.data() || {});
+    });
+  }
+
+  const auditsByUid = {};
+  const liveByUid = {};
+  let totalAuditsDocs = 0;
+  if (auditsSnap) {
+    totalAuditsDocs = auditsSnap.size;
+    auditsSnap.forEach((docSnap) => {
+      const a = docSnap.data() || {};
+      const uid = String(a.uid || "").trim();
+      if (!uid) return;
+      auditsByUid[uid] = (auditsByUid[uid] || 0) + 1;
+      if (a.livePreviewCounted || a.hasLivePreview || String(a.mode || "").includes("live")) {
+        liveByUid[uid] = (liveByUid[uid] || 0) + 1;
+      }
+    });
+  }
+
+  const userMap = new Map();
+  if (uaUsersSnap) {
+    uaUsersSnap.forEach((docSnap) => {
+      const d = docSnap.data() || {};
+      const base = baseUserMap.get(docSnap.id) || {};
+      userMap.set(docSnap.id, { ...base, ...d, _hasAnalyzerRecord: true });
+    });
+  }
+
+  // Merge contributors who saved audits or exist in base users directory so admin can manage any plan
+  Object.keys(auditsByUid).forEach((uid) => {
+    if (!userMap.has(uid)) {
+      const base = baseUserMap.get(uid) || {};
+      userMap.set(uid, { ...base, _hasAnalyzerRecord: true });
+    }
+  });
+  baseUserMap.forEach((base, uid) => {
+    if (!userMap.has(uid)) {
+      userMap.set(uid, { ...base, _hasAnalyzerRecord: false });
+    }
+  });
+
+  const { dayKey, monthKey } = getUaAdminIstKeys();
+  const users = [];
+  let linkedAnalyzerCount = 0;
+  let verifiedCount = 0;
+  let paidActiveCount = 0;
+  let totalAuditsRun = 0;
+  let totalLivePreviewsRun = 0;
+  let totalCoinsRevenue = 0;
+
+  userMap.forEach((d, uid) => {
+    const quota = computeUaAdminQuotaSnapshot(d);
+    const email = d.email || "";
+    const name = d.name || d.displayName || (email ? email.split("@")[0] : "Contributor");
+    const studentId = d.studentId || d.studentIdOrEmployeeId || "";
+    const isVerified = Boolean(
+      d.isVerifiedContributor ??
+      d.isVerified ??
+      d.verified ??
+      d.emailVerified ??
+      d.verifiedBadge
+    );
+    const savedAuditsForUser = auditsByUid[uid] || 0;
+    const totalAuditsForUser = Math.max(Number(d.totalAuditsRun || 0), savedAuditsForUser);
+    const totalLiveForUser = Math.max(Number(d.totalLivePreviewsRun || 0), liveByUid[uid] || 0);
+    const isLinked = Boolean(d._hasAnalyzerRecord || totalAuditsForUser > 0 || quota.plan.active);
+
+    if (isLinked) {
+      linkedAnalyzerCount++;
+      if (isVerified) verifiedCount++;
+    }
+    if (quota.plan.active) paidActiveCount++;
+    totalAuditsRun += totalAuditsForUser;
+    totalLivePreviewsRun += totalLiveForUser;
+    totalCoinsRevenue += Number(d.totalCoinsSpent || 0);
+
+    users.push({
+      uid,
+      email,
+      name,
+      studentId,
+      isVerifiedContributor: isVerified,
+      isLinkedToAnalyzer: isLinked,
+      plan: quota.plan,
+      usedToday: quota.used,
+      totalAuditsRun: totalAuditsForUser,
+      savedAuditsCount: savedAuditsForUser,
+      totalLivePreviewsRun: totalLiveForUser,
+      totalCoinsSpent: Number(d.totalCoinsSpent || 0)
+    });
+  });
+
+  users.sort((a, b) => {
+    if (Boolean(b.plan?.active) !== Boolean(a.plan?.active)) return b.plan?.active ? 1 : -1;
+    if ((b.totalAuditsRun || 0) !== (a.totalAuditsRun || 0)) return (b.totalAuditsRun || 0) - (a.totalAuditsRun || 0);
+    return (a.name || "").localeCompare(b.name || "");
+  });
+
+  const requests = [];
+  let pendingCount = 0;
+  if (requestsSnap) {
+    requestsSnap.forEach((docSnap) => {
+      const r = docSnap.data() || {};
+      if (r.status === "pending") pendingCount++;
+      if (r.paymentMethod === "dpg_coins" && !users.some((u) => u.uid === r.uid && Number(u.totalCoinsSpent || 0) > 0)) {
+        totalCoinsRevenue += Number(r.amountCoins || 0);
+      }
+      requests.push({ id: docSnap.id, ...r });
+    });
+  }
+  requests.sort((a, b) => Number(b.createdAtMs || 0) - Number(a.createdAtMs || 0));
+
+  return {
+    success: true,
+    _source: "firestore_direct",
+    stats: {
+      totalContributorsUsingAnalyzer: linkedAnalyzerCount,
+      verifiedContributorsUsingAnalyzer: verifiedCount,
+      activePaidPlans: paidActiveCount,
+      pendingRequestsCount: pendingCount,
+      savedCloudAuditsCount: totalAuditsDocs,
+      totalAuditsRun,
+      totalLivePreviewsRun,
+      totalCoinsRevenue,
+      dayKey,
+      monthKey
+    },
+    users,
+    requests
+  };
+}
+
+function renderAuditPlansAdminData(data) {
+  const reqBody = document.getElementById("uaAdminRequestsTableBody");
+  if (!reqBody) return;
+
+  const st = data.stats || {};
+  const setEl = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = String(v); };
+  setEl("uaAdminVerifiedUsersCount", st.verifiedContributorsUsingAnalyzer ?? 0);
+  setEl("uaAdminTotalUsersCount", st.totalContributorsUsingAnalyzer ?? 0);
+  setEl("uaAdminPaidPlansCount", st.activePaidPlans ?? 0);
+  setEl("uaAdminPendingReqCount", st.pendingRequestsCount ?? 0);
+  setEl("uaAdminTotalAuditsRun", st.totalAuditsRun ?? 0);
+  setEl("uaAdminTotalLiveRun", st.totalLivePreviewsRun ?? 0);
+  setEl("uaAdminSavedAuditsCount", st.savedCloudAuditsCount ?? 0);
+  setEl("uaAdminCoinsRevenue", Number(st.totalCoinsRevenue || 0).toLocaleString());
+
+  setUaAdminSourceBadge(
+    data._source === "firestore_direct" ? "Firestore Live Sync" : "Cloud API Live",
+    data._source === "firestore_direct"
+  );
+
+  const reqs = Array.isArray(data.requests) ? data.requests : [];
+  if (reqs.length === 0) {
+    reqBody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:1.5rem; color:var(--admin-muted);">No plan upgrade requests found.</td></tr>`;
+  } else {
+    reqBody.innerHTML = reqs.map((r) => {
+      const status = String(r.status || "pending").toLowerCase();
+      const badgeColor = status === "approved" || status === "auto_approved" ? "#34d399" : (status === "rejected" ? "#f87171" : "#fbbf24");
+      const payMeta = r.paymentMethod === "dpg_coins"
+        ? `<span style="color:#fbbf24; font-weight:600;">DPGCoins Auto-Upgrade</span>`
+        : `<div>Manual UPI: <code>${escapeUaAdminHtml(r.utrOrRef || "-")}</code></div><div style="font-size:0.72rem; color:#94a3b8;">${escapeUaAdminHtml(r.payerContact || "")} ${escapeUaAdminHtml(r.notes || "")}</div>`;
+      const amtText = r.paymentMethod === "dpg_coins"
+        ? `${Number(r.amountCoins || 0).toLocaleString()} Coins`
+        : `&#8377;${Number(r.amountInr || 0)}`;
+      const safeId = escapeUaAdminHtml(r.id);
+      const actionHtml = status === "pending"
+        ? `<div class="ua-plan-actions">
+             <button type="button" class="ua-action-chip" style="background:rgba(34,197,94,0.2); color:#4ade80; border-color:rgba(34,197,94,0.35);" onclick="window.approveAuditPlanRequestAdmin('${safeId}')">Approve</button>
+             <button type="button" class="ua-action-chip" style="background:rgba(239,68,68,0.2); color:#f87171; border-color:rgba(239,68,68,0.35);" onclick="window.rejectAuditPlanRequestAdmin('${safeId}')">Reject</button>
+           </div>`
+        : `<span style="font-size:0.75rem; color:#94a3b8;">Processed</span>`;
+      return `<tr>
+        <td><div style="font-weight:700; color:white;">${escapeUaAdminHtml(r.userName || "Contributor")}</div><div style="font-size:0.75rem; color:#94a3b8;">${escapeUaAdminHtml(r.userEmail || "")}</div></td>
+        <td style="font-weight:700; color:#c7d2fe; white-space:nowrap;">${escapeUaAdminHtml(r.planName || r.planId || "Plan")}</td>
+        <td>${payMeta}</td>
+        <td style="white-space:nowrap;">${amtText}</td>
+        <td><span style="color:${badgeColor}; font-weight:700; text-transform:uppercase; font-size:0.75rem; white-space:nowrap;">${escapeUaAdminHtml(status)}</span></td>
+        <td style="text-align:right; white-space:nowrap;">${actionHtml}</td>
+      </tr>`;
+    }).join("");
+  }
+
+  uaAdminUsersCache = Array.isArray(data.users) ? data.users : [];
+  window.filterAuditUsersAdmin();
+}
+
+window.loadAuditPlansAdmin = async function() {
+  const reqBody = document.getElementById("uaAdminRequestsTableBody");
+  const userBody = document.getElementById("uaAdminUsersTableBody");
+  if (!reqBody || !userBody) return;
+
+  const adminToken = localStorage.getItem("adminToken");
+  if (!adminToken && !auth.currentUser) return;
+
+  const apiBase = getUaAdminApiBase();
+  reqBody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:1.5rem; color:var(--admin-muted);">Loading requests...</td></tr>`;
+  userBody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding:1.5rem; color:var(--admin-muted);">Loading analytics...</td></tr>`;
+
+  try {
+    let payload = null;
+    if (adminToken) {
+      try {
+        const res = await fetch(`${apiBase}/api/admin/url-analyzer/overview`, {
+          headers: { Authorization: `Bearer ${adminToken}` }
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.success) {
+          payload = { ...data, _source: "cloud_api" };
+        }
+      } catch (_apiErr) {
+        // Fallback to direct Firestore query below when Render API is offline/404
+      }
+    }
+
+    if (!payload) {
+      payload = await fetchAuditPlansFromFirestoreDirect();
+    }
+
+    renderAuditPlansAdminData(payload);
+  } catch (err) {
+    console.error("loadAuditPlansAdmin error:", err);
+    reqBody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:1.4rem; color:#ef4444;">${escapeUaAdminHtml(err.message || "Unable to load Audit Plan requests.")}</td></tr>`;
+    userBody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding:1.4rem; color:#ef4444;">${escapeUaAdminHtml(err.message || "Unable to load contributor analytics.")}</td></tr>`;
+  }
+};
+
+function uaConfirmDialog(message, options = {}) {
+  if (typeof window.customConfirm === "function") {
+    return window.customConfirm(message, options);
+  }
+  return Promise.resolve(window.confirm(message));
+}
+
+function uaAlertDialog(message, options = {}) {
+  if (typeof window.customAlert === "function") {
+    return window.customAlert(message, options);
+  }
+  window.alert(message);
+  return Promise.resolve();
+}
+
+function uaPromptDialog(message, defaultValue = "") {
+  if (typeof window.customPrompt === "function") {
+    return window.customPrompt(message, defaultValue);
+  }
+  return Promise.resolve(window.prompt(message, defaultValue));
+}
+
+window.filterAuditUsersAdmin = function() {
+  const userBody = document.getElementById("uaAdminUsersTableBody");
+  if (!userBody) return;
+  const q = (document.getElementById("uaAdminSearchUser")?.value || "").trim().toLowerCase();
+  const list = uaAdminUsersCache.filter((u) =>
+    !q ||
+    (u.name || "").toLowerCase().includes(q) ||
+    (u.email || "").toLowerCase().includes(q) ||
+    (u.studentId || "").toLowerCase().includes(q)
+  );
+  if (list.length === 0) {
+    userBody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding:1.5rem; color:var(--admin-muted);">No matching contributors found.</td></tr>`;
+    return;
+  }
+  const tierStyles = {
+    go: "background:rgba(56,189,248,0.18); color:#7dd3fc; border-color:rgba(56,189,248,0.32);",
+    pro: "background:rgba(99,102,241,0.24); color:#c7d2fe; border-color:rgba(99,102,241,0.38);",
+    plus: "background:rgba(16,185,129,0.2); color:#6ee7b7; border-color:rgba(16,185,129,0.35);",
+    free: "background:rgba(148,163,184,0.15); color:#cbd5e1; border-color:rgba(148,163,184,0.25);"
+  };
+  userBody.innerHTML = list.map((u) => {
+    const isPaid = Boolean(u.plan?.active);
+    const activePlanId = isPaid && u.plan?.id ? String(u.plan.id).toLowerCase() : "free";
+    const planLabel = isPaid ? `${u.plan.name} (${u.plan.daysRemaining}d left)` : "Freemium";
+    const planBg = isPaid ? "rgba(16,185,129,0.18)" : "rgba(99,102,241,0.16)";
+    const planColor = isPaid ? "#6ee7b7" : "#a5b4fc";
+    const ut = u.usedToday || {};
+    const safeUid = escapeUaAdminHtml(u.uid);
+
+    const makeTierBtn = (tierKey, labelText) => {
+      const isCurrent = activePlanId === tierKey;
+      // Once a paid plan is given, lock other paid plan buttons (and current button); keep Free enabled so Admin can reset/revoke cleanly
+      const isDisabled = isCurrent || (isPaid && tierKey !== "free");
+      const cls = `ua-action-chip${isCurrent ? " is-active-plan" : ""}`;
+      const title = isCurrent
+        ? `Currently on ${labelText} plan`
+        : isDisabled
+          ? "Click Free first to reset the active paid plan before switching tiers"
+          : tierKey === "free"
+            ? "Revoke active paid plan and reset to Freemium"
+            : `Assign ${labelText} plan (30 days)`;
+      const text = isCurrent ? `${labelText} &#10003;` : labelText;
+      return `<button type="button" class="${cls}" data-ua-uid="${safeUid}" data-ua-plan="${tierKey}" style="${tierStyles[tierKey]}" title="${escapeUaAdminHtml(title)}" ${isDisabled ? "disabled" : ""} onclick="window.assignAuditPlanAdmin('${safeUid}', '${tierKey}')">${text}</button>`;
+    };
+
+    return `<tr>
+      <td>
+        <div style="font-weight:700; color:white;">${escapeUaAdminHtml(u.name || "Contributor")}${u.isVerifiedContributor ? ' <span title="Verified Contributor" style="color:#34d399; font-size:0.75rem;">&#10004;</span>' : ""}</div>
+        <div style="font-size:0.75rem; color:#94a3b8;">${escapeUaAdminHtml(u.email || "")} ${u.studentId ? `&bull; ${escapeUaAdminHtml(u.studentId)}` : ""}</div>
+      </td>
+      <td><span style="background:${planBg}; color:${planColor}; padding:4px 10px; border-radius:999px; font-size:0.75rem; font-weight:700; white-space:nowrap;">${escapeUaAdminHtml(planLabel)}</span></td>
+      <td style="font-size:0.82rem; color:#cbd5e1; white-space:nowrap;">${ut.quickToday || 0} / ${ut.deepToday || 0} / ${ut.liveToday || 0}</td>
+      <td style="font-size:0.82rem; color:#38bdf8; white-space:nowrap;">${u.totalAuditsRun || 0} Audits &bull; ${u.totalLivePreviewsRun || 0} Live</td>
+      <td style="text-align:right; white-space:nowrap;">
+        <div class="ua-plan-actions">
+          ${makeTierBtn("go", "Go")}
+          ${makeTierBtn("pro", "Pro")}
+          ${makeTierBtn("plus", "Plus")}
+          ${makeTierBtn("free", "Free")}
+        </div>
+      </td>
+    </tr>`;
+  }).join("");
+};
+
+window.approveAuditPlanRequestAdmin = async function(requestId) {
+  const adminToken = localStorage.getItem("adminToken");
+  if (!adminToken && !auth.currentUser) return;
+  const confirmed = await uaConfirmDialog(
+    "Approve this manual payment request and activate the 30-day audit plan for this contributor?",
+    { title: "Approve Plan Upgrade?", confirmText: "Approve & Activate", isDanger: false }
+  );
+  if (!confirmed) return;
+
+  const apiBase = getUaAdminApiBase();
+  let apiDone = false;
+  if (adminToken) {
+    try {
+      const res = await fetch(`${apiBase}/api/admin/url-analyzer/approve-plan`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${adminToken}` },
+        body: JSON.stringify({ requestId })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.success) {
+        apiDone = true;
+        await uaAlertDialog(data.message || "Plan approved and activated successfully.", { title: "Success" });
+      }
+    } catch (_e) {}
+  }
+
+  if (!apiDone) {
+    try {
+      const reqRef = doc(db, "url_analyzer_plan_requests", requestId);
+      const reqSnap = await getDoc(reqRef);
+      if (!reqSnap.exists()) throw new Error("Plan request not found in Firestore.");
+      const reqData = reqSnap.data() || {};
+      const plan = UA_ADMIN_PLANS[String(reqData.planId || "").toLowerCase()];
+      if (!plan || plan.id === "free") throw new Error("Invalid plan on request.");
+      const now = Date.now();
+      const expiresAt = now + plan.durationDays * 24 * 60 * 60 * 1000;
+      const adminEmail = auth.currentUser?.email || auth.currentUser?.uid || "admin";
+
+      await setDoc(doc(db, "url_analyzer_users", reqData.uid), {
+        uid: reqData.uid,
+        email: reqData.userEmail || "",
+        name: reqData.userName || "Contributor",
+        activePlan: {
+          planId: plan.id,
+          planName: plan.name,
+          activatedAt: now,
+          expiresAt,
+          paymentMethod: "manual_approved",
+          amountInr: plan.priceInr,
+          approvedBy: adminEmail
+        },
+        updatedAt: serverTimestamp()
+      }, { merge: true });
+
+      await updateDoc(reqRef, {
+        status: "approved",
+        approvedAtMs: now,
+        expiresAt,
+        approvedBy: adminEmail
+      });
+      await uaAlertDialog(`${plan.name} approved and activated for ${reqData.userName || reqData.userEmail || reqData.uid}.`, { title: "Success" });
+    } catch (fbErr) {
+      await uaAlertDialog(`Error approving plan: ${fbErr.message}`, { title: "Approval Failed", isDanger: true });
+    }
+  }
+  window.loadAuditPlansAdmin();
+};
+
+window.rejectAuditPlanRequestAdmin = async function(requestId) {
+  const adminToken = localStorage.getItem("adminToken");
+  if (!adminToken && !auth.currentUser) return;
+  const reason = await uaPromptDialog("Enter reason for rejecting this payment request:", "UTR / payment transaction could not be verified.");
+  if (reason === null) return;
+
+  const apiBase = getUaAdminApiBase();
+  let apiDone = false;
+  if (adminToken) {
+    try {
+      const res = await fetch(`${apiBase}/api/admin/url-analyzer/reject-plan`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${adminToken}` },
+        body: JSON.stringify({ requestId, adminNote: reason })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.success) {
+        apiDone = true;
+        await uaAlertDialog(data.message || "Request rejected.", { title: "Request Rejected" });
+      }
+    } catch (_e) {}
+  }
+
+  if (!apiDone) {
+    try {
+      const adminEmail = auth.currentUser?.email || auth.currentUser?.uid || "admin";
+      await updateDoc(doc(db, "url_analyzer_plan_requests", requestId), {
+        status: "rejected",
+        adminNote: String(reason || "Rejected by Admin"),
+        rejectedAtMs: Date.now(),
+        rejectedBy: adminEmail
+      });
+      await uaAlertDialog("Plan upgrade request rejected.", { title: "Request Rejected" });
+    } catch (fbErr) {
+      await uaAlertDialog(`Error rejecting request: ${fbErr.message}`, { title: "Error", isDanger: true });
+    }
+  }
+  window.loadAuditPlansAdmin();
+};
+
+window.assignAuditPlanAdmin = async function(uid, planId) {
+  const adminToken = localStorage.getItem("adminToken");
+  const planKey = String(planId || "free").toLowerCase().trim();
+  const plan = UA_ADMIN_PLANS[planKey];
+  if (!plan || (!adminToken && !auth.currentUser)) return;
+
+  const cached = uaAdminUsersCache.find((u) => u.uid === uid) || {};
+  const currentActiveId = (cached.plan?.active && cached.plan?.id) ? String(cached.plan.id).toLowerCase() : "free";
+  if (currentActiveId === planKey) {
+    await uaAlertDialog(`${cached.name || cached.email || "Contributor"} is already on the ${plan.name} plan.`, { title: "No Change Needed" });
+    return;
+  }
+  if (currentActiveId !== "free" && planKey !== "free") {
+    await uaAlertDialog(`${cached.name || cached.email || "Contributor"} already has an active paid plan (${cached.plan?.name || currentActiveId.toUpperCase()}). Please click "Free" first to reset their current plan before assigning another tier.`, { title: "Plan Already Active" });
+    return;
+  }
+
+  const targetName = cached.name || cached.email || uid;
+  const confirmMsg = planKey === "free"
+    ? `Revoke the active paid plan for ${targetName} (${cached.email || ""}) and reset them to Freemium?`
+    : `Assign ${plan.name} (₹${plan.priceInr} • 30 Days validity) to ${targetName} (${cached.email || ""})?`;
+  const confirmed = await uaConfirmDialog(confirmMsg, {
+    title: planKey === "free" ? "Revoke Paid Plan?" : "Confirm Plan Assignment",
+    confirmText: planKey === "free" ? "Yes, Reset to Free" : `Assign ${plan.name}`,
+    isDanger: planKey === "free"
+  });
+  if (!confirmed) return;
+
+  const rowBtns = Array.from(document.querySelectorAll(`.ua-action-chip[data-ua-uid]`))
+    .filter((b) => b.getAttribute("data-ua-uid") === uid);
+  rowBtns.forEach((b) => { b.disabled = true; });
+
+  const apiBase = getUaAdminApiBase();
+  let apiDone = false;
+  if (adminToken) {
+    try {
+      const res = await fetch(`${apiBase}/api/admin/url-analyzer/set-plan`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${adminToken}` },
+        body: JSON.stringify({ uid, planId: planKey, durationDays: 30 })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.success) {
+        apiDone = true;
+        await uaAlertDialog(data.message || `Assigned ${plan.name} successfully.`, { title: "Success" });
+      }
+    } catch (_e) {}
+  }
+
+  if (!apiDone) {
+    try {
+      const now = Date.now();
+      const adminEmail = auth.currentUser?.email || auth.currentUser?.uid || "admin";
+      const activePlan = planKey === "free"
+        ? null
+        : {
+            planId: plan.id,
+            planName: plan.name,
+            activatedAt: now,
+            expiresAt: now + 30 * 24 * 60 * 60 * 1000,
+            paymentMethod: "admin_assigned",
+            approvedBy: adminEmail
+          };
+
+      const updatePayload = {
+        uid,
+        activePlan,
+        updatedAt: serverTimestamp()
+      };
+      if (cached.email) updatePayload.email = cached.email;
+      if (cached.name) updatePayload.name = cached.name;
+      if (cached.studentId) updatePayload.studentId = cached.studentId;
+      if (typeof cached.isVerifiedContributor === "boolean") {
+        updatePayload.isVerifiedContributor = cached.isVerifiedContributor;
+      }
+
+      await setDoc(doc(db, "url_analyzer_users", uid), updatePayload, { merge: true });
+      await uaAlertDialog(
+        planKey === "free"
+          ? `Reset ${targetName} back to Freemium.`
+          : `Assigned ${plan.name} (30 days) to ${targetName}.`,
+        { title: "Success" }
+      );
+    } catch (fbErr) {
+      await uaAlertDialog(`Error assigning plan: ${fbErr.message}`, { title: "Error", isDanger: true });
+    }
+  }
+  window.loadAuditPlansAdmin();
 };

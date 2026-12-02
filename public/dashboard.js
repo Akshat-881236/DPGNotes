@@ -179,6 +179,8 @@ tabBtns.forEach(btn => {
       loadManageDevicesData();
     } else if (btn.dataset.target === "manageCoinsTab") {
       loadManageCoinsData();
+    } else if (btn.dataset.target === "auditHistoryTab") {
+      if (typeof window.loadAuditHistoryData === "function") window.loadAuditHistoryData();
     } else if (btn.dataset.target === "ytVideosTab") {
       loadYtVideosData();
     } else if (btn.dataset.target === "uploadAdsTab") {
@@ -4606,5 +4608,359 @@ window.handleYtVideoSubmit = async function(e) {
       submitBtn.disabled = false;
       submitBtn.innerHTML = `<i class="ri-upload-cloud-2-line"></i> Submit for Approval`;
     }
+  }
+};
+
+// ==========================================
+// AI URL ANALYZER: AUDIT HISTORY & PLANS HUB
+// ==========================================
+async function getUaContributorToken() {
+  try {
+    const u = currentUser || (auth && auth.currentUser) || null;
+    if (u && typeof u.getIdToken === "function") {
+      return await u.getIdToken();
+    }
+  } catch (_) {}
+  return "";
+}
+
+function getUaCurrentUid() {
+  return (currentUser && currentUser.uid) || (auth && auth.currentUser && auth.currentUser.uid) || localStorage.getItem("dpgActiveUserUid") || "";
+}
+
+function getUaApiBase() {
+  if (typeof getApiBase === "function") return getApiBase();
+  return window.location.hostname.includes("localhost") || window.location.hostname === "127.0.0.1"
+    ? "http://localhost:5000"
+    : "https://dpgnotes.onrender.com";
+}
+
+function normalizeCloudAuditRecord(docId, d) {
+  let parsed = null;
+  if (d && typeof d.rawJson === "string" && d.rawJson.trim()) {
+    try { parsed = JSON.parse(d.rawJson); } catch (_) { parsed = null; }
+  }
+  const snapData = (parsed && parsed.data) || d.reportSnapshot || null;
+  const sessionSlug = d.session_slug || (parsed && parsed.session_slug) || (parsed && parsed.id) || "";
+  const url = d.url || (parsed && parsed.url) || (snapData && snapData.summary && snapData.summary.final_url) || "";
+  const title = d.title || (snapData && snapData.metadata && snapData.metadata.title) || url || "Website Audit";
+  const score = Number(d.score ?? d.overall_score ?? (parsed && parsed.overall_score) ?? 0);
+  const auditMode = d.audit_mode || (snapData && snapData.crawl_mode) || "standard";
+  const timestamp = Number(d.timestamp || (parsed && parsed.timestamp) || Date.now());
+  return {
+    id: docId || d.id || sessionSlug,
+    auditId: docId || d.auditId || sessionSlug,
+    session_slug: sessionSlug,
+    url,
+    title,
+    score,
+    audit_mode: auditMode,
+    timestamp,
+    rawJson: d.rawJson || null
+  };
+}
+
+window.loadAuditHistoryData = async function() {
+  const tbody = document.getElementById("uaCloudAuditTableBody");
+  const countEl = document.getElementById("uaCloudAuditCount");
+  const reqBody = document.getElementById("uaContribPlanRequestsBody");
+  if (!tbody) return;
+
+  const u = currentUser || (auth && auth.currentUser) || null;
+  const uid = getUaCurrentUid();
+  const token = await getUaContributorToken();
+  if (!uid && !token) {
+    tbody.innerHTML = `<tr><td colspan="5" style="padding:1.5rem; text-align:center; color:#f87171;">Please wait for contributor session initialization or sign in again.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = `<tr><td colspan="5" style="padding:1.5rem; text-align:center; color:var(--text-muted);"><i class="ri-loader-4-line ri-spin"></i> Loading synced audits &amp; plans...</td></tr>`;
+  const apiBase = getUaApiBase();
+
+  try {
+    let accData = {};
+    let audits = [];
+
+    // 1. Try Primary Backend API if token available
+    if (token) {
+      const [accRes, audRes] = await Promise.all([
+        fetch(`${apiBase}/api/url-analyzer/account`, { headers: { Authorization: `Bearer ${token}` } }).catch(() => null),
+        fetch(`${apiBase}/api/url-analyzer/audits`, { headers: { Authorization: `Bearer ${token}` } }).catch(() => null)
+      ]);
+      if (accRes && accRes.ok) accData = await accRes.json().catch(() => ({}));
+      if (audRes && audRes.ok) {
+        const audJson = await audRes.json().catch(() => ({}));
+        if (Array.isArray(audJson.audits)) {
+          audits = audJson.audits.map((row) => normalizeCloudAuditRecord(row.id || row.auditId, row));
+        }
+      }
+    }
+
+    // 2. Fallback / Merge directly from Firestore SDK when Render API is offline or behind
+    if (uid && db) {
+      try {
+        if (audits.length === 0) {
+          const fsAudSnap = await getDocs(query(collection(db, "url_analyzer_audits"), where("uid", "==", uid)));
+          const directList = [];
+          fsAudSnap.forEach((docSnap) => {
+            directList.push(normalizeCloudAuditRecord(docSnap.id, docSnap.data() || {}));
+          });
+          directList.sort((a, b) => Number(b.timestamp || 0) - Number(a.timestamp || 0));
+          audits = directList;
+        }
+        if (!accData.success) {
+          const [uSnap, uaSnap, reqSnap] = await Promise.all([
+            getDoc(doc(db, "users", uid)).catch(() => null),
+            getDoc(doc(db, "url_analyzer_users", uid)).catch(() => null),
+            getDocs(query(collection(db, "url_analyzer_plan_requests"), where("uid", "==", uid))).catch(() => null)
+          ]);
+          const uDoc = uSnap && uSnap.exists() ? uSnap.data() : {};
+          const uaDoc = uaSnap && uaSnap.exists() ? uaSnap.data() : {};
+          const ap = uaDoc.activePlan || {};
+          const isPaidActive = ap.planId && ap.planId !== "free" && Number(ap.expiresAt || 0) > Date.now();
+          const istIso = new Date(Date.now() + 5.5 * 60 * 60 * 1000).toISOString();
+          const dayKey = istIso.slice(0, 10);
+          const monthKey = istIso.slice(0, 7);
+          const dUsed = (uaDoc.usageDaily && uaDoc.usageDaily[dayKey]) || {};
+          const mUsed = (uaDoc.usageMonthly && uaDoc.usageMonthly[monthKey]) || {};
+          const planLimits = {
+            go: { name: "Go Plan", quickPerDay: 5, livePerDay: 1, deepPerDay: 3 },
+            pro: { name: "Pro Plan", quickPerDay: 15, livePerDay: 5, deepPerDay: 8 },
+            plus: { name: "Plus Plan", quickPerDay: 25, livePerDay: 10, deepPerDay: 14 }
+          };
+          const pDef = isPaidActive ? planLimits[ap.planId] : null;
+          const planObj = pDef ? {
+            id: ap.planId,
+            name: pDef.name,
+            active: true,
+            expiresAt: ap.expiresAt,
+            daysRemaining: Math.max(1, Math.ceil((ap.expiresAt - Date.now()) / 86400000))
+          } : { id: "free", name: "Freemium", active: false };
+          const planReqs = [];
+          if (reqSnap) {
+            reqSnap.forEach((d) => planReqs.push({ id: d.id, ...(d.data() || {}) }));
+            planReqs.sort((a, b) => Number(b.createdAtMs || 0) - Number(a.createdAtMs || 0));
+          }
+          accData = {
+            success: true,
+            user: { dpgCoins: Number(uDoc.dpgCoins ?? localStorage.getItem("dpg_user_coins_balance") ?? 0) },
+            planRequests: planReqs,
+            quota: {
+              plan: planObj,
+              limits: pDef || { quickPerMonth: 3, deepPerMonth: 1, livePerMonth: 5, livePerDay: 1 },
+              remaining: pDef ? {
+                quick: Math.max(0, pDef.quickPerDay - Number(dUsed.quick || 0)),
+                deep: Math.max(0, pDef.deepPerDay - Number(dUsed.deep || 0)),
+                live: Math.max(0, pDef.livePerDay - Number(dUsed.live || 0))
+              } : {
+                quick: Math.max(0, 3 - Number(mUsed.quick || 0)),
+                deep: Math.max(0, 1 - Number(mUsed.deep || 0)),
+                liveMonth: Math.max(0, 5 - Number(mUsed.live || 0)),
+                live: Math.min(Math.max(0, 1 - Number(dUsed.live || 0)), Math.max(0, 5 - Number(mUsed.live || 0)))
+              }
+            }
+          };
+        }
+      } catch (fsErr) {
+        console.warn("Direct Firestore Audit History read warning:", fsErr);
+      }
+    }
+
+    if (accData && accData.success && accData.quota) {
+      const q = accData.quota;
+      const plan = q.plan || {};
+      const rem = q.remaining || {};
+      const planBadge = document.getElementById("uaContribPlanBadge");
+      const planMeta = document.getElementById("uaContribPlanMeta");
+      const qEl = document.getElementById("uaContribQuickQuota");
+      const dEl = document.getElementById("uaContribDeepQuota");
+      const lEl = document.getElementById("uaContribLiveQuota");
+      const cEl = document.getElementById("uaContribCoinsMirror");
+
+      if (planBadge) planBadge.textContent = plan.name || "Freemium";
+      if (planMeta) {
+        planMeta.textContent = plan.active && plan.expiresAt
+          ? `Active until ${new Date(plan.expiresAt).toLocaleDateString()} (${plan.daysRemaining}d left)`
+          : "Monthly Freemium tier active";
+      }
+      if (qEl) qEl.textContent = plan.active ? `${rem.quick ?? 0} / ${q.limits?.quickPerDay ?? 0} today` : `${rem.quick ?? 0} / 3 this mo`;
+      if (dEl) dEl.textContent = plan.active ? `${rem.deep ?? 0} / ${q.limits?.deepPerDay ?? 0} today` : `${rem.deep ?? 0} / 1 this mo`;
+      if (lEl) lEl.textContent = plan.active ? `${rem.live ?? 0} / ${q.limits?.livePerDay ?? 0} today` : `${rem.live ?? 0} left (${rem.liveMonth ?? 0}/5 mo, 1/day)`;
+      if (cEl) cEl.textContent = `DPGCoins: ${Number(accData.user?.dpgCoins || 0).toLocaleString()}`;
+
+      if (reqBody) {
+        const reqs = Array.isArray(accData.planRequests) ? accData.planRequests : [];
+        if (reqs.length === 0) {
+          reqBody.innerHTML = `<span style="color:var(--text-muted);">No audit plan requests submitted yet.</span>`;
+        } else {
+          reqBody.innerHTML = reqs.slice(0, 6).map((r) => {
+            const st = String(r.status || "pending");
+            const color = (st === "approved" || st === "auto_approved") ? "#34d399" : (st === "rejected" ? "#f87171" : "#fbbf24");
+            const dt = r.createdAtMs ? new Date(r.createdAtMs).toLocaleString() : "";
+            return `<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; padding:8px 0; border-bottom:1px solid rgba(255,255,255,0.06);">
+              <div><strong>${escapeHtml(r.planName || r.planId)}</strong> &bull; ${r.paymentMethod === 'dpg_coins' ? `${Number(r.amountCoins || 0).toLocaleString()} Coins` : `&#8377;${r.amountInr || 0} (Ref: <code>${escapeHtml(r.utrOrRef || '-')}</code>)`}</div>
+              <div style="display:flex; align-items:center; gap:10px;"><span style="color:${color}; font-weight:700; text-transform:uppercase; font-size:0.76rem;">${escapeHtml(st)}</span><span style="font-size:0.75rem; color:#94a3b8;">${escapeHtml(dt)}</span></div>
+            </div>`;
+          }).join("");
+        }
+      }
+    }
+
+    // Deduplicate by session_slug or id
+    const seen = new Set();
+    const dedupedAudits = [];
+    for (const a of audits) {
+      const k = a.session_slug || a.id;
+      if (k && seen.has(k)) continue;
+      if (k) seen.add(k);
+      dedupedAudits.push(a);
+    }
+
+    if (countEl) countEl.textContent = String(dedupedAudits.length);
+    if (dedupedAudits.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="5" style="padding:1.8rem; text-align:center; color:var(--text-muted);">No cloud-synced audits found yet. Sign in on AI URL Analyzer or run a scan to sync automatically!</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = dedupedAudits.map((a) => {
+      const reportUrl = a.session_slug
+        ? `https://ai-advance-url-analyzer.vercel.app/reports/${encodeURIComponent(a.session_slug)}`
+        : `https://ai-advance-url-analyzer.vercel.app/`;
+      const modeLabel = a.audit_mode === "deep" ? "Full Site Review" : "Quick Check";
+      const dt = a.timestamp ? new Date(a.timestamp).toLocaleString() : "";
+      const auditIdSafe = escapeHtml(a.id || a.auditId || "");
+      return `
+        <tr style="border-bottom:1px solid rgba(255,255,255,0.06);">
+          <td style="padding:11px 12px;">
+            <div style="font-weight:700; color:white;">${escapeHtml(a.title || a.url)}</div>
+            <div style="font-size:0.76rem; color:#94a3b8; word-break:break-all;">${escapeHtml(a.url)}</div>
+          </td>
+          <td style="padding:11px 12px; color:#cbd5e1;">${escapeHtml(modeLabel)}</td>
+          <td style="padding:11px 12px;"><span style="background:rgba(99,102,241,0.2); color:#a5b4fc; padding:3px 9px; border-radius:8px; font-weight:700;">${Number(a.score || 0)}/100</span></td>
+          <td style="padding:11px 12px; color:#94a3b8; font-size:0.78rem;">${escapeHtml(dt)}</td>
+          <td style="padding:11px 12px; text-align:right; white-space:nowrap;">
+            <a href="${reportUrl}" target="_blank" rel="noopener noreferrer" style="padding:5px 10px; border-radius:6px; background:rgba(56,189,248,0.16); color:#7dd3fc; text-decoration:none; font-size:0.76rem; font-weight:700; margin-right:6px;">
+              Visit <i class="ri-external-link-line"></i>
+            </a>
+            <button type="button" onclick="window.deleteCloudAuditItem('${auditIdSafe}')" style="padding:5px 10px; border-radius:6px; border:none; background:rgba(239,68,68,0.18); color:#fca5a5; font-size:0.76rem; font-weight:700; cursor:pointer;">
+              Delete
+            </button>
+          </td>
+        </tr>
+      `;
+    }).join("");
+  } catch (err) {
+    console.error("loadAuditHistoryData error:", err);
+    tbody.innerHTML = `<tr><td colspan="5" style="padding:1.5rem; text-align:center; color:#f87171;">Failed to load audit data: ${escapeHtml(err.message)}</td></tr>`;
+  }
+};
+
+window.purchaseAuditPlanWithCoins = async function(planId) {
+  const token = await getUaContributorToken();
+  if (!token) return alert("Please sign in first.");
+  if (!confirm(`Confirm activating ${planId.toUpperCase()} Plan using DPGCoins? Coins will be transferred to Platform Admin Vault immediately.`)) return;
+  try {
+    const res = await fetch(`${getUaApiBase()}/api/url-analyzer/plans/purchase-coins`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ planId })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.success) throw new Error(data.error || "Coin purchase failed.");
+    alert(`🎉 ${data.message}`);
+    await window.loadAuditHistoryData();
+    if (typeof loadManageCoinsData === "function") loadManageCoinsData();
+  } catch (err) {
+    alert("Plan activation error: " + err.message);
+  }
+};
+
+window.openManualAuditPlanBox = function(planId) {
+  const box = document.getElementById("uaManualPlanBox");
+  const hidden = document.getElementById("uaManualPlanId");
+  const heading = document.getElementById("uaManualPlanHeading");
+  const prices = { go: "Go Plan (Rs 99)", pro: "Pro Plan (Rs 199)", plus: "Plus Plan (Rs 399)" };
+  if (hidden) hidden.value = planId;
+  if (heading) heading.textContent = `Manual Payment Proof — ${prices[planId] || planId}`;
+  if (box) box.style.display = "block";
+};
+
+window.submitManualAuditPlan = async function(e) {
+  if (e && e.preventDefault) e.preventDefault();
+  const token = await getUaContributorToken();
+  if (!token) return alert("Please sign in first.");
+  const planId = document.getElementById("uaManualPlanId")?.value || "go";
+  const utrOrRef = (document.getElementById("uaManualUtrInput")?.value || "").trim();
+  const payerContact = (document.getElementById("uaManualContactInput")?.value || "").trim();
+  const notes = (document.getElementById("uaManualNotesInput")?.value || "").trim();
+  const btn = document.getElementById("uaManualSubmitBtn");
+  if (btn) btn.disabled = true;
+  try {
+    const res = await fetch(`${getUaApiBase()}/api/url-analyzer/plans/request-manual`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ planId, utrOrRef, payerContact, notes, paymentChannel: "UPI (9953854901@ybl)" })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.success) throw new Error(data.error || "Submission failed.");
+    alert(`✅ ${data.message}`);
+    document.getElementById("uaManualPlanBox").style.display = "none";
+    document.getElementById("uaManualUtrInput").value = "";
+    await window.loadAuditHistoryData();
+  } catch (err) {
+    alert("Error submitting request: " + err.message);
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+};
+
+window.deleteCloudAuditItem = async function(auditId) {
+  const token = await getUaContributorToken();
+  const uid = getUaCurrentUid();
+  if ((!token && !uid) || !auditId) return;
+  if (!confirm("Delete this saved audit report from DPGNotes cloud history?")) return;
+  try {
+    let deleted = false;
+    if (token) {
+      const res = await fetch(`${getUaApiBase()}/api/url-analyzer/audits/${encodeURIComponent(auditId)}`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${token}` }
+      }).catch(() => null);
+      if (res && res.ok) deleted = true;
+    }
+    if (!deleted && db && uid) {
+      await deleteDoc(doc(db, "url_analyzer_audits", auditId));
+      deleted = true;
+    }
+    if (!deleted) throw new Error("Delete failed.");
+    await window.loadAuditHistoryData();
+  } catch (err) {
+    alert("Could not delete audit: " + err.message);
+  }
+};
+
+window.clearCloudAuditHistory = async function() {
+  const token = await getUaContributorToken();
+  const uid = getUaCurrentUid();
+  if (!token && !uid) return;
+  if (!confirm("Clear ALL saved AI URL Analyzer audits from your DPGNotes cloud history?")) return;
+  try {
+    let cleared = false;
+    if (token) {
+      const res = await fetch(`${getUaApiBase()}/api/url-analyzer/audits/clear`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` }
+      }).catch(() => null);
+      if (res && res.ok) cleared = true;
+    }
+    if (!cleared && db && uid) {
+      const snap = await getDocs(query(collection(db, "url_analyzer_audits"), where("uid", "==", uid)));
+      await Promise.all(snap.docs.map((d) => deleteDoc(d.ref)));
+      cleared = true;
+    }
+    if (!cleared) throw new Error("Clear failed.");
+    await window.loadAuditHistoryData();
+  } catch (err) {
+    alert("Could not clear audits: " + err.message);
   }
 };
