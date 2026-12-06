@@ -4867,6 +4867,13 @@ window.purchaseAuditPlanWithCoins = async function(planId) {
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok || !data.success) throw new Error(data.error || "Coin purchase failed.");
+    if (typeof data.newCoinsBalance === "number") {
+      try { localStorage.setItem("dpg_user_coins_balance", String(data.newCoinsBalance)); } catch (_) {}
+      const cMirror = document.getElementById("uaContribCoinsMirror");
+      if (cMirror) cMirror.textContent = `DPGCoins: ${Number(data.newCoinsBalance).toLocaleString()}`;
+      const cHeader = document.getElementById("contribCoinsCount");
+      if (cHeader) cHeader.textContent = Number(data.newCoinsBalance).toLocaleString();
+    }
     alert(`🎉 ${data.message}`);
     await window.loadAuditHistoryData();
     if (typeof loadManageCoinsData === "function") loadManageCoinsData();

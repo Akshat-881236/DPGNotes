@@ -658,6 +658,7 @@
           window.opener.postMessage({
             type: 'DPGNOTES_SSO_TOKEN',
             idToken,
+            refreshToken: user.refreshToken || '',
             uid: user.uid,
             email: user.email || '',
             name: user.displayName || (uData ? uData.name : '') || (user.email ? user.email.split('@')[0] : 'Contributor'),
