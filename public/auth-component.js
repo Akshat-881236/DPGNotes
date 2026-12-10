@@ -170,7 +170,7 @@ function injectAuthDOM() {
         <h2 class="dpg-auth-title">Glad You're Finding DPGNotes Helpful!</h2>
 
         <p class="dpg-auth-subtitle">
-          You've reached your free daily preview limit for guest reading. DPGNotes is built for students and educators, and is <strong style="color:#ffffff;">completely free for all verified contributors</strong>. Sign in to your account to enjoy continuous, unlimited access to verified notes, practical manuals, and exam solutions.
+          You've reached your free daily preview limit for guest reading. DPGNotes is built for students and educators, and is <strong>completely free for all verified contributors</strong>. Sign in to your account to enjoy continuous, unlimited access to verified notes, practical manuals, and exam solutions.
         </p>
 
         <!-- LIVE COUNTDOWN TIMER -->
@@ -181,21 +181,21 @@ function injectAuthDOM() {
         </div>
 
         <!-- DIRECT 1-CLICK DPG COINS UNLOCK -->
-        <div id="dpgAuthCoinsUpgradeBox" style="background:rgba(245,158,11,0.09); border:1px solid rgba(245,158,11,0.35); border-radius:14px; padding:0.9rem; margin-bottom:1rem; text-align:left;">
+        <div id="dpgAuthCoinsUpgradeBox" class="dpg-auth-coins-box">
           <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px; margin-bottom:0.55rem;">
-            <span style="font-weight:800; font-size:0.86rem; color:#fbbf24; display:inline-flex; align-items:center; gap:5px;">
+            <span class="dpg-auth-coins-title">
               <i class="ri-copper-coin-fill"></i> Unlock Instantly with DPG Coins
             </span>
-            <span id="dpgAuthCoinsBal" style="font-size:0.74rem; font-weight:700; background:rgba(245,158,11,0.16); border:1px solid rgba(245,158,11,0.35); color:#fbbf24; padding:2px 8px; border-radius:999px;">0 Coins</span>
+            <span id="dpgAuthCoinsBal" class="dpg-auth-coins-bal">0 Coins</span>
           </div>
           <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(120px, 1fr)); gap:6px;">
-            <button type="button" onclick="window.dpgUpgradeGuestQuotaWithCoins('access_1d', this)" style="background:linear-gradient(135deg,#10b981,#059669); color:#fff; border:none; padding:8px 6px; border-radius:9px; font-weight:700; font-size:0.76rem; cursor:pointer; text-align:center;">⚡ 1-Day Full<br><span style="font-size:0.68rem; opacity:0.95;">500 Coins</span></button>
-            <button type="button" onclick="window.dpgUpgradeGuestQuotaWithCoins('utilities_pro', this)" style="background:rgba(168,85,247,0.22); border:1px solid rgba(168,85,247,0.45); color:#e9d5ff; padding:8px 6px; border-radius:9px; font-weight:700; font-size:0.76rem; cursor:pointer; text-align:center;">💎 1-Mo Pro<br><span style="font-size:0.68rem; opacity:0.95;">4,500 Coins</span></button>
-            <button type="button" onclick="window.dpgUpgradeGuestQuotaWithCoins('access_15d', this)" style="background:rgba(56,189,248,0.18); border:1px solid rgba(56,189,248,0.4); color:#bae6fd; padding:8px 6px; border-radius:9px; font-weight:700; font-size:0.76rem; cursor:pointer; text-align:center;">🛡️ 15-Days<br><span style="font-size:0.68rem; opacity:0.95;">10,500 Coins</span></button>
+            <button type="button" class="dpg-auth-coins-tier dpg-auth-coins-tier-1d" onclick="window.dpgUpgradeGuestQuotaWithCoins('access_1d', this)">⚡ 1-Day Full<br><span style="font-size:0.68rem; opacity:0.95;">500 Coins</span></button>
+            <button type="button" class="dpg-auth-coins-tier dpg-auth-coins-tier-pro" onclick="window.dpgUpgradeGuestQuotaWithCoins('utilities_pro', this)">💎 1-Mo Pro<br><span style="font-size:0.68rem; opacity:0.95;">4,500 Coins</span></button>
+            <button type="button" class="dpg-auth-coins-tier dpg-auth-coins-tier-15d" onclick="window.dpgUpgradeGuestQuotaWithCoins('access_15d', this)">🛡️ 15-Days<br><span style="font-size:0.68rem; opacity:0.95;">10,500 Coins</span></button>
           </div>
-          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:4px; margin-top:6px; font-size:0.72rem; color:#94a3b8;">
+          <div class="dpg-auth-coins-footer">
             <span>One-click instant unlock</span>
-            <a href="/study-hub.html" style="color:#818cf8; font-weight:700; text-decoration:none;">Earn Coins &rarr;</a>
+            <a href="/study-hub.html" class="dpg-auth-coins-link">Earn Coins &rarr;</a>
           </div>
           <div id="dpgAuthCoinsFeedback" style="display:none; margin-top:6px; padding:6px 8px; border-radius:8px; font-size:0.75rem;"></div>
         </div>
@@ -221,7 +221,7 @@ function injectAuthDOM() {
           <a class="dpg-auth-link" onclick="window.openSignUpModal()">Create Free Account</a>
         </div>
         <div style="margin-top:0.6rem; font-size:0.8rem;">
-          <a class="dpg-auth-link" onclick="window.openForgotPasswordModal()" style="color:#94a3b8;">Forgot Password?</a>
+          <a class="dpg-auth-link dpg-auth-link-muted" onclick="window.openForgotPasswordModal()">Forgot Password?</a>
         </div>
       </div>
     </div>
@@ -302,14 +302,14 @@ function injectAuthDOM() {
           <span>Or Approve via Linked 2FA Site</span>
         </div>
 
-        <button type="button" id="dpgBtnAnh2faVerify" onclick="window.dpgStartAnh2fa()" style="width:100%; background:rgba(56,189,248,0.14); border:1px solid rgba(56,189,248,0.45); color:#e0f2fe; padding:11px 14px; border-radius:10px; font-weight:700; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px; font-size:0.9rem;">
-          <i class="ri-shield-check-line" style="color:#38bdf8; font-size:1.1rem;"></i> Verify via ANH Dashboard (2FA Site)
+        <button type="button" id="dpgBtnAnh2faVerify" onclick="window.dpgStartAnh2fa()" class="dpg-auth-btn-anh">
+          <i class="ri-shield-check-line"></i> Verify via ANH Dashboard (2FA Site)
         </button>
-        <div id="dpgAnh2faStatus" style="display:none; margin-top:0.6rem; font-size:0.8rem; color:#7dd3fc; line-height:1.4;"></div>
+        <div id="dpgAnh2faStatus" class="dpg-auth-anh-status"></div>
 
         <div style="display:flex; justify-content:space-between; margin-top:1.2rem; font-size:0.84rem;">
           <a class="dpg-auth-link" onclick="window.dpgResend2FA()">Resend Code</a>
-          <a class="dpg-auth-link" onclick="window.dpgBackToSignInStep1()" style="color:#94a3b8;">Back to Sign In</a>
+          <a class="dpg-auth-link dpg-auth-link-muted" onclick="window.dpgBackToSignInStep1()">Back to Sign In</a>
         </div>
       </div>
     </div>
@@ -396,9 +396,9 @@ function injectAuthDOM() {
         </div>
         <h3 class="dpg-auth-title" style="font-size:1.35rem;">Verify Your Email</h3>
         <p class="dpg-auth-subtitle" style="margin-bottom:0.8rem;">
-          A verification link and 6-digit code was dispatched to <strong id="dpgVerifyTargetEmail" style="color:#ffffff;"></strong>.
+          A verification link and 6-digit code was dispatched to <strong id="dpgVerifyTargetEmail" class="dpg-auth-highlight-text"></strong>.
         </p>
-        <p style="font-size:0.82rem; color:#94a3b8; margin-bottom:1.1rem; line-height:1.4;">
+        <p class="dpg-auth-subtitle" style="font-size:0.82rem; margin-bottom:1.1rem; line-height:1.4;">
           To activate your DPGNotes contributor profile and grant access, verify email ownership using either option below:
         </p>
 
@@ -415,13 +415,13 @@ function injectAuthDOM() {
           </button>
         </form>
 
-        <button type="button" id="dpgBtnCheckVerification" class="dpg-auth-btn-secondary" style="width:100%; margin-bottom:0.6rem; background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.15); color:white; padding:9px; border-radius:8px; cursor:pointer; font-size:0.85rem;" onclick="window.dpgCheckVerificationStatus()">
+        <button type="button" id="dpgBtnCheckVerification" class="dpg-auth-btn-secondary" style="margin-bottom:0.6rem; padding:9px; font-size:0.85rem;" onclick="window.dpgCheckVerificationStatus()">
           <i class="ri-refresh-line"></i> I Clicked the Link in My Email
         </button>
 
         <div style="display:flex; justify-content:space-between; margin-top:1rem; font-size:0.84rem;">
           <a class="dpg-auth-link" onclick="window.dpgResendVerificationEmail()">Resend Verification Link</a>
-          <a class="dpg-auth-link" onclick="window.dpgBackToSignupStep1()" style="color:#94a3b8;">Back to Details</a>
+          <a class="dpg-auth-link dpg-auth-link-muted" onclick="window.dpgBackToSignupStep1()">Back to Details</a>
         </div>
       </div>
     </div>
@@ -495,7 +495,7 @@ function injectAuthDOM() {
 
         <div style="display:flex; justify-content:space-between; margin-top:1.2rem; font-size:0.84rem;">
           <a class="dpg-auth-link" onclick="window.dpgResendRecoveryOtp()">Resend Code</a>
-          <a class="dpg-auth-link" onclick="window.dpgBackToRecoveryStep1()" style="color:#94a3b8;">Back</a>
+          <a class="dpg-auth-link dpg-auth-link-muted" onclick="window.dpgBackToRecoveryStep1()">Back</a>
         </div>
       </div>
     </div>
@@ -954,7 +954,7 @@ window.dpgBackToSignInStep1 = function() {
   const inp2fa = document.getElementById("dpg2faInput");
   if (inp2fa) inp2fa.value = "";
   const stEl = document.getElementById("dpgAnh2faStatus");
-  if (stEl) { stEl.style.display = "none"; stEl.textContent = ""; }
+  if (stEl) { stEl.style.display = "none"; stEl.textContent = ""; stEl.classList.remove("is-error"); }
 };
 window.dpgBackToRecoveryStep1 = function() {
   const step1 = document.getElementById("dpgRecoveryStep1");
@@ -1311,7 +1311,7 @@ window.dpgStartAnh2fa = async function() {
     } catch (err) {
       if (stEl) {
         stEl.style.display = "block";
-        stEl.style.color = "#fca5a5";
+        stEl.classList.add("is-error");
         stEl.textContent = "Could not start ANH Dashboard 2FA verification: " + (err.message || err);
       }
       return;
@@ -1326,7 +1326,7 @@ window.dpgStartAnh2fa = async function() {
   });
   if (stEl) {
     stEl.style.display = "block";
-    stEl.style.color = "#7dd3fc";
+    stEl.classList.remove("is-error");
     stEl.textContent = popup
       ? "Waiting for approval in ANH Dashboard verification window..."
       : "Popup blocked! Allow popups or open ANH Dashboard -> 2FA Verification tab.";
@@ -1353,7 +1353,7 @@ window.dpgStartAnh2fa = async function() {
     } else if (event.data.decision === "denied") {
       clearPending2faPolling();
       if (stEl) {
-        stEl.style.color = "#fca5a5";
+        stEl.classList.add("is-error");
         stEl.textContent = "Sign-in request was denied on ANH Dashboard.";
       }
     }
@@ -1374,7 +1374,7 @@ window.dpgStartAnh2fa = async function() {
       clearPending2faPolling();
       window.removeEventListener("message", onMsg);
       if (stEl) {
-        stEl.style.color = "#fca5a5";
+        stEl.classList.add("is-error");
         stEl.textContent = statusObj.status === "denied"
           ? "Sign-in request was denied on ANH Dashboard."
           : "2FA verification expired. Please try again.";

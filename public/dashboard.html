@@ -1614,6 +1614,65 @@
     html[data-theme="light"] .dpg-monetization-modal-box .dpg-policy-desc {
       color: #64748b !important;
     }
+    .dpg-anh-2fa-card {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 0.85rem;
+      padding: 0.9rem 1rem;
+      background: rgba(56, 189, 248, 0.05);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      border-radius: var(--radius-sm);
+    }
+    .dpg-anh-2fa-label {
+      margin: 0;
+      font-weight: 600;
+      cursor: pointer;
+      color: #e0f2fe;
+      font-size: 0.9rem;
+    }
+    .dpg-anh-2fa-sub {
+      font-size: 0.75rem;
+      color: #94a3b8;
+      margin-top: 2px;
+      line-height: 1.4;
+    }
+    .dpg-anh-2fa-link {
+      align-self: center;
+      padding: 7px 12px;
+      border-radius: 8px;
+      background: rgba(56, 189, 248, 0.16);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      color: #7dd3fc;
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .dpg-anh-linked-ok {
+      color: #34d399;
+      font-weight: 600;
+    }
+    html[data-theme="light"] .dpg-anh-2fa-card {
+      background: #f0f9ff !important;
+      border-color: #7dd3fc !important;
+    }
+    html[data-theme="light"] .dpg-anh-2fa-label {
+      color: #0c4a6e !important;
+    }
+    html[data-theme="light"] .dpg-anh-2fa-sub {
+      color: #475569 !important;
+    }
+    html[data-theme="light"] .dpg-anh-2fa-link {
+      background: #e0f2fe !important;
+      border-color: #0284c7 !important;
+      color: #0369a1 !important;
+    }
+    html[data-theme="light"] .dpg-anh-linked-ok {
+      color: #047857 !important;
+    }
   </style>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -3098,19 +3157,19 @@
                     </div>
                   </div>
                 </div>
-                <div style="display:flex; align-items:flex-start; justify-content:space-between; flex-wrap:wrap; gap:12px; margin-top:0.85rem; padding:0.9rem 1rem; background:rgba(56,189,248,0.05); border:1px solid rgba(56,189,248,0.28); border-radius:var(--radius-sm);">
+                <div class="dpg-anh-2fa-card">
                   <div style="display:flex; align-items:flex-start; gap:12px; flex:1; min-width:220px;">
                     <input type="checkbox" id="settingAnh2faEnabled" checked style="width:18px; height:18px; margin-top:2px; cursor:pointer;" />
                     <div>
-                      <label for="settingAnh2faEnabled" style="margin:0; font-weight:600; cursor:pointer; color:#e0f2fe; font-size:0.9rem;">
+                      <label for="settingAnh2faEnabled" class="dpg-anh-2fa-label">
                         Use ANH Dashboard as 2FA Verification Site
                       </label>
-                      <div id="settingAnhLinkStatus" style="font-size:0.75rem; color:#94a3b8; margin-top:2px; line-height:1.4;">
+                      <div id="settingAnhLinkStatus" class="dpg-anh-2fa-sub">
                         Approve DPGNotes &amp; AI URL Analyzer logins directly from your linked ANH Dashboard account.
                       </div>
                     </div>
                   </div>
-                  <a href="https://anh-dashboard-881238.web.app/?mode=link-dpgnotes" target="_blank" rel="noopener noreferrer" style="align-self:center; padding:7px 12px; border-radius:8px; background:rgba(56,189,248,0.16); border:1px solid rgba(56,189,248,0.4); color:#7dd3fc; font-size:0.78rem; font-weight:700; text-decoration:none; white-space:nowrap;">
+                  <a href="https://anh-dashboard-881238.web.app/?mode=link-dpgnotes" target="_blank" rel="noopener noreferrer" class="dpg-anh-2fa-link">
                     Link ANH Dashboard &rarr;
                   </a>
                 </div>

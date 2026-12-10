@@ -666,7 +666,7 @@ async function loadProfile() {
       }
       const anhStatusEl = document.getElementById("settingAnhLinkStatus");
       if (anhStatusEl && userData.linkedAnhEmail) {
-        anhStatusEl.innerHTML = `<span style="color:#34d399; font-weight:600;">Linked to ANH Account:</span> ${userData.linkedAnhEmail}`;
+        anhStatusEl.innerHTML = `<span class="dpg-anh-linked-ok">Linked to ANH Account:</span> ${userData.linkedAnhEmail}`;
       }
     }
     try {
