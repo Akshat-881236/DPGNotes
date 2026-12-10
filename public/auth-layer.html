@@ -458,6 +458,31 @@
             <a href="javascript:void(0)" onclick="switchAuthTab('signUp')" style="color:#a5b4fc; font-weight:600; text-decoration:none;">Sign Up Free</a>
           </div>
         </form>
+        <div id="layer2faPanel" style="display:none; text-align:center; padding-top:0.5rem;">
+          <div style="font-size:2.6rem; color:var(--primary); margin-bottom:0.5rem;">
+            <i class="ri-shield-keyhole-line"></i>
+          </div>
+          <h2 style="font-size:1.25rem; font-weight:700; color:#fff; margin-bottom:0.35rem;">Two-Factor Verification</h2>
+          <p style="color:var(--text-muted); font-size:0.84rem; margin-bottom:1rem;">
+            Enter the 6-digit code sent to <strong id="layer2faEmail" style="color:#fff;"></strong> or verify via ANH Dashboard.
+          </p>
+          <form id="layer2faForm" onsubmit="handleLayer2faSubmit(event)">
+            <div class="form-group" style="max-width:220px; margin:0 auto 1rem auto;">
+              <input type="text" id="layer2faCode" class="form-input" maxlength="6" placeholder="123456" style="text-align:center; font-size:1.5rem; letter-spacing:6px; font-family:monospace;" required />
+            </div>
+            <button type="submit" id="btnLayer2faSubmit" class="btn-submit" style="margin-bottom:0.75rem;">
+              <i class="ri-checkbox-circle-line"></i> Verify &amp; Continue
+            </button>
+          </form>
+          <button type="button" id="btnLayerAnh2fa" onclick="startLayerAnh2fa()" class="oauth-btn" style="width:100%; margin-bottom:0.6rem; border-color:rgba(56,189,248,0.45); background:rgba(56,189,248,0.12); color:#e0f2fe;">
+            <i class="ri-shield-check-line" style="color:#38bdf8;"></i> Verify via ANH Dashboard (2FA Site)
+          </button>
+          <div id="layerAnh2faStatus" style="display:none; font-size:0.8rem; color:#7dd3fc; margin-bottom:0.6rem;"></div>
+          <div style="display:flex; justify-content:space-between; font-size:0.82rem; margin-top:0.75rem;">
+            <a href="javascript:void(0)" onclick="resendLayer2fa()" style="color:#a5b4fc; text-decoration:none;">Resend Code</a>
+            <a href="javascript:void(0)" onclick="cancelLayer2fa()" style="color:var(--text-muted); text-decoration:none;">Back to Sign In</a>
+          </div>
+        </div>
       </section>
       <section id="panelSignUp" class="tab-content-panel" style="display:none;">
         <form id="signUpForm" onsubmit="handleFormSignUp(event)" autocomplete="off">
@@ -558,7 +583,15 @@
   <footer class="gateway-footer">
     &copy; 2026 DPGNotes Academic Network. All rights reserved. Encrypted Contributor Gateway.
   </footer>
+  <script>window.__DPG_AUTH_LIBRARY_ONLY__ = true;</script>
   <script type="module">
+    import {
+      sendDpg2FAOtp,
+      verifyDpg2FACode,
+      createAnh2faChallenge,
+      getAnh2faChallengeStatus,
+      openAnh2faVerificationWindow
+    } from "/auth-component.js";
     import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-app.js";
     import { 
       getAuth, 
@@ -629,7 +662,7 @@
     const ssoApp = (new URLSearchParams(window.location.search).get('sso_app') || '').trim();
     const ssoOriginRaw = (new URLSearchParams(window.location.search).get('sso_origin') || '').trim();
     function getSafeSsoOrigin() {
-      if (ssoApp !== 'ai-url-analyzer' || !ssoOriginRaw) return null;
+      if (!['ai-url-analyzer', 'anh-dashboard'].includes(ssoApp) || !ssoOriginRaw) return null;
       try {
         const u = new URL(ssoOriginRaw);
         const host = u.hostname.toLowerCase();
@@ -637,7 +670,9 @@
           host === 'localhost' ||
           host === '127.0.0.1' ||
           host === 'ai-advance-url-analyzer.vercel.app' ||
-          host.endsWith('.vercel.app')
+          host.endsWith('.vercel.app') ||
+          host === 'anh-dashboard-881238.web.app' ||
+          host === 'anh-dashboard-881238.firebaseapp.com'
         ) {
           return u.origin;
         }
@@ -645,8 +680,11 @@
       return null;
     }
     const safeSsoOrigin = getSafeSsoOrigin();
+    let _awaiting2fa = false;
+    let _layer2faState = null;
+    let _layer2faPollTimer = null;
     async function dispatchSsoHandoffIfApplicable(user, uData = null) {
-      if (!safeSsoOrigin || !user) return false;
+      if (!safeSsoOrigin || !user || _awaiting2fa) return false;
       try {
         const idToken = await user.getIdToken(true);
         const coinsVal = Number(
@@ -657,15 +695,21 @@
         if (window.opener && !window.opener.closed) {
           window.opener.postMessage({
             type: 'DPGNOTES_SSO_TOKEN',
+            ssoApp,
             idToken,
             refreshToken: user.refreshToken || '',
             uid: user.uid,
             email: user.email || '',
             name: user.displayName || (uData ? uData.name : '') || (user.email ? user.email.split('@')[0] : 'Contributor'),
             studentId: uData ? (uData.studentId || uData.studentIdOrEmployeeId || '') : '',
+            userType: uData ? (uData.userType || 'Student') : 'Student',
+            twoFactorEnabled: uData ? (uData.twoFactorEnabled !== false) : true,
+            anh2faEnabled: uData ? (uData.anh2faEnabled !== false) : true,
+            profilePic: user.photoURL || (uData ? uData.profilePic : '') || '',
             dpgCoins: isNaN(coinsVal) ? 0 : coinsVal
           }, safeSsoOrigin);
-          showAlert('DPGNotes account verified! Returning to AI URL Analyzer...', 'success');
+          const appLabel = ssoApp === 'anh-dashboard' ? 'ANH Dashboard' : 'AI URL Analyzer';
+          showAlert(`DPGNotes account verified! Returning to ${appLabel}...`, 'success');
           setTimeout(() => { window.close(); }, 550);
           return true;
         }
@@ -680,7 +724,8 @@
       const destText = document.getElementById('destPathText');
       if (badge && destText) {
         badge.style.display = 'inline-flex';
-        destText.textContent = 'AI URL Analyzer SSO (' + safeSsoOrigin + ')';
+        const appLabel = ssoApp === 'anh-dashboard' ? 'ANH Dashboard SSO' : 'AI URL Analyzer SSO';
+        destText.textContent = appLabel + ' (' + safeSsoOrigin + ')';
       }
     } else if (safeTarget && safeTarget !== '/dashboard.html') {
       const badge = document.getElementById('destBadge');
@@ -827,6 +872,7 @@
       return null;
     }
     onAuthStateChanged(auth, async (user) => {
+      if (_awaiting2fa) return;
       if (user && !user.isAnonymous) {
         let uData = null;
         try {
@@ -951,6 +997,7 @@
           emailToUse = resolved;
         }
         btn.innerHTML = `<i class="ri-loader-4-line ri-spin"></i> Verifying Credentials...`;
+        _awaiting2fa = true;
         const cred = await signInWithEmailAndPassword(auth, emailToUse, password);
         const user = cred.user;
         let uData = null;
@@ -960,32 +1007,37 @@
         } catch (fsErr) {
           console.warn("Sign-in Firestore read deferred:", fsErr);
         }
-        localStorage.setItem("dpgActiveUserUid", user.uid);
-        localStorage.setItem("dpgActiveUserEmail", user.email || "");
-        localStorage.setItem("dpgActiveUserName", user.displayName || (uData ? uData.name : "Contributor"));
-        localStorage.setItem("dpgActiveUser", JSON.stringify({
-          uid: user.uid,
-          email: user.email,
-          name: user.displayName || (uData ? uData.name : "Contributor"),
-          studentId: uData ? (uData.studentId || uData.studentIdOrEmployeeId || "") : "",
-          userType: uData ? (uData.userType || "Student") : "Student",
-          course: uData ? (uData.course || "") : "",
-          collegeName: uData ? (uData.collegeName || "") : "",
-          universityName: uData ? (uData.universityName || "") : ""
-        }));
-        if (uData && uData.dpgCoins !== undefined) {
-          localStorage.setItem("dpg_user_coins_balance", String(uData.dpgCoins));
+        const twoFaEnabled = !(uData && uData.twoFactorEnabled === false);
+        const anh2faEnabled = !(uData && uData.anh2faEnabled === false);
+        if (twoFaEnabled) {
+          const cleanEmail = (user.email || emailToUse).toLowerCase();
+          sendDpg2FAOtp(cleanEmail).catch(() => {});
+          let challenge = null;
+          if (anh2faEnabled) {
+            try {
+              const idToken = await user.getIdToken();
+              challenge = await createAnh2faChallenge({
+                dpgUid: user.uid,
+                email: cleanEmail,
+                appName: ssoApp === 'anh-dashboard' ? 'ANH Dashboard' : (ssoApp === 'ai-url-analyzer' ? 'AI URL Analyzer' : 'DPGNotes'),
+                idToken
+              });
+            } catch (_) {}
+          }
+          _layer2faState = { user, uData, email: cleanEmail, challenge };
+          document.getElementById("signInForm").style.display = "none";
+          const panel = document.getElementById("layer2faPanel");
+          if (panel) panel.style.display = "block";
+          const emEl = document.getElementById("layer2faEmail");
+          if (emEl) emEl.textContent = cleanEmail;
+          const anhBtn = document.getElementById("btnLayerAnh2fa");
+          if (anhBtn) anhBtn.style.display = anh2faEnabled ? "flex" : "none";
+          return;
         }
-        localStorage.removeItem("dpg_quota_locked");
-        if (window.DPGCoinsPolicy && typeof window.DPGCoinsPolicy.recordSignInReward === "function") {
-          try { await window.DPGCoinsPolicy.recordSignInReward(user.uid); } catch (_) {}
-        }
-        if (await dispatchSsoHandoffIfApplicable(user, uData)) return;
-        showAlert("Welcome back! Loading authoring workspace...", "success");
-        setTimeout(() => {
-          window.location.replace(safeTarget);
-        }, 400);
+        _awaiting2fa = false;
+        await finalizeLayerSignIn(user, uData);
       } catch (err) {
+        _awaiting2fa = false;
         console.error("Sign in failed:", err);
         let msg = "Invalid credentials. Please verify your ID/email and password.";
         if (err.code === "auth/user-not-found" || err.code === "auth/invalid-credential") {
@@ -998,6 +1050,131 @@
         btn.disabled = false;
         btn.innerHTML = `<i class="ri-login-circle-line"></i> Sign In to Contributor Workspace`;
       }
+    };
+    async function finalizeLayerSignIn(user, uData) {
+      if (_layer2faPollTimer) { clearInterval(_layer2faPollTimer); _layer2faPollTimer = null; }
+      _awaiting2fa = false;
+      localStorage.setItem("dpgActiveUserUid", user.uid);
+      localStorage.setItem("dpgActiveUserEmail", user.email || "");
+      localStorage.setItem("dpgActiveUserName", user.displayName || (uData ? uData.name : "Contributor"));
+      localStorage.setItem("dpgActiveUser", JSON.stringify({
+        uid: user.uid,
+        email: user.email,
+        name: user.displayName || (uData ? uData.name : "Contributor"),
+        studentId: uData ? (uData.studentId || uData.studentIdOrEmployeeId || "") : "",
+        userType: uData ? (uData.userType || "Student") : "Student",
+        course: uData ? (uData.course || "") : "",
+        collegeName: uData ? (uData.collegeName || "") : "",
+        universityName: uData ? (uData.universityName || "") : ""
+      }));
+      if (uData && uData.dpgCoins !== undefined) {
+        localStorage.setItem("dpg_user_coins_balance", String(uData.dpgCoins));
+      }
+      localStorage.removeItem("dpg_quota_locked");
+      if (window.DPGCoinsPolicy && typeof window.DPGCoinsPolicy.recordSignInReward === "function") {
+        try { await window.DPGCoinsPolicy.recordSignInReward(user.uid); } catch (_) {}
+      }
+      if (await dispatchSsoHandoffIfApplicable(user, uData)) return;
+      showAlert("Welcome back! Loading authoring workspace...", "success");
+      setTimeout(() => {
+        window.location.replace(safeTarget);
+      }, 400);
+    }
+    window.handleLayer2faSubmit = async function(e) {
+      e.preventDefault();
+      if (!_layer2faState) return;
+      const code = document.getElementById("layer2faCode")?.value.trim();
+      const btn = document.getElementById("btnLayer2faSubmit");
+      if (!code || code.length !== 6) {
+        return showAlert("Please enter the 6-digit verification code.");
+      }
+      if (btn) btn.disabled = true;
+      try {
+        await verifyDpg2FACode(_layer2faState.email, code);
+        const { user, uData } = _layer2faState;
+        _layer2faState = null;
+        await finalizeLayerSignIn(user, uData);
+      } catch (err) {
+        showAlert(err.message || "Invalid or expired verification code.");
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    };
+    window.startLayerAnh2fa = async function() {
+      if (!_layer2faState) return;
+      const stEl = document.getElementById("layerAnh2faStatus");
+      if (!_layer2faState.challenge) {
+        try {
+          const idToken = await _layer2faState.user.getIdToken();
+          _layer2faState.challenge = await createAnh2faChallenge({
+            dpgUid: _layer2faState.user.uid,
+            email: _layer2faState.email,
+            appName: ssoApp === 'anh-dashboard' ? 'ANH Dashboard' : (ssoApp === 'ai-url-analyzer' ? 'AI URL Analyzer' : 'DPGNotes'),
+            idToken
+          });
+        } catch (err) {
+          showAlert("Could not initiate ANH Dashboard 2FA: " + err.message);
+          return;
+        }
+      }
+      const ch = _layer2faState.challenge;
+      openAnh2faVerificationWindow({
+        challengeId: ch.challengeId,
+        challengeSecret: ch.challengeSecret,
+        email: _layer2faState.email,
+        dpgUid: _layer2faState.user.uid,
+        appName: ssoApp === 'anh-dashboard' ? 'ANH Dashboard' : (ssoApp === 'ai-url-analyzer' ? 'AI URL Analyzer' : 'DPGNotes')
+      });
+      if (stEl) {
+        stEl.style.display = "block";
+        stEl.textContent = "Waiting for approval in ANH Dashboard verification window...";
+      }
+      const onMsg = async (event) => {
+        if (!event.data || event.data.type !== "ANH_2FA_DECISION") return;
+        if (event.data.challengeId !== ch.challengeId || event.data.challengeSecret !== ch.challengeSecret) return;
+        window.removeEventListener("message", onMsg);
+        if (event.data.decision === "approved" && _layer2faState) {
+          const { user, uData } = _layer2faState;
+          _layer2faState = null;
+          await finalizeLayerSignIn(user, uData);
+        } else if (event.data.decision === "denied") {
+          if (_layer2faPollTimer) clearInterval(_layer2faPollTimer);
+          showAlert("Sign-in request was denied via ANH Dashboard.");
+        }
+      };
+      window.addEventListener("message", onMsg);
+      if (_layer2faPollTimer) clearInterval(_layer2faPollTimer);
+      _layer2faPollTimer = setInterval(async () => {
+        if (!_layer2faState) { clearInterval(_layer2faPollTimer); window.removeEventListener("message", onMsg); return; }
+        const statusObj = await getAnh2faChallengeStatus(ch.challengeId, ch.challengeSecret);
+        if (!statusObj) return;
+        if (statusObj.status === "approved") {
+          window.removeEventListener("message", onMsg);
+          const { user, uData } = _layer2faState;
+          _layer2faState = null;
+          await finalizeLayerSignIn(user, uData);
+        } else if (statusObj.status === "denied" || statusObj.status === "expired") {
+          clearInterval(_layer2faPollTimer);
+          window.removeEventListener("message", onMsg);
+          showAlert(statusObj.status === "denied" ? "Sign-in denied via ANH Dashboard." : "2FA verification expired.");
+        }
+      }, 2500);
+    };
+    window.resendLayer2fa = async function() {
+      if (!_layer2faState) return;
+      try {
+        await sendDpg2FAOtp(_layer2faState.email);
+        showAlert("Verification code resent to " + _layer2faState.email, "success");
+      } catch (e) {
+        showAlert("Failed to resend code.");
+      }
+    };
+    window.cancelLayer2fa = function() {
+      if (_layer2faPollTimer) { clearInterval(_layer2faPollTimer); _layer2faPollTimer = null; }
+      _awaiting2fa = false;
+      _layer2faState = null;
+      document.getElementById("layer2faPanel").style.display = "none";
+      document.getElementById("signInForm").style.display = "block";
     };
     window.handleFormSignUp = async function(e) {
       e.preventDefault();

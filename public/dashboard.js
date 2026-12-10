@@ -660,6 +660,14 @@ async function loadProfile() {
       if (twoFactorEl) {
         twoFactorEl.checked = userData.twoFactorEnabled !== false;
       }
+      const anh2faEl = document.getElementById("settingAnh2faEnabled");
+      if (anh2faEl) {
+        anh2faEl.checked = userData.anh2faEnabled !== false;
+      }
+      const anhStatusEl = document.getElementById("settingAnhLinkStatus");
+      if (anhStatusEl && userData.linkedAnhEmail) {
+        anhStatusEl.innerHTML = `<span style="color:#34d399; font-weight:600;">Linked to ANH Account:</span> ${userData.linkedAnhEmail}`;
+      }
     }
     try {
       const pendingAutofillRaw = localStorage.getItem("dpg_pending_settings_autofill");
@@ -1669,6 +1677,8 @@ if(settingsForm) {
       const twoFactorCheckbox = document.getElementById("settingTwoFactorEnabled");
       const twoFactorEnabled = twoFactorCheckbox ? twoFactorCheckbox.checked : true;
       updateData.twoFactorEnabled = twoFactorEnabled;
+      const anh2faCheckbox = document.getElementById("settingAnh2faEnabled");
+      updateData.anh2faEnabled = anh2faCheckbox ? anh2faCheckbox.checked : true;
       const newPassword = document.getElementById("settingNewPassword")?.value || "";
       const confirmPassword = document.getElementById("settingConfirmPassword")?.value || "";
       if (newPassword) {

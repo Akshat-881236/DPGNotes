@@ -457,6 +457,22 @@ service cloud.firestore {
       allow update, delete: if isDPGAdmin();
     }
 
+    /* ---------- ANH DASHBOARD 2FA VERIFICATION CHALLENGES ---------- */
+    match /anh_2fa_challenges/{challengeId} {
+      allow create: if request.auth != null
+        && request.resource.data.dpgUid == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.email is string
+        && request.resource.data.challengeSecret is string;
+      allow read: if request.auth != null
+        && (resource.data.dpgUid == request.auth.uid || resource.data.email == request.auth.token.email || isDPGAdmin());
+      allow update: if request.auth != null
+        && (resource.data.dpgUid == request.auth.uid || resource.data.email == request.auth.token.email || isDPGAdmin())
+        && request.resource.data.dpgUid == resource.data.dpgUid
+        && request.resource.data.challengeSecret == resource.data.challengeSecret;
+      allow delete: if request.auth != null && (resource.data.dpgUid == request.auth.uid || isDPGAdmin());
+    }
+
     /* ---------- VALIDATION ---------- */
 
     function validateDocument() {

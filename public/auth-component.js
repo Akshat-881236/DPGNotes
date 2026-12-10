@@ -33,7 +33,14 @@ const firebaseConfig = {
   messagingSenderId: "910494426039",
   appId: "1:910494426039:web:adeae5315caaf846c43e32"
 };
-if (typeof window !== 'undefined' && typeof window.customAlert !== 'function' && typeof document !== 'undefined') {
+const DPG_AUTH_LIBRARY_ONLY = typeof window !== 'undefined' && (
+  window.__DPG_AUTH_LIBRARY_ONLY__ === true ||
+  (!window.location.hostname.includes('dpgnotes') && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1')
+);
+const ANH_DASHBOARD_ORIGIN = (typeof window !== 'undefined' && window.__ANH_DASHBOARD_URL__)
+  ? String(window.__ANH_DASHBOARD_URL__).replace(/\/+$/, '')
+  : 'https://anh-dashboard-881238.web.app';
+if (!DPG_AUTH_LIBRARY_ONLY && typeof window !== 'undefined' && typeof window.customAlert !== 'function' && typeof document !== 'undefined') {
   if (!document.querySelector('script[src*="custom-dialogs.js"]')) {
     const s = document.createElement('script');
     s.src = '/custom-dialogs.js';
@@ -46,6 +53,8 @@ const db = getFirestore(app);
 const API_BASE = (window.API_BASE_URL || (typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') ? 'http://localhost:5000' : 'https://dpgnotes.onrender.com')).replace(/\/+$/, "");
 let pendingUser = null;
 let pendingEmail = "";
+let pendingChallenge = null;
+let pending2faPollTimer = null;
 let pendingRecoveryEmail = "";
 function getFriendlyAuthError(err) {
   if (!err) return "An unexpected error occurred. Please try again.";
@@ -134,7 +143,7 @@ window.dpgPurgeCredentials = function() {
     console.warn("dpgPurgeCredentials notice:", e);
   }
 };
-if (!document.getElementById("dpgAuthComponentCss")) {
+if (!DPG_AUTH_LIBRARY_ONLY && !document.getElementById("dpgAuthComponentCss")) {
   const link = document.createElement("link");
   link.id = "dpgAuthComponentCss";
   link.rel = "stylesheet";
@@ -266,18 +275,18 @@ function injectAuthDOM() {
         </div>
       </div>
 
-      <!-- STEP 2: 2FA OTP -->
+      <!-- STEP 2: 2FA OTP OR ANH DASHBOARD VERIFICATION -->
       <div id="dpgSignInStep2" style="display:none; text-align:center;">
         <div style="font-size:3rem; color:#6366f1; margin-bottom:0.8rem;">
           <i class="ri-shield-keyhole-line"></i>
         </div>
         <h3 class="dpg-auth-title" style="font-size:1.4rem;">Two-Factor Verification</h3>
         <p class="dpg-auth-subtitle">
-          We sent a 6-digit security verification code to <strong id="dpg2faEmailTarget" class="dpg-auth-highlight-text"></strong>. Enter it below to complete authentication:
+          We sent a 6-digit security verification code to <strong id="dpg2faEmailTarget" class="dpg-auth-highlight-text"></strong>. Enter it below or verify via ANH Dashboard:
         </p>
 
         <form onsubmit="window.dpgVerify2FA(event)">
-          <div class="dpg-auth-form-group" style="max-width:240px; margin:0 auto 1.4rem auto;">
+          <div class="dpg-auth-form-group" style="max-width:240px; margin:0 auto 1.1rem auto;">
             <input type="text" id="dpg2faInput" class="dpg-auth-input" placeholder="123456" maxlength="6" style="text-align:center; font-size:1.6rem; letter-spacing:6px; font-family:monospace;" required />
           </div>
 
@@ -286,7 +295,16 @@ function injectAuthDOM() {
           </button>
         </form>
 
-        <div style="display:flex; justify-content:space-between; margin-top:1.4rem; font-size:0.84rem;">
+        <div class="dpg-auth-divider" style="margin:1rem 0 0.8rem 0;">
+          <span>Or Approve via Linked 2FA Site</span>
+        </div>
+
+        <button type="button" id="dpgBtnAnh2faVerify" onclick="window.dpgStartAnh2fa()" style="width:100%; background:rgba(56,189,248,0.14); border:1px solid rgba(56,189,248,0.45); color:#e0f2fe; padding:11px 14px; border-radius:10px; font-weight:700; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px; font-size:0.9rem;">
+          <i class="ri-shield-check-line" style="color:#38bdf8; font-size:1.1rem;"></i> Verify via ANH Dashboard (2FA Site)
+        </button>
+        <div id="dpgAnh2faStatus" style="display:none; margin-top:0.6rem; font-size:0.8rem; color:#7dd3fc; line-height:1.4;"></div>
+
+        <div style="display:flex; justify-content:space-between; margin-top:1.2rem; font-size:0.84rem;">
           <a class="dpg-auth-link" onclick="window.dpgResend2FA()">Resend Code</a>
           <a class="dpg-auth-link" onclick="window.dpgBackToSignInStep1()" style="color:#94a3b8;">Back to Sign In</a>
         </div>
@@ -543,35 +561,46 @@ function allowAuthUnlock() {
   enforceLockdownShield(false);
   setTimeout(() => { _authBypassPermitted = false; }, 1000);
 }
-(function installStorageGuard() {
-  try {
-    const origLocalRemove = Storage.prototype.removeItem;
-    Storage.prototype.removeItem = function(key) {
-      if (key === 'dpg_quota_locked' && isQuotaLocked() && !_authBypassPermitted) {
-        console.warn("[DPG-SECURITY] Quota lock key tampering intercepted.");
-        return;
-      }
-      return origLocalRemove.apply(this, arguments);
-    };
-    const origLocalClear = Storage.prototype.clear;
-    Storage.prototype.clear = function() {
-      const wasLocked = isQuotaLocked();
-      const res = origLocalClear.apply(this, arguments);
-      if (wasLocked && !_authBypassPermitted) {
-        localStorage.setItem("dpg_quota_locked", "true");
-        sessionStorage.setItem("dpg_quota_locked", "true");
-        document.cookie = "dpg_quota_locked=true;path=/;max-age=86400;SameSite=Lax";
-      }
-      return res;
-    };
-    window.addEventListener('storage', (e) => {
-      if (e.key === 'dpg_quota_locked' && e.newValue !== 'true' && isQuotaLocked() && !_authBypassPermitted) {
-        localStorage.setItem('dpg_quota_locked', 'true');
-        sessionStorage.setItem('dpg_quota_locked', 'true');
-      }
-    });
-  } catch(e) {}
-})();
+if (!DPG_AUTH_LIBRARY_ONLY) {
+  (function installStorageGuard() {
+    try {
+      const origLocalRemove = Storage.prototype.removeItem;
+      Storage.prototype.removeItem = function(key) {
+        if (key === 'dpg_quota_locked' && isQuotaLocked() && !_authBypassPermitted) {
+          console.warn("[DPG-SECURITY] Quota lock key tampering intercepted.");
+          return;
+        }
+        return origLocalRemove.apply(this, arguments);
+      };
+      const origLocalClear = Storage.prototype.clear;
+      Storage.prototype.clear = function() {
+        const wasLocked = isQuotaLocked();
+        const res = origLocalClear.apply(this, arguments);
+        if (wasLocked && !_authBypassPermitted) {
+          localStorage.setItem("dpg_quota_locked", "true");
+          sessionStorage.setItem("dpg_quota_locked", "true");
+          document.cookie = "dpg_quota_locked=true;path=/;max-age=86400;SameSite=Lax";
+        }
+        return res;
+      };
+      window.addEventListener('storage', (e) => {
+        if (e.key === 'dpg_quota_locked' && e.newValue !== 'true' && isQuotaLocked() && !_authBypassPermitted) {
+          localStorage.setItem('dpg_quota_locked', 'true');
+          sessionStorage.setItem('dpg_quota_locked', 'true');
+        }
+      });
+    } catch(e) {}
+  })();
+  window.addEventListener('keydown', blockDevToolsKeybindings, true);
+  window.addEventListener('contextmenu', function(e) {
+    if (isQuotaLocked()) {
+      e.preventDefault();
+      e.stopPropagation();
+      e.stopImmediatePropagation();
+      return false;
+    }
+  }, true);
+}
 function blockDevToolsKeybindings(e) {
   const isKeyF12 = e.key === 'F12' || e.keyCode === 123;
   const isCtrlShiftI = (e.ctrlKey || e.metaKey) && e.shiftKey && (e.key === 'I' || e.key === 'i' || e.keyCode === 73);
@@ -591,15 +620,6 @@ function blockDevToolsKeybindings(e) {
     }
   }
 }
-window.addEventListener('keydown', blockDevToolsKeybindings, true);
-window.addEventListener('contextmenu', function(e) {
-  if (isQuotaLocked()) {
-    e.preventDefault();
-    e.stopPropagation();
-    e.stopImmediatePropagation();
-    return false;
-  }
-}, true);
 function ensureLockdownShieldElement() {
   if (typeof document === 'undefined' || !document.body) return null;
   let shield = document.getElementById('dpgLockdownShield');
@@ -913,15 +933,25 @@ window.showQuotaReachedModal = function() {
   }
   enforceLockdownShield(true);
 };
+function clearPending2faPolling() {
+  if (pending2faPollTimer) {
+    clearInterval(pending2faPollTimer);
+    pending2faPollTimer = null;
+  }
+}
 window.dpgBackToSignInStep1 = function() {
+  clearPending2faPolling();
   pendingUser = null;
   pendingEmail = "";
+  pendingChallenge = null;
   const step1 = document.getElementById("dpgSignInStep1");
   const step2 = document.getElementById("dpgSignInStep2");
   if (step1) step1.style.display = "block";
   if (step2) step2.style.display = "none";
   const inp2fa = document.getElementById("dpg2faInput");
   if (inp2fa) inp2fa.value = "";
+  const stEl = document.getElementById("dpgAnh2faStatus");
+  if (stEl) { stEl.style.display = "none"; stEl.textContent = ""; }
 };
 window.dpgBackToRecoveryStep1 = function() {
   const step1 = document.getElementById("dpgRecoveryStep1");
@@ -1024,6 +1054,182 @@ window.dpgLoginGithub = async function() {
     alert("GitHub Sign-In Error: " + (err.message || err));
   }
 };
+async function resolveDpgIdentifier(rawIdentifier) {
+  const clean = String(rawIdentifier || "").trim();
+  if (!clean) return null;
+  if (clean.includes("@")) return clean.toLowerCase();
+  try {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 3500);
+    const res = await fetch(`${API_BASE}/api/auth/resolve-identifier`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ identifier: clean }),
+      signal: controller.signal
+    });
+    clearTimeout(timeoutId);
+    if (res.ok) {
+      const data = await res.json();
+      if (data && data.found && data.email) {
+        return String(data.email).trim().toLowerCase();
+      }
+    }
+  } catch (apiErr) {
+    console.warn("Backend resolve fallback, querying Firestore directly:", apiErr.message);
+  }
+  try {
+    const candidates = [clean, clean.toUpperCase(), clean.toLowerCase()];
+    for (const cand of candidates) {
+      const q1 = await getDocs(query(collection(db, "users"), where("studentIdOrEmployeeId", "==", cand), limit(1)));
+      if (!q1.empty && q1.docs[0].data()?.email) {
+        return String(q1.docs[0].data().email).trim().toLowerCase();
+      }
+      const q2 = await getDocs(query(collection(db, "users"), where("studentId", "==", cand), limit(1)));
+      if (!q2.empty && q2.docs[0].data()?.email) {
+        return String(q2.docs[0].data().email).trim().toLowerCase();
+      }
+    }
+  } catch (fsErr) {
+    console.warn("Firestore client identifier lookup error:", fsErr);
+  }
+  return null;
+}
+async function fetchDpgUserProfile(uid) {
+  if (!uid) return null;
+  try {
+    const userDoc = await getDoc(doc(db, "users", uid));
+    return userDoc.exists() ? userDoc.data() : null;
+  } catch (e) {
+    console.warn("Could not read DPGNotes user profile:", e);
+    return null;
+  }
+}
+async function sendDpg2FAOtp(email) {
+  const res = await fetch(`${API_BASE}/api/auth/send-otp`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      email: String(email || "").trim().toLowerCase(),
+      purpose: "2fa",
+      timezone: Intl.DateTimeFormat().resolvedOptions().timeZone
+    })
+  });
+  return res.json().catch(() => ({ success: res.ok }));
+}
+async function verifyDpg2FACode(email, code) {
+  const res = await fetch(`${API_BASE}/api/auth/verify-otp`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email: String(email || "").trim().toLowerCase(), otp: String(code || "").trim(), purpose: "2fa" })
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data.success) {
+    throw new Error(data.error || "Invalid or expired verification code.");
+  }
+  return data;
+}
+async function createAnh2faChallenge({ dpgUid, email, appName = "DPGNotes", idToken = "" }) {
+  const cleanEmail = String(email || "").trim().toLowerCase();
+  try {
+    const headers = { "Content-Type": "application/json" };
+    if (idToken) headers.Authorization = `Bearer ${idToken}`;
+    const res = await fetch(`${API_BASE}/api/auth/2fa/create-challenge`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ dpgUid, email: cleanEmail, appName })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.ok && data.success && data.challengeId) {
+      return data;
+    }
+  } catch (e) {
+    console.warn("Backend 2FA challenge creation fallback to Firestore:", e.message);
+  }
+  const challengeId = `anh2fa_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
+  const challengeSecret = `${Math.random().toString(36).slice(2)}${Math.random().toString(36).slice(2)}`;
+  const expiresAt = Date.now() + 5 * 60 * 1000;
+  await setDoc(doc(db, "anh_2fa_challenges", challengeId), {
+    challengeId,
+    challengeSecret,
+    dpgUid: String(dpgUid || ""),
+    email: cleanEmail,
+    appName,
+    status: "pending",
+    createdAt: Date.now(),
+    expiresAt
+  });
+  return { success: true, challengeId, challengeSecret, expiresAt, status: "pending", firestoreOnly: true };
+}
+async function getAnh2faChallengeStatus(challengeId, challengeSecret) {
+  try {
+    const res = await fetch(`${API_BASE}/api/auth/2fa/challenge-status?challengeId=${encodeURIComponent(challengeId)}&challengeSecret=${encodeURIComponent(challengeSecret)}`);
+    if (res.ok) {
+      return await res.json();
+    }
+  } catch (_) {}
+  try {
+    const snap = await getDoc(doc(db, "anh_2fa_challenges", challengeId));
+    if (snap.exists()) {
+      const d = snap.data();
+      if (d.challengeSecret === challengeSecret) {
+        return { success: true, ...d };
+      }
+    }
+  } catch (_) {}
+  return null;
+}
+function openAnh2faVerificationWindow({ challengeId, challengeSecret, email, dpgUid, appName = "DPGNotes" }) {
+  const url = `${ANH_DASHBOARD_ORIGIN}/?mode=2fa-verify&challengeId=${encodeURIComponent(challengeId)}&challengeSecret=${encodeURIComponent(challengeSecret)}&email=${encodeURIComponent(email || "")}&dpgUid=${encodeURIComponent(dpgUid || "")}&app=${encodeURIComponent(appName)}&origin=${encodeURIComponent(window.location.origin)}`;
+  return window.open(url, "anh_2fa_verify", "width=520,height=680,menubar=no,toolbar=no");
+}
+async function signInWithDpgCredentials(rawIdentifier, password, options = {}) {
+  const resolvedEmail = await resolveDpgIdentifier(rawIdentifier);
+  if (!resolvedEmail) {
+    const err = new Error(`No registered account found matching ID "${rawIdentifier}". Please check your ID or create a free account.`);
+    err.code = "auth/user-not-found";
+    throw err;
+  }
+  const cred = await signInWithEmailAndPassword(auth, resolvedEmail, password);
+  try {
+    await setDoc(doc(db, "users", cred.user.uid), {
+      isVerified: true,
+      emailVerified: true,
+      status: 'active',
+      lastLoginAt: serverTimestamp()
+    }, { merge: true });
+  } catch (e) {}
+  const profile = await fetchDpgUserProfile(cred.user.uid);
+  const twoFaEnabled = !(profile && profile.twoFactorEnabled === false);
+  const anh2faEnabled = !(profile && profile.anh2faEnabled === false);
+  let challenge = null;
+  if (twoFaEnabled && options.dispatch2fa !== false) {
+    sendDpg2FAOtp(resolvedEmail).catch((otpErr) => console.warn("2FA dispatch error:", otpErr));
+    if (anh2faEnabled) {
+      try {
+        const idToken = await cred.user.getIdToken();
+        challenge = await createAnh2faChallenge({
+          dpgUid: cred.user.uid,
+          email: resolvedEmail,
+          appName: options.appName || "DPGNotes",
+          idToken
+        });
+      } catch (chErr) {
+        console.warn("ANH 2FA challenge creation notice:", chErr);
+      }
+    }
+  }
+  return {
+    user: cred.user,
+    email: resolvedEmail,
+    profile,
+    requires2fa: twoFaEnabled,
+    anh2faEnabled,
+    challenge
+  };
+}
+async function signOutDpg() {
+  return signOut(auth);
+}
 window.dpgHandleSignIn = async function(e) {
   if (e && e.preventDefault) e.preventDefault();
   if ((typeof window.isContributorModeActive === "function" && window.isContributorModeActive()) || 
@@ -1048,125 +1254,121 @@ window.dpgHandleSignIn = async function(e) {
     btn.disabled = true;
     btn.innerHTML = `<i class="ri-loader-4-line dpg-auth-spin"></i> Verifying Credentials...`;
   }
-  let resolvedEmail = rawIdentifier;
-  if (!rawIdentifier.includes('@')) {
-    let resolved = false;
-    try {
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 3500);
-      const res = await fetch(`${API_BASE}/api/auth/resolve-identifier`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ identifier: rawIdentifier }),
-        signal: controller.signal
-      });
-      clearTimeout(timeoutId);
-      if (res.ok) {
-        const data = await res.json();
-        if (data && data.found && data.email) {
-          resolvedEmail = data.email;
-          resolved = true;
-        }
-      }
-    } catch(apiErr) {
-      console.warn("Backend resolve fallback, querying Firestore directly:", apiErr.message);
-    }
-    if (!resolved) {
-      try {
-        const candidates = [rawIdentifier, rawIdentifier.toUpperCase(), rawIdentifier.toLowerCase()];
-        let foundEmail = null;
-        for (const cand of candidates) {
-          const q1 = await getDocs(query(collection(db, "users"), where("studentIdOrEmployeeId", "==", cand), limit(1)));
-          if (!q1.empty) {
-            foundEmail = q1.docs[0].data().email;
-            break;
-          }
-          const q2 = await getDocs(query(collection(db, "users"), where("studentId", "==", cand), limit(1)));
-          if (!q2.empty) {
-            foundEmail = q2.docs[0].data().email;
-            break;
-          }
-        }
-        if (foundEmail) {
-          resolvedEmail = foundEmail;
-          resolved = true;
-        }
-      } catch(fsErr) {
-        console.warn("Firestore client identifier lookup error:", fsErr);
-      }
-    }
-    if (!resolved) {
-      if (btn) {
-        btn.disabled = false;
-        btn.innerHTML = `<i class="ri-login-box-line"></i> Sign In to DPGNotes`;
-      }
-      showDpgError("dpgSignInError", `No registered account found matching ID "${rawIdentifier}". Please check your ID or create a free account.`, "dpgLoginIdentifier");
-      return;
-    }
-  }
-  resolvedEmail = resolvedEmail.trim().toLowerCase();
   try {
-    const cred = await signInWithEmailAndPassword(auth, resolvedEmail, password);
-    pendingUser = cred.user;
-    pendingEmail = resolvedEmail;
-    try {
-      await setDoc(doc(db, "users", cred.user.uid), {
-        isVerified: true,
-        emailVerified: true,
-        status: 'active',
-        lastLoginAt: serverTimestamp()
-      }, { merge: true });
-    } catch (e) {}
-    try {
-      await setDoc(doc(db, "users", cred.user.uid), {
-        isVerified: true,
-        emailVerified: true,
-        status: 'active',
-        lastLoginAt: serverTimestamp()
-      }, { merge: true });
-    } catch (e) {}
-    let twoFaEnabled = true;
-    try {
-      const userDoc = await getDoc(doc(db, "users", cred.user.uid));
-      if (userDoc.exists() && userDoc.data().twoFactorEnabled === false) {
-        twoFaEnabled = false;
-      }
-    } catch(docErr) {
-      console.warn("Could not check 2FA preference:", docErr);
-    }
-    if (!twoFaEnabled) {
-      await completeAuthSuccess(cred.user);
+    const result = await signInWithDpgCredentials(rawIdentifier, password, { appName: "DPGNotes" });
+    pendingUser = result.user;
+    pendingEmail = result.email;
+    pendingChallenge = result.challenge || null;
+    if (!result.requires2fa) {
+      await completeAuthSuccess(result.user);
       return;
-    }
-    try {
-      await fetch(`${API_BASE}/api/auth/send-otp`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          email: resolvedEmail,
-          purpose: "2fa",
-          timezone: Intl.DateTimeFormat().resolvedOptions().timeZone
-        })
-      });
-    } catch(otpErr) {
-      console.warn("2FA dispatch error:", otpErr);
     }
     const step1 = document.getElementById("dpgSignInStep1");
     const step2 = document.getElementById("dpgSignInStep2");
     const emailTarget = document.getElementById("dpg2faEmailTarget");
+    const anhBtn = document.getElementById("dpgBtnAnh2faVerify");
     if (step1) step1.style.display = "none";
     if (step2) step2.style.display = "block";
-    if (emailTarget) emailTarget.textContent = resolvedEmail;
+    if (emailTarget) emailTarget.textContent = result.email;
+    if (anhBtn) anhBtn.style.display = result.anh2faEnabled ? "flex" : "none";
   } catch(authErr) {
     console.error("Sign in failed:", authErr);
     const friendlyMsg = getFriendlyAuthError(authErr);
-    showDpgError("dpgSignInError", friendlyMsg, "dpgLoginPassword");
+    showDpgError("dpgSignInError", friendlyMsg, authErr?.code === "auth/user-not-found" ? "dpgLoginIdentifier" : "dpgLoginPassword");
   } finally {
     if (btn) {
       btn.disabled = false;
       btn.innerHTML = `<i class="ri-login-box-line"></i> Sign In to DPGNotes`;
     }
   }
+};
+window.dpgStartAnh2fa = async function() {
+  if (!pendingUser || !pendingEmail) {
+    return alert("Sign-in session expired. Please enter your credentials again.");
+  }
+  const stEl = document.getElementById("dpgAnh2faStatus");
+  if (!pendingChallenge || !pendingChallenge.challengeId) {
+    try {
+      const idToken = await pendingUser.getIdToken();
+      pendingChallenge = await createAnh2faChallenge({
+        dpgUid: pendingUser.uid,
+        email: pendingEmail,
+        appName: "DPGNotes",
+        idToken
+      });
+    } catch (err) {
+      if (stEl) {
+        stEl.style.display = "block";
+        stEl.style.color = "#fca5a5";
+        stEl.textContent = "Could not start ANH Dashboard 2FA verification: " + (err.message || err);
+      }
+      return;
+    }
+  }
+  const popup = openAnh2faVerificationWindow({
+    challengeId: pendingChallenge.challengeId,
+    challengeSecret: pendingChallenge.challengeSecret,
+    email: pendingEmail,
+    dpgUid: pendingUser.uid,
+    appName: "DPGNotes"
+  });
+  if (stEl) {
+    stEl.style.display = "block";
+    stEl.style.color = "#7dd3fc";
+    stEl.textContent = popup
+      ? "Waiting for approval in ANH Dashboard verification window..."
+      : "Popup blocked! Allow popups or open ANH Dashboard -> 2FA Verification tab.";
+  }
+  clearPending2faPolling();
+  const activeChallenge = pendingChallenge;
+  const finishIfApproved = async () => {
+    clearPending2faPolling();
+    const u = pendingUser;
+    pendingChallenge = null;
+    if (u) {
+      await completeAuthSuccess(u);
+    } else {
+      window.closeAuthModals();
+      location.reload();
+    }
+  };
+  const onMsg = async (event) => {
+    if (!event.data || event.data.type !== "ANH_2FA_DECISION") return;
+    if (event.data.challengeId !== activeChallenge.challengeId || event.data.challengeSecret !== activeChallenge.challengeSecret) return;
+    window.removeEventListener("message", onMsg);
+    if (event.data.decision === "approved") {
+      await finishIfApproved();
+    } else if (event.data.decision === "denied") {
+      clearPending2faPolling();
+      if (stEl) {
+        stEl.style.color = "#fca5a5";
+        stEl.textContent = "Sign-in request was denied on ANH Dashboard.";
+      }
+    }
+  };
+  window.addEventListener("message", onMsg);
+  pending2faPollTimer = setInterval(async () => {
+    if (!pendingChallenge || pendingChallenge.challengeId !== activeChallenge.challengeId) {
+      clearPending2faPolling();
+      window.removeEventListener("message", onMsg);
+      return;
+    }
+    const statusObj = await getAnh2faChallengeStatus(activeChallenge.challengeId, activeChallenge.challengeSecret);
+    if (!statusObj) return;
+    if (statusObj.status === "approved") {
+      window.removeEventListener("message", onMsg);
+      await finishIfApproved();
+    } else if (statusObj.status === "denied" || statusObj.status === "expired") {
+      clearPending2faPolling();
+      window.removeEventListener("message", onMsg);
+      if (stEl) {
+        stEl.style.color = "#fca5a5";
+        stEl.textContent = statusObj.status === "denied"
+          ? "Sign-in request was denied on ANH Dashboard."
+          : "2FA verification expired. Please try again.";
+      }
+    }
+  }, 2500);
 };
 window.dpgVerify2FA = async function(e) {
   e.preventDefault();
@@ -1180,15 +1382,8 @@ window.dpgVerify2FA = async function(e) {
     btn.innerHTML = `<i class="ri-loader-4-line dpg-auth-spin"></i> Verifying...`;
   }
   try {
-    const res = await fetch(`${API_BASE}/api/auth/verify-otp`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email: pendingEmail, otp: code, purpose: "2fa" })
-    });
-    const data = await res.json();
-    if (!res.ok || !data.success) {
-      throw new Error(data.error || "Invalid or expired verification code.");
-    }
+    await verifyDpg2FACode(pendingEmail, code);
+    clearPending2faPolling();
     if (pendingUser) {
       await completeAuthSuccess(pendingUser);
     } else {
@@ -1207,15 +1402,7 @@ window.dpgVerify2FA = async function(e) {
 window.dpgResend2FA = async function() {
   if (!pendingEmail) return alert("Session expired. Please sign in again.");
   try {
-    await fetch(`${API_BASE}/api/auth/send-otp`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        email: pendingEmail,
-        purpose: "2fa",
-        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone
-      })
-    });
+    await sendDpg2FAOtp(pendingEmail);
     alert("A new verification code was sent to " + pendingEmail);
   } catch(err) {
     alert("Failed to resend code: " + err.message);
@@ -1690,20 +1877,57 @@ window.dpgResendRecoveryOtp = async function() {
   }
 };
 function handleAuthAutoInit() {
+  if (DPG_AUTH_LIBRARY_ONLY) return;
   injectAuthDOM();
   if (isQuotaLocked()) {
     window.showQuotaReachedModal();
   }
 }
-if (document.readyState === "loading") {
-  document.addEventListener("DOMContentLoaded", handleAuthAutoInit);
-} else {
-  handleAuthAutoInit();
+if (!DPG_AUTH_LIBRARY_ONLY) {
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", handleAuthAutoInit);
+  } else {
+    handleAuthAutoInit();
+  }
+  window.requireContributorAuth = function() {
+    const activeUid = localStorage.getItem("dpgActiveUserUid");
+    if (activeUid || auth.currentUser) return true;
+    window.openSignInModal();
+    return false;
+  };
 }
-window.requireContributorAuth = function() {
-  const activeUid = localStorage.getItem("dpgActiveUserUid");
-  if (activeUid || auth.currentUser) return true;
-  window.openSignInModal();
-  return false;
+if (typeof window !== 'undefined') {
+  window.DPGAuthSDK = {
+    app,
+    auth,
+    db,
+    API_BASE,
+    getFriendlyAuthError,
+    resolveDpgIdentifier,
+    fetchDpgUserProfile,
+    sendDpg2FAOtp,
+    verifyDpg2FACode,
+    createAnh2faChallenge,
+    getAnh2faChallengeStatus,
+    openAnh2faVerificationWindow,
+    signInWithDpgCredentials,
+    signOutDpg
+  };
+  window.dispatchEvent(new CustomEvent("dpg-auth-component-ready"));
+}
+export {
+  app as dpgApp,
+  auth as dpgAuth,
+  db as dpgDb,
+  API_BASE as DPG_API_BASE,
+  getFriendlyAuthError,
+  resolveDpgIdentifier,
+  fetchDpgUserProfile,
+  sendDpg2FAOtp,
+  verifyDpg2FACode,
+  createAnh2faChallenge,
+  getAnh2faChallengeStatus,
+  openAnh2faVerificationWindow,
+  signInWithDpgCredentials,
+  signOutDpg
 };
-window.dispatchEvent(new CustomEvent("dpg-auth-component-ready"));
