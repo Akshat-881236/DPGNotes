@@ -47,7 +47,10 @@ if (!DPG_AUTH_LIBRARY_ONLY && typeof window !== 'undefined' && typeof window.cus
     (document.head || document.documentElement).appendChild(s);
   }
 }
-const app = getApps().find(a => a.name === "dpgnotes") || (!getApps().length ? initializeApp(firebaseConfig, "dpgnotes") : getApps()[0]);
+const app =
+  getApps().find(a => a.name === "dpgnotes") ||
+  getApps().find(a => a.options && a.options.projectId === "dpgnotes") ||
+  initializeApp(firebaseConfig, "dpgnotes");
 const auth = getAuth(app);
 const db = getFirestore(app);
 const API_BASE = (window.API_BASE_URL || (typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') ? 'http://localhost:5000' : 'https://dpgnotes.onrender.com')).replace(/\/+$/, "");
@@ -1202,8 +1205,16 @@ async function signInWithDpgCredentials(rawIdentifier, password, options = {}) {
   const twoFaEnabled = !(profile && profile.twoFactorEnabled === false);
   const anh2faEnabled = !(profile && profile.anh2faEnabled === false);
   let challenge = null;
+  let otpDispatch = null;
   if (twoFaEnabled && options.dispatch2fa !== false) {
-    sendDpg2FAOtp(resolvedEmail).catch((otpErr) => console.warn("2FA dispatch error:", otpErr));
+    try {
+      otpDispatch = await Promise.race([
+        sendDpg2FAOtp(resolvedEmail),
+        new Promise((resolve) => setTimeout(() => resolve({ pending: true }), 4500))
+      ]);
+    } catch (otpErr) {
+      console.warn("2FA dispatch error:", otpErr);
+    }
     if (anh2faEnabled) {
       try {
         const idToken = await cred.user.getIdToken();
@@ -1224,6 +1235,7 @@ async function signInWithDpgCredentials(rawIdentifier, password, options = {}) {
     profile,
     requires2fa: twoFaEnabled,
     anh2faEnabled,
+    otpDispatch,
     challenge
   };
 }
