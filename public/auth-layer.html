@@ -437,7 +437,7 @@
           <div class="form-group">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
               <label class="form-label" for="signInPassword" style="margin-bottom:0;">Password <span class="req">*</span></label>
-              <a href="javascript:void(0)" onclick="switchAuthTab('recovery')" style="color:#a5b4fc; font-size:0.78rem; text-decoration:none;">Forgot Password?</a>
+              <a href="/auth-layer.html?action=recovery" onclick="event.preventDefault(); switchAuthTab('recovery');" style="color:#a5b4fc; font-size:0.78rem; text-decoration:none;">Forgot Password?</a>
             </div>
             <div class="input-wrapper">
               <input type="password" id="signInPassword" class="form-input" placeholder="••••••••••••" required autocomplete="current-password">
@@ -451,7 +451,7 @@
           </button>
           <div style="text-align:center; margin-top:1.2rem; font-size:0.84rem; color:var(--text-muted);">
             Don't have a Contributor account? 
-            <a href="javascript:void(0)" onclick="switchAuthTab('signUp')" style="color:#a5b4fc; font-weight:600; text-decoration:none;">Sign Up Free</a>
+            <a href="/auth-layer.html?action=signup" onclick="event.preventDefault(); switchAuthTab('signUp');" style="color:#a5b4fc; font-weight:600; text-decoration:none;">Sign Up Free</a>
           </div>
         </form>
         <div id="layer2faPanel" style="display:none; text-align:center; padding-top:0.5rem;">
@@ -551,7 +551,7 @@
           </button>
           <div style="text-align:center; margin-top:1.2rem; font-size:0.84rem; color:var(--text-muted);">
             Already have an account? 
-            <a href="javascript:void(0)" onclick="switchAuthTab('signIn')" style="color:#a5b4fc; font-weight:600; text-decoration:none;">Sign In</a>
+            <a href="/auth-layer.html?action=signin" onclick="event.preventDefault(); switchAuthTab('signIn');" style="color:#a5b4fc; font-weight:600; text-decoration:none;">Sign In</a>
           </div>
         </form>
       </section>
@@ -568,7 +568,7 @@
             <i class="ri-mail-send-line"></i> Dispatch Password Reset Email
           </button>
           <div style="text-align:center; margin-top:1.2rem;">
-            <a href="javascript:void(0)" onclick="switchAuthTab('signIn')" style="color:#a5b4fc; font-size:0.82rem; text-decoration:none;">
+            <a href="/auth-layer.html?action=signin" onclick="event.preventDefault(); switchAuthTab('signIn');" style="color:#a5b4fc; font-size:0.82rem; text-decoration:none;">
               <i class="ri-arrow-left-line"></i> Back to Sign In
             </a>
           </div>

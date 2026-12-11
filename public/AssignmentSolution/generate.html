@@ -1000,8 +1000,8 @@
         <i class="ri-id-card-line"></i> Sign In with Student ID / Email + Password
       </button>
       <div style="display:flex; justify-content:space-between; margin-top:0.8rem; font-size:0.84rem;">
-        <a href="javascript:void(0)" onclick="window.openSignUpModal ? window.openSignUpModal() : (window.location.href='../index.html?action=signup')" style="color:#818cf8; text-decoration:none; font-weight:600;">Create Free Account</a>
-        <a href="javascript:void(0)" onclick="window.openForgotPasswordModal ? window.openForgotPasswordModal() : (window.location.href='../index.html?action=signin')" style="color:#94a3b8; text-decoration:none;">Forgot Password?</a>
+        <a href="/auth-layer.html?action=signup" onclick="event.preventDefault(); window.openSignUpModal ? window.openSignUpModal() : (window.location.href='../index.html?action=signup');" style="color:#818cf8; text-decoration:none; font-weight:600;">Create Free Account</a>
+        <a href="/auth-layer.html?action=recovery" onclick="event.preventDefault(); window.openForgotPasswordModal ? window.openForgotPasswordModal() : (window.location.href='../index.html?action=signin');" style="color:#94a3b8; text-decoration:none;">Forgot Password?</a>
       </div>
       <div style="margin-top:1.2rem; border-top:1px solid rgba(255,255,255,0.08); padding-top:0.8rem;">
         <a href="../index.html" style="color:var(--sol-text-muted); font-size:0.82rem; text-decoration:none;">
@@ -1190,6 +1190,28 @@
         </button>
       </div>
     </form>
+    <section class="sol-card" aria-label="Assignment Solution Authoring Guide" style="margin-top:2rem;">
+      <h2 style="font-size:1.15rem; font-weight:700; color:white; margin-bottom:0.75rem; display:flex; align-items:center; gap:8px;">
+        <i class="ri-book-open-line" style="color:#38bdf8;"></i> Assignment Solution Authoring Guide &amp; Academic Standards
+      </h2>
+      <p style="color:var(--sol-text-muted); font-size:0.88rem; line-height:1.65; margin-bottom:0.85rem;">
+        The DPGNotes Assignment Solution Authoring Hub lets verified student contributors and faculty publish structured, exam-ready university answers complete with step-by-step derivations, HTML/CSS/JavaScript/Python/C++/Java code sandboxes, comparison tables, and downloadable references.
+      </p>
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:1rem; font-size:0.85rem; color:#cbd5e1; line-height:1.55;">
+        <div>
+          <strong style="color:#f8fafc;">1. Structured Academic Formatting</strong>
+          <p style="margin:4px 0 0; color:var(--sol-text-muted);">Organize each assignment prompt clearly with headings, bullet steps, and language-tagged code blocks so peers can study definitions, syntax, and output traces without ambiguity.</p>
+        </div>
+        <div>
+          <strong style="color:#f8fafc;">2. Interactive Code &amp; Verification</strong>
+          <p style="margin:4px 0 0; color:var(--sol-text-muted);">Every published solution is indexed across our academic archive, attributed cleanly to your contributor profile, and optionally protected with a custom viewing or editing passphrase.</p>
+        </div>
+        <div>
+          <strong style="color:#f8fafc;">3. Frequently Asked Questions</strong>
+          <p style="margin:4px 0 0; color:var(--sol-text-muted);">Published solutions generate a permanent canonical link under <code>/AssignmentSolution/index.html</code> and can be updated anytime by signed-in authors.</p>
+        </div>
+      </div>
+    </section>
   </main>
   <div id="publishSuccessModal" class="sol-modal-overlay" style="display:none;">
     <div class="sol-modal-card" style="text-align:center;">
@@ -1211,7 +1233,7 @@
         <button type="button" class="sol-btn sol-btn-secondary" onclick="location.reload()">
           <i class="ri-add-line"></i> Create Another
         </button>
-        <a id="btnViewPublished" href="#" class="sol-btn sol-btn-primary" target="_blank">
+        <a id="btnViewPublished" href="/AssignmentSolution/index.html" class="sol-btn sol-btn-primary" target="_blank">
           <i class="ri-external-link-line"></i> View Solution
         </a>
       </div>

@@ -930,7 +930,7 @@
     }
   ]
 }</script>
-  <script src="/site-map-nav.js"></script>
+  <script src="/site-map-nav.js" defer></script>
   <script src="dpg-loader.js"></script>
   <script src="/auth-guard.js"></script>
   <script src="/dpgcoins-policy-handler.js"></script>
@@ -941,11 +941,11 @@
   <meta name="digiindia-student-innovation-platform" content="2kV9BlePhk89XPlAvirJIw">
   <script src="config.js"></script>
   <script src="dpg-params.js" defer></script>
-  <script src="custom-dialogs.js"></script>
+  <script src="custom-dialogs.js" defer></script>
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5515547448097504" crossorigin="anonymous"></script>
   <meta name="msvalidate.01" content="5FF2E7A791888BB149CA3FE667575850" />
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <link rel="icon" href="ANH.png" type="image/png" />
   <link rel="manifest" href="/manifest.json" />
   <script src="/pwa.js" defer></script>
@@ -1573,7 +1573,7 @@
       color: #0f172a !important;
     }
     html[data-theme="light"] .home-search-shell input::placeholder {
-      color: #64748b !important;
+      color: #475569 !important;
     }
     html[data-theme="light"] .search-chip {
       background: #ffffff !important;
@@ -1621,6 +1621,7 @@
       border-color: rgba(15, 23, 42, 0.12) !important;
       box-shadow: 0 4px 18px rgba(0, 0, 0, 0.05) !important;
     }
+    html[data-theme="light"] .stat-pill h2,
     html[data-theme="light"] .stat-pill h3 {
       color: #4338ca !important;
     }
@@ -1718,7 +1719,7 @@
       box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08) !important;
     }
     html[data-theme="light"] .res-badge-disc {
-      color: #64748b !important;
+      color: #475569 !important;
     }
     html[data-theme="light"] .res-card-title {
       color: #0f172a !important;
@@ -1855,7 +1856,7 @@
     }
     html[data-theme="light"] .modal-divider span {
       background: #ffffff !important;
-      color: #64748b !important;
+      color: #475569 !important;
     }
     html[data-theme="light"] .modal-divider::before {
       background: rgba(15, 23, 42, 0.1) !important;
@@ -2046,6 +2047,7 @@
       background: rgba(6, 44, 32, 0.75) !important;
       border-color: rgba(16, 185, 129, 0.25) !important;
     }
+    html[data-theme="emerald"] .stat-pill h2,
     html[data-theme="emerald"] .stat-pill h3 {
       color: #34d399 !important;
     }
@@ -2565,7 +2567,7 @@
       padding: 8px 4px;
     }
     .home-search-shell input::placeholder {
-      color: #64748b;
+      color: #94a3b8;
     }
     .home-search-btn {
       flex-shrink: 0;
@@ -2713,6 +2715,7 @@
       padding: 1.1rem 0.8rem;
       text-align: center;
     }
+    .stat-pill h2,
     .stat-pill h3 {
       font-family: var(--font-heading);
       font-size: 1.7rem;
@@ -2984,7 +2987,7 @@
       display: flex;
       justify-content: space-between;
       font-size: 0.78rem;
-      color: #64748b;
+      color: #94a3b8;
       margin-bottom: 1.1rem;
     }
     .res-card-actions {
@@ -3106,7 +3109,7 @@
       font-size: 0.72rem;
       text-transform: uppercase;
       letter-spacing: 0.04em;
-      color: #64748b;
+      color: #94a3b8;
       font-weight: 600;
     }
     .grievance-link {
@@ -3142,7 +3145,7 @@
       justify-content: space-between;
       gap: 1rem;
       font-size: 0.8rem;
-      color: #64748b;
+      color: #94a3b8;
     }
     .footer-legal-inline {
       display: flex;
@@ -3245,7 +3248,7 @@
       display: flex;
       align-items: center;
       margin: 1rem 0;
-      color: #64748b;
+      color: #94a3b8;
       font-size: 0.75rem;
       text-transform: uppercase;
       letter-spacing: 0.05em;
@@ -3279,7 +3282,7 @@
     @media (max-width: 480px) {
       .hero-title { font-size: 1.85rem; }
       .hero-desc { font-size: 0.92rem; }
-      .stat-pill h3 { font-size: 1.4rem; }
+      .stat-pill h2, .stat-pill h3 { font-size: 1.4rem; }
     }
     @media (max-width: 420px) {
       .edu-navbar { padding: 0.5rem 0.75rem; }
@@ -3364,7 +3367,7 @@
 <body>
   <header class="edu-navbar">
     <div class="container-fluid d-flex flex-nowrap align-items-center justify-content-between p-0">
-      <a href="index.html" class="brand-container">
+      <a href="/" class="brand-container">
         <div class="brand-icon">
           <img src="ANH.png" alt="DPGNotes Logo" class="brand-logo-img">
         </div>
@@ -3492,9 +3495,9 @@
     <section class="hero-container">
       <div class="container">
         
-        <h2 class="hero-title">
+        <h1 class="hero-title">
           Elevate Your University &amp; Career Learning
-        </h2>
+        </h1>
         <p class="hero-desc">
           Explore verified semester lecture notes, previous year sessional exam papers, university questions, computer science practicals, aptitude mastery, and recruitment preparation — engineered by Akshat Network Hub.
         </p>
@@ -3520,19 +3523,19 @@
         </div>
         <div class="stats-strip">
           <div class="stat-pill">
-            <h3 id="statResourceCount"><span class="stat-loading-shimmer">&mdash;</span></h3>
+            <h2 id="statResourceCount"><span class="stat-loading-shimmer">&mdash;</span></h2>
             <p>Verified Academic Resources</p>
           </div>
           <div class="stat-pill">
-            <h3 id="statStreamCount"><span class="stat-loading-shimmer">&mdash;</span></h3>
+            <h2 id="statStreamCount"><span class="stat-loading-shimmer">&mdash;</span></h2>
             <p>Number of Stream</p>
           </div>
           <div class="stat-pill">
-            <h3>300 DPI</h3>
+            <h2>300 DPI</h2>
             <p>Cloud Cover Generators</p>
           </div>
           <div class="stat-pill">
-            <h3>100% Free</h3>
+            <h2>100% Free</h2>
             <p>Open Access for Learners</p>
           </div>
         </div>
@@ -3541,7 +3544,7 @@
     <section id="academicTools" class="container py-4">
       <div class="section-title-wrap text-center">
         <span class="section-super">High-Precision Academic Utilities</span>
-        <h3 class="section-main-heading">Automated Academic Suite</h3>
+        <h2 class="section-main-heading">Automated Academic Suite</h2>
       </div>
       <div class="row g-4">
         <div class="col-12 col-md-4">
@@ -3549,7 +3552,7 @@
             <div class="suite-icon" style="background:rgba(99, 102, 241, 0.15); color:#818cf8;">
               <i class="ri-file-edit-line"></i>
             </div>
-            <h4 class="suite-title">Assignment Cover Generator</h4>
+            <h3 class="suite-title">Assignment Cover Generator</h3>
             <p class="suite-desc">
               Generate ultra-crisp 300 DPI A4 assignment front pages matching official MDU and DPG STM / DPG Degree College specifications. Saves directly to your cloud history.
             </p>
@@ -3563,7 +3566,7 @@
             <div class="suite-icon" style="background:rgba(16, 185, 129, 0.15); color:#34d399;">
               <i class="ri-flask-line"></i>
             </div>
-            <h4 class="suite-title">Practical File Cover Generator</h4>
+            <h3 class="suite-title">Practical File Cover Generator</h3>
             <p class="suite-desc">
               Tailored specifically for laboratory practical files, complete with department signatures, experiment index formatting, dual-logo headers, and high-DPI rendering.
             </p>
@@ -3577,7 +3580,7 @@
             <div class="suite-icon" style="background:rgba(14, 165, 233, 0.15); color:#38bdf8;">
               <i class="ri-brain-line"></i>
             </div>
-            <h4 class="suite-title">AI Academic Knowledge Engine</h4>
+            <h3 class="suite-title">AI Academic Knowledge Engine</h3>
             <p class="suite-desc">
               Interact with our custom AI academic knowledge assistant trained on verified university notes, syllabus patterns, examination rubrics, and contributor submissions.
             </p>
@@ -3591,7 +3594,7 @@
     <section id="curriculumDocs" class="container py-5">
       <div class="section-title-wrap">
         <span class="section-super">Academic Overview &amp; Documentation</span>
-        <h3 class="section-main-heading">Curriculum Guides &amp; Resource Architecture</h3>
+        <h2 class="section-main-heading">Curriculum Guides &amp; Resource Architecture</h2>
       </div>
       <div class="row g-4">
         <div class="col-12 col-lg-6">
@@ -3600,7 +3603,7 @@
               <span class="doc-badge" style="background:rgba(99,102,241,0.18); color:#a5b4fc; border:1px solid rgba(99,102,241,0.3);">
                 Examinations
               </span>
-              <h4 class="doc-title">Sessional &amp; University Exam PYQ Methodology</h4>
+              <h3 class="doc-title">Sessional &amp; University Exam PYQ Methodology</h3>
             </div>
             <p class="doc-summary">
               Scoring high marks in university degree examinations requires understanding question frequency and internal sessional patterns. Our archive provides actual question papers collected across departments.
@@ -3625,7 +3628,7 @@
               <span class="doc-badge" style="background:rgba(16,185,129,0.18); color:#34d399; border:1px solid rgba(16,185,129,0.3);">
                 Tech &amp; Notes
               </span>
-              <h4 class="doc-title">Core Computer Science &amp; Tutorial Notes (T&amp;N)</h4>
+              <h3 class="doc-title">Core Computer Science &amp; Tutorial Notes (T&amp;N)</h3>
             </div>
             <p class="doc-summary">
               Lecture slides and peer-curated semester notes designed to condense complex syllabus topics into bite-sized explanations with real code snippets, syntax charts, and summaries.
@@ -3650,7 +3653,7 @@
               <span class="doc-badge" style="background:rgba(14,165,233,0.18); color:#38bdf8; border:1px solid rgba(14,165,233,0.3);">
                 Placement Hub
               </span>
-              <h4 class="doc-title">Aptitude, Logical Reasoning &amp; Interview Prep (A&amp;LR, PQ, IQ)</h4>
+              <h3 class="doc-title">Aptitude, Logical Reasoning &amp; Interview Prep (A&amp;LR, PQ, IQ)</h3>
             </div>
             <p class="doc-summary">
               Cracking campus placements requires speed in quantitative aptitude, razor-sharp logical deduction, and confidence during technical interviews.
@@ -3674,7 +3677,7 @@
               <span class="doc-badge" style="background:rgba(245,158,11,0.18); color:#fbbf24; border:1px solid rgba(245,158,11,0.3);">
                 Policy &amp; Ethics
               </span>
-              <h4 class="doc-title">Academic Integrity &amp; DRASA Regulations</h4>
+              <h3 class="doc-title">Academic Integrity &amp; DRASA Regulations</h3>
             </div>
             <p class="doc-summary">
               DPGNotes operates under the DPGNotes Regulations &amp; Suspension Act (DRASA). Every contributor is committed to maintaining high academic standards and respecting copyright policies.
@@ -3698,7 +3701,7 @@
     <section id="resourcesHub" class="container py-4">
       <div class="section-title-wrap">
         <span class="section-super">Curated Library</span>
-        <h3 class="section-main-heading">Academic Resource Collections</h3>
+        <h2 class="section-main-heading">Academic Resource Collections</h2>
       </div>
       <div id="resourceLoadingStatus" style="text-align:center; padding:2rem; color:#94a3b8; font-size:1rem;">
         <i class="ri-loader-4-line spin-icon"></i> Loading academic collections from cloud repository...
@@ -3834,12 +3837,65 @@
         <div id="cardsWrapper_PQ" class="row g-3"></div>
       </div>
     </section>
+    <section id="platformGuideFaq" class="container py-5">
+      <div class="section-title-wrap">
+        <span class="section-super">About DPGNotes &amp; Student Knowledge Base</span>
+        <h2 class="section-main-heading">How DPGNotes Powers Exam &amp; Career Preparation</h2>
+      </div>
+      <div class="row g-4 mb-4">
+        <div class="col-12 col-lg-4">
+          <article class="doc-blog-card">
+            <h3 class="doc-title mb-2">Verified Semester Notes &amp; Past Papers</h3>
+            <p class="doc-summary mb-0">
+              DPGNotes curates syllabus-aligned study materials across BCA, B.Tech CSE, MDU semester courses, and competitive technical domains. Students can inspect Sessional Exam (SE) tests, University Exam (UE) previous year question papers, and structured unit-by-unit Tutorial Notes directly inside our fast web PDF reader with AI study assistance.
+            </p>
+          </article>
+        </div>
+        <div class="col-12 col-lg-4">
+          <article class="doc-blog-card">
+            <h3 class="doc-title mb-2">Interactive Assignment &amp; Lab Solutions</h3>
+            <p class="doc-summary mb-0">
+              Beyond static PDFs, DPGNotes hosts dedicated <a href="AssignmentSolution/index.html" style="color:#818cf8; text-decoration:underline;">Assignment Solutions</a> and <a href="PracticalSolution/index.html" style="color:#818cf8; text-decoration:underline;">Practical Lab Records</a> featuring syntax-highlighted HTML, CSS, JavaScript, Python, C++, Java, and SQL snippets alongside live runnable browser sandboxes and algorithm explanations.
+            </p>
+          </article>
+        </div>
+        <div class="col-12 col-lg-4">
+          <article class="doc-blog-card">
+            <h3 class="doc-title mb-2">Document Utilities &amp; Skill Quizzes</h3>
+            <p class="doc-summary mb-0">
+              Students preparing submissions or revisions can use our 300 DPI <a href="AssignmentCoverPageGenerator/index.html" style="color:#818cf8; text-decoration:underline;">Assignment Cover Generator</a>, <a href="PracticalCoverPageGenerator/index.html" style="color:#818cf8; text-decoration:underline;">Practical Cover Generator</a>, <a href="MultiPdf-Merger.html" style="color:#818cf8; text-decoration:underline;">Multi-PDF Merger</a>, and <a href="Quizes/index.html" style="color:#818cf8; text-decoration:underline;">Topic Quizzes</a> to streamline coursework and self-assessment.
+            </p>
+          </article>
+        </div>
+      </div>
+      <div class="doc-blog-card">
+        <h3 class="doc-title mb-3">Frequently Asked Questions About DPGNotes</h3>
+        <div class="row g-3">
+          <div class="col-12 col-md-6">
+            <p class="mb-1" style="font-weight:700; color:var(--text-main);">Are DPGNotes study materials free for students?</p>
+            <p class="doc-summary mb-0">Yes. Previous year question papers, lecture notes, assignment walkthroughs, practical lab code, and practice quizzes are openly accessible for exam preparation and self-study.</p>
+          </div>
+          <div class="col-12 col-md-6">
+            <p class="mb-1" style="font-weight:700; color:var(--text-main);">How does DPGNotes verify contributed notes and solutions?</p>
+            <p class="doc-summary mb-0">Every resource is submitted by verified student or faculty contributors, reviewed against university course codes and academic formatting policies under DRASA regulations, and attributed cleanly to its author profile.</p>
+          </div>
+          <div class="col-12 col-md-6">
+            <p class="mb-1" style="font-weight:700; color:var(--text-main);">Can I search notes by subject, tag, or contributor?</p>
+            <p class="doc-summary mb-0">Yes. Use the global academic search bar above or visit the <a href="dpgnotes-serp.html?tab=all" style="color:#818cf8; text-decoration:underline;">DPGNotes Search Explorer</a> to filter across PDFs, quizzes, assignment solutions, and practical experiments.</p>
+          </div>
+          <div class="col-12 col-md-6">
+            <p class="mb-1" style="font-weight:700; color:var(--text-main);">How do contributors earn and use DPGCoins?</p>
+            <p class="doc-summary mb-0">Contributors receive activity credits upon verified sign-ins, academic resource sharing, and educational quiz challenges, which can be managed in the <a href="dashboard.html" style="color:#818cf8; text-decoration:underline;">Contributor Dashboard</a> to unlock PDF engineering tools and campaign features.</p>
+          </div>
+        </div>
+      </div>
+    </section>
   </main>
   <div class="modal fade edu-modal" id="signInModal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
       <div class="modal-content">
         <div class="modal-header">
-          <h5 class="modal-title">Sign In to DPGNotes</h5>
+          <h4 class="modal-title" style="font-size:1.2rem;">Sign In to DPGNotes</h4>
           <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
         </div>
         <div class="modal-body">
@@ -3861,7 +3917,7 @@
               <input type="text" id="loginIdentifier" class="edu-input" placeholder="e.g. 2112345678 or student@dpgnotes.app" required autocomplete="off" data-lpignore="true" />
               <div class="d-flex justify-content-between align-items-center mb-1">
                 <label class="edu-label m-0">Password*</label>
-                <a href="javascript:void(0)" onclick="openForgotPasswordModal()" style="font-size:0.78rem; color:#818cf8; text-decoration:none;">Forgot Password?</a>
+                <a href="/auth-layer.html?action=recovery" onclick="event.preventDefault(); openForgotPasswordModal();" style="font-size:0.78rem; color:#818cf8; text-decoration:none;">Forgot Password?</a>
               </div>
               <input type="password" id="loginPassword" class="edu-input" placeholder="Enter your password" required autocomplete="new-password" data-lpignore="true" />
               <button type="submit" id="btnSubmitSignIn" class="btn-nav-glow w-100 py-2 mt-2 justify-content-center" style="border-radius:12px; font-size:0.95rem;">
@@ -3870,7 +3926,7 @@
             </form>
             <div class="text-center mt-3" style="font-size:0.85rem; color:#94a3b8;">
               Don't have an account? 
-              <a href="javascript:void(0)" onclick="openSignUpModal()" style="color:#818cf8; font-weight:600; text-decoration:none;">Create Free Account</a>
+              <a href="/auth-layer.html?action=signup" onclick="event.preventDefault(); openSignUpModal();" style="color:#818cf8; font-weight:600; text-decoration:none;">Create Free Account</a>
             </div>
           </div>
           <div id="twoFactorStep" style="display:none; text-align:center;">
@@ -3887,8 +3943,8 @@
               Verify &amp; Complete Sign In
             </button>
             <div class="d-flex justify-content-between mt-3" style="font-size:0.82rem;">
-              <a href="javascript:void(0)" onclick="resend2FACode()" style="color:#818cf8; text-decoration:none;">Resend Code</a>
-              <a href="javascript:void(0)" onclick="openSignInModal()" style="color:#94a3b8; text-decoration:none;">Back to Sign In</a>
+              <button type="button" onclick="resend2FACode()" style="background:none; border:none; padding:0; font:inherit; cursor:pointer; color:#818cf8; text-decoration:none;">Resend Code</button>
+              <button type="button" onclick="openSignInModal()" style="background:none; border:none; padding:0; font:inherit; cursor:pointer; color:#94a3b8; text-decoration:none;">Back to Sign In</button>
             </div>
           </div>
         </div>
@@ -3899,7 +3955,7 @@
     <div class="modal-dialog modal-dialog-centered modal-lg">
       <div class="modal-content">
         <div class="modal-header">
-          <h5 class="modal-title">Create Contributor Account</h5>
+          <h4 class="modal-title" style="font-size:1.2rem;">Create Contributor Account</h4>
           <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
         </div>
         <div class="modal-body">
@@ -3965,7 +4021,7 @@
                   <input type="password" id="signupConfirmPassword" class="edu-input" placeholder="••••••••" minlength="6" required autocomplete="new-password" data-lpignore="true" />
                 </div>
               </div>
-              <p style="font-size:0.75rem; color:#64748b; margin:1rem 0;">
+              <p style="font-size:0.75rem; color:#94a3b8; margin:1rem 0;">
                 By clicking "Create Contributor Account", you acknowledge agreement with our 
                 <a href="legal/index.html#privacy" target="_blank" style="color:#818cf8; text-decoration:underline;">Privacy Policy</a>, 
                 <a href="legal/index.html#terms" target="_blank" style="color:#818cf8; text-decoration:underline;">Terms</a>, and 
@@ -3977,7 +4033,7 @@
             </form>
             <div class="text-center mt-3" style="font-size:0.85rem; color:#94a3b8;">
               Already registered? 
-              <a href="javascript:void(0)" onclick="openSignInModal()" style="color:#818cf8; font-weight:600; text-decoration:none;">Sign In Here</a>
+              <a href="/auth-layer.html?action=signin" onclick="event.preventDefault(); openSignInModal();" style="color:#818cf8; font-weight:600; text-decoration:none;">Sign In Here</a>
             </div>
           </div>
           <div id="signUpVerificationStep" style="display:none; text-align:center; padding:1rem 0;">
@@ -4000,8 +4056,8 @@
               <i class="ri-refresh-line"></i> I Clicked the Link in My Email
             </button>
             <div class="d-flex justify-content-between mt-3" style="font-size:0.82rem;">
-              <a href="javascript:void(0)" onclick="resendSignUpVerificationEmail()" style="color:#818cf8; text-decoration:none;">Resend Link &amp; Code</a>
-              <a href="javascript:void(0)" onclick="backToSignUpStep1()" style="color:#94a3b8; text-decoration:none;">Back to Sign Up</a>
+              <button type="button" onclick="resendSignUpVerificationEmail()" style="background:none; border:none; padding:0; font:inherit; cursor:pointer; color:#818cf8; text-decoration:none;">Resend Link &amp; Code</button>
+              <button type="button" onclick="backToSignUpStep1()" style="background:none; border:none; padding:0; font:inherit; cursor:pointer; color:#94a3b8; text-decoration:none;">Back to Sign Up</button>
             </div>
           </div>
         </div>
@@ -4012,7 +4068,7 @@
     <div class="modal-dialog modal-dialog-centered">
       <div class="modal-content">
         <div class="modal-header">
-          <h5 class="modal-title">Reset Password</h5>
+          <h4 class="modal-title" style="font-size:1.2rem;">Reset Password</h4>
           <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
         </div>
         <div class="modal-body">
@@ -4029,7 +4085,7 @@
               </button>
             </form>
             <div class="text-center mt-3" style="font-size:0.85rem;">
-              <a href="javascript:void(0)" onclick="openSignInModal()" style="color:#818cf8; text-decoration:none;">Return to Sign In</a>
+              <a href="/auth-layer.html?action=signin" onclick="event.preventDefault(); openSignInModal();" style="color:#818cf8; text-decoration:none;">Return to Sign In</a>
             </div>
           </div>
           <div id="recoveryStep2" style="display:none; text-align:center;">
@@ -4053,8 +4109,8 @@
               </button>
             </form>
             <div class="d-flex justify-content-between mt-3" style="font-size:0.82rem;">
-              <a href="javascript:void(0)" onclick="window.resendRecoveryOtpScript && window.resendRecoveryOtpScript()" style="color:#818cf8; text-decoration:none;">Resend Code</a>
-              <a href="javascript:void(0)" onclick="window.backToRecoveryStep1Script && window.backToRecoveryStep1Script()" style="color:#94a3b8; text-decoration:none;">Back</a>
+              <button type="button" onclick="window.resendRecoveryOtpScript && window.resendRecoveryOtpScript()" style="background:none; border:none; padding:0; font:inherit; cursor:pointer; color:#818cf8; text-decoration:none;">Resend Code</button>
+              <button type="button" onclick="window.backToRecoveryStep1Script && window.backToRecoveryStep1Script()" style="background:none; border:none; padding:0; font:inherit; cursor:pointer; color:#94a3b8; text-decoration:none;">Back</button>
             </div>
           </div>
         </div>
@@ -4090,7 +4146,7 @@
     <div class="container">
       <div class="row g-4">
         <div class="col-12 col-lg-3">
-          <a href="index.html" class="brand-container mb-3">
+          <a href="/" class="brand-container mb-3">
             <img src="ANH.png" alt="DPGNotes Logo" class="brand-logo-img" style="width:36px; height:36px; object-fit:contain; border-radius:10px; box-shadow:0 0 15px rgba(99,102,241,0.4);">
             <div class="brand-titles">
               <span class="brand-name" style="font-size:1.2rem;">DPGNotes</span>
@@ -4108,7 +4164,7 @@
           </div>
         </div>
         <div class="col-6 col-md-4 col-lg-3">
-          <h5 class="footer-nav-title">Academic Streams</h5>
+          <h2 class="footer-nav-title">Academic Streams</h2>
           <ul class="footer-links-list">
             <li><a href="dpgnotes-serp.html?tag=Sessional+Exam">Sessional Exam (SE)</a></li>
             <li><a href="dpgnotes-serp.html?tag=Sample+Paper">Sample Papers (SP)</a></li>
@@ -4121,7 +4177,7 @@
           </ul>
         </div>
         <div class="col-6 col-md-4 col-lg-3">
-          <h5 class="footer-nav-title" style="border-color:#0ea5e9;">Compliance Center</h5>
+          <h2 class="footer-nav-title" style="border-color:#0ea5e9;">Compliance Center</h2>
           <ul class="footer-links-list">
             <li><a href="legal/privacy-policy.html">Privacy Policy</a></li>
             <li><a href="legal/terms-conditions.html">Terms &amp; Conditions</a></li>
@@ -4136,7 +4192,7 @@
           </ul>
         </div>
         <div class="col-12 col-md-4 col-lg-3">
-          <h5 class="footer-nav-title" style="border-color:#10b981;">Academic Suites &amp; Support</h5>
+          <h2 class="footer-nav-title" style="border-color:#10b981;">Academic Suites &amp; Support</h2>
           <ul class="footer-links-list mb-3">
             <li><a href="https://dpgnotes.web.app/overview/index.html" style="color:#eab308; font-weight:600;"><i class="ri-shield-keyhole-line"></i> Confidential Overview</a></li>
             <li><a href="AssignmentCoverPageGenerator/index.html">Assignment Cover Generator</a></li>

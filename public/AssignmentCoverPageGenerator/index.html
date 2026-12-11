@@ -941,6 +941,7 @@
   <script src="/pwa.js" defer></script>
   <title>Assignment Cover Page Generator | DPGNotes</title>
   <meta name="description" content="Generate and download standard A4 assignment cover pages for DPG School of Technology & Management (Affiliated to MDU Rohtak) with real-time canvas preview." />
+  <link rel="canonical" href="https://dpgnotes.web.app/AssignmentCoverPageGenerator/index.html" />
   <script src="../config.js"></script>
   <script src="/dpg-params.js"></script>
   <script src="../custom-dialogs.js"></script>
@@ -1618,11 +1619,33 @@
       <div class="canvas-wrapper">
         <canvas id="coverCanvas" width="2480" height="3508"></canvas>
       </div>
-      <p style="font-size:0.75rem; color:#64748b; margin-top:0.8rem; text-align:center;">
+      <p style="font-size:0.75rem; color:#94a3b8; margin-top:0.8rem; text-align:center;">
         <i class="ri-information-line"></i> The rendered canvas matches the strict official A4 template layout irrespective of your device screen size.
       </p>
     </section>
   </main>
+  <section class="logs-section" aria-label="Assignment Cover Page Guide and FAQ" style="margin-top:2rem;">
+    <h2 style="font-family:'Outfit', sans-serif; font-size:1.25rem; font-weight:750; color:#fff; margin-bottom:0.65rem;">
+      <i class="ri-article-line" style="color:#6366f1;"></i> How to Create &amp; Download Your 300 DPI Assignment Cover Page
+    </h2>
+    <p style="font-size:0.86rem; color:#cbd5e1; line-height:1.65; margin-bottom:0.85rem;">
+      The DPGNotes Assignment Cover Page Generator formats official A4 front sheets (2480 x 3508 px at 300 DPI) tailored for DPG School of Technology &amp; Management, DPG Degree College, and MDU Rohtak submissions. Fill in your student details, course code, faculty name, and submission date on the left to inspect the live print preview before exporting as a crisp PDF.
+    </p>
+    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:1rem; font-size:0.84rem; color:#94a3b8; line-height:1.55;">
+      <div>
+        <strong style="color:#f8fafc;">Institutional Typography &amp; Seals</strong>
+        <p style="margin:4px 0 0;">Official college headers, university affiliation titles, and department signature blocks are aligned automatically to standard A4 margins so printers never crop borders.</p>
+      </div>
+      <div>
+        <strong style="color:#f8fafc;">Fast Client vs. Precision PDF</strong>
+        <p style="margin:4px 0 0;">Use Instant Fast PDF for immediate offline downloads, or generate high-precision PDF records saved to your contributor cloud history for future semester edits.</p>
+      </div>
+      <div>
+        <strong style="color:#f8fafc;">Privacy &amp; Reuse Across Courses</strong>
+        <p style="margin:4px 0 0;">Saved cover metadata can be reopened, cloned, and updated in seconds across subjects. Also explore our <a href="../PracticalCoverPageGenerator/index.html" style="color:#818cf8;">Practical Cover Generator</a> and <a href="../MultiPdf-Merger.html" style="color:#818cf8;">PDF Merger</a>.</p>
+      </div>
+    </div>
+  </section>
   <section class="logs-section">
     <div class="logs-header">
       <div>
@@ -1707,8 +1730,8 @@
             <i class="ri-id-card-line"></i> Student ID / Email + Password
           </button>
           <div style="display:flex; justify-content:space-between; margin-top:6px; font-size:0.82rem;">
-            <a href="javascript:void(0)" onclick="window.openSignUpModal ? window.openSignUpModal() : (window.location.href='/index.html?action=signup')" style="color:#818cf8; font-weight:600; text-decoration:none;">Create Free Account</a>
-            <a href="javascript:void(0)" onclick="window.openForgotPasswordModal ? window.openForgotPasswordModal() : (window.location.href='/index.html?action=signin')" style="color:#94a3b8; text-decoration:none;">Forgot Password?</a>
+            <a href="/auth-layer.html?action=signup" onclick="event.preventDefault(); window.openSignUpModal ? window.openSignUpModal() : (window.location.href='/index.html?action=signup');" style="color:#818cf8; font-weight:600; text-decoration:none;">Create Free Account</a>
+            <a href="/auth-layer.html?action=recovery" onclick="event.preventDefault(); window.openForgotPasswordModal ? window.openForgotPasswordModal() : (window.location.href='/index.html?action=signin');" style="color:#94a3b8; text-decoration:none;">Forgot Password?</a>
           </div>
         </div>
       </div>

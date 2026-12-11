@@ -1618,7 +1618,7 @@
             </h1>
           </div>
           <div style="display:flex; align-items:center; gap:8px;">
-            <a id="btnEditSolution" href="#" class="sol-btn sol-btn-secondary sol-btn-sm" style="display:none; color:#f59e0b; border-color:rgba(245,158,11,0.4); text-decoration:none;">
+            <a id="btnEditSolution" href="/AssignmentSolution/generate.html" class="sol-btn sol-btn-secondary sol-btn-sm" style="display:none; color:#f59e0b; border-color:rgba(245,158,11,0.4); text-decoration:none;">
               <i class="ri-edit-line"></i> Edit Solution
             </a>
             <button type="button" class="sol-btn sol-btn-primary sol-btn-sm" onclick="window.print()">
@@ -1637,7 +1637,7 @@
           </div>
           <div class="sol-meta-item" id="solMetaContributorWrap" style="display:inline-flex; align-items:center; gap:5px;">
             <span id="viewContributorAvatarSlot" style="display:inline-flex; align-items:center;"></span>
-            <span>Contributor: <a href="javascript:void(0)" id="viewContributorLink" class="contributor-name-link" style="color:#38bdf8; text-decoration:none;"><strong id="viewContributorName">Verified Contributor</strong></a></span>
+            <span>Contributor: <a href="/profile.html" id="viewContributorLink" class="contributor-name-link" style="color:#38bdf8; text-decoration:none;"><strong id="viewContributorName">Verified Contributor</strong></a></span>
           </div>
           <div class="sol-meta-item">
             <i class="ri-calendar-line" style="color:#c084fc;"></i>
@@ -2070,9 +2070,9 @@
               <i class="ri-question-answer-line" style="color:#0284c7; margin-right:5px;"></i>
               <span class="sol-snippet-text" id="serpSnippetText_${escapeHtml(solutionId)}">${initialPreview}</span>
               ${remaining > 0 ? `
-                <a href="javascript:void(0)" class="sol-expand-q-btn" id="serpExpandBtn_${escapeHtml(solutionId)}" onclick="window.expandSerpQuestions(event, '${escapeHtml(solutionId)}', 3)" style="color:#0284c7; font-weight:700; margin-left:6px; cursor:pointer; text-decoration:none;" onmouseover="this.style.textDecoration='underline'" onmouseout="this.style.textDecoration='none'">
+                <button type="button" class="sol-expand-q-btn" id="serpExpandBtn_${escapeHtml(solutionId)}" onclick="window.expandSerpQuestions(event, '${escapeHtml(solutionId)}', 3)" style="background:none; border:none; padding:0; font:inherit; color:#0284c7; font-weight:700; margin-left:6px; cursor:pointer; text-decoration:none;" onmouseover="this.style.textDecoration='underline'" onmouseout="this.style.textDecoration='none'">
                   +${remaining} more question${remaining > 1 ? 's' : ''}
-                </a>
+                </button>
               ` : ''}
             </div>
           `;

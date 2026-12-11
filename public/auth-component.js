@@ -218,10 +218,10 @@ function injectAuthDOM() {
         <!-- FOOTER LINKS -->
         <div class="dpg-auth-footer">
           Don't have a contributor account? 
-          <a class="dpg-auth-link" onclick="window.openSignUpModal()">Create Free Account</a>
+          <a href="/auth-layer.html?action=signup" class="dpg-auth-link" onclick="event.preventDefault(); window.openSignUpModal();">Create Free Account</a>
         </div>
         <div style="margin-top:0.6rem; font-size:0.8rem;">
-          <a class="dpg-auth-link dpg-auth-link-muted" onclick="window.openForgotPasswordModal()">Forgot Password?</a>
+          <a href="/auth-layer.html?action=recovery" class="dpg-auth-link dpg-auth-link-muted" onclick="event.preventDefault(); window.openForgotPasswordModal();">Forgot Password?</a>
         </div>
       </div>
     </div>
@@ -262,7 +262,7 @@ function injectAuthDOM() {
           <div class="dpg-auth-form-group">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.45rem;">
               <label class="dpg-auth-label" style="margin:0;">Password*</label>
-              <a class="dpg-auth-link" onclick="window.openForgotPasswordModal()" style="font-size:0.8rem;">Forgot Password?</a>
+              <a href="/auth-layer.html?action=recovery" class="dpg-auth-link" onclick="event.preventDefault(); window.openForgotPasswordModal();" style="font-size:0.8rem;">Forgot Password?</a>
             </div>
             <input type="password" id="dpgLoginPassword" class="dpg-auth-input" placeholder="••••••••" required autocomplete="new-password" data-lpignore="true" oninput="window.clearDpgError('dpgSignInError', 'dpgLoginPassword')" />
           </div>
@@ -274,7 +274,7 @@ function injectAuthDOM() {
 
         <div class="dpg-auth-footer">
           Don't have an account? 
-          <a class="dpg-auth-link" onclick="window.openSignUpModal()">Create Free Contributor Account</a>
+          <a href="/auth-layer.html?action=signup" class="dpg-auth-link" onclick="event.preventDefault(); window.openSignUpModal();">Create Free Contributor Account</a>
         </div>
       </div>
 
@@ -308,8 +308,8 @@ function injectAuthDOM() {
         <div id="dpgAnh2faStatus" class="dpg-auth-anh-status"></div>
 
         <div style="display:flex; justify-content:space-between; margin-top:1.2rem; font-size:0.84rem;">
-          <a class="dpg-auth-link" onclick="window.dpgResend2FA()">Resend Code</a>
-          <a class="dpg-auth-link dpg-auth-link-muted" onclick="window.dpgBackToSignInStep1()">Back to Sign In</a>
+          <button type="button" class="dpg-auth-link" onclick="window.dpgResend2FA()">Resend Code</button>
+          <button type="button" class="dpg-auth-link dpg-auth-link-muted" onclick="window.dpgBackToSignInStep1()">Back to Sign In</button>
         </div>
       </div>
     </div>
@@ -385,7 +385,7 @@ function injectAuthDOM() {
 
         <div class="dpg-auth-footer">
           Already registered? 
-          <a class="dpg-auth-link" onclick="window.openSignInModal()">Sign In Here</a>
+          <a href="/auth-layer.html?action=signin" class="dpg-auth-link" onclick="event.preventDefault(); window.openSignInModal();">Sign In Here</a>
         </div>
       </div>
 
@@ -420,8 +420,8 @@ function injectAuthDOM() {
         </button>
 
         <div style="display:flex; justify-content:space-between; margin-top:1rem; font-size:0.84rem;">
-          <a class="dpg-auth-link" onclick="window.dpgResendVerificationEmail()">Resend Verification Link</a>
-          <a class="dpg-auth-link dpg-auth-link-muted" onclick="window.dpgBackToSignupStep1()">Back to Details</a>
+          <button type="button" class="dpg-auth-link" onclick="window.dpgResendVerificationEmail()">Resend Verification Link</button>
+          <button type="button" class="dpg-auth-link dpg-auth-link-muted" onclick="window.dpgBackToSignupStep1()">Back to Details</button>
         </div>
       </div>
     </div>
@@ -455,7 +455,7 @@ function injectAuthDOM() {
         </form>
 
         <div class="dpg-auth-footer">
-          <a class="dpg-auth-link" onclick="window.openSignInModal()">Return to Sign In</a>
+          <a href="/auth-layer.html?action=signin" class="dpg-auth-link" onclick="event.preventDefault(); window.openSignInModal();">Return to Sign In</a>
         </div>
       </div>
 
@@ -494,8 +494,8 @@ function injectAuthDOM() {
         </form>
 
         <div style="display:flex; justify-content:space-between; margin-top:1.2rem; font-size:0.84rem;">
-          <a class="dpg-auth-link" onclick="window.dpgResendRecoveryOtp()">Resend Code</a>
-          <a class="dpg-auth-link dpg-auth-link-muted" onclick="window.dpgBackToRecoveryStep1()">Back</a>
+          <button type="button" class="dpg-auth-link" onclick="window.dpgResendRecoveryOtp()">Resend Code</button>
+          <button type="button" class="dpg-auth-link dpg-auth-link-muted" onclick="window.dpgBackToRecoveryStep1()">Back</button>
         </div>
       </div>
     </div>

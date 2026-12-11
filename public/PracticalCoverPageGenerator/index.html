@@ -941,6 +941,7 @@
   <script src="/pwa.js" defer></script>
   <title>Practical File Cover Page Generator | DPGNotes</title>
   <meta name="description" content="Generate and download standard A4 practical file cover pages for DPG School of Technology & Management (Affiliated to MDU Rohtak) with real-time canvas preview." />
+  <link rel="canonical" href="https://dpgnotes.web.app/PracticalCoverPageGenerator/index.html" />
   <script src="../config.js"></script>
   <script src="/dpg-params.js"></script>
   <script src="../custom-dialogs.js"></script>
@@ -1614,11 +1615,33 @@
       <div class="canvas-wrapper">
         <canvas id="coverCanvas" width="2480" height="3508"></canvas>
       </div>
-      <p style="font-size:0.75rem; color:#64748b; margin-top:0.8rem; text-align:center;">
+      <p style="font-size:0.75rem; color:#94a3b8; margin-top:0.8rem; text-align:center;">
         <i class="ri-information-line"></i> The rendered canvas matches the strict official A4 template layout irrespective of your device screen size.
       </p>
     </section>
   </main>
+  <section class="logs-section" aria-label="Practical File Cover Page Guide and FAQ" style="margin-top:2rem;">
+    <h2 style="font-family:'Outfit', sans-serif; font-size:1.25rem; font-weight:750; color:#fff; margin-bottom:0.65rem;">
+      <i class="ri-flask-line" style="color:#10b981;"></i> Practical Lab File Cover Formatting Guide
+    </h2>
+    <p style="font-size:0.86rem; color:#cbd5e1; line-height:1.65; margin-bottom:0.85rem;">
+      Prepare lab-ready 300 DPI A4 practical file cover sheets featuring dual institution branding, internal/external examiner signature lines, roll number blocks, and academic session metadata for MDU Rohtak, DPG STM, and DPG Degree College laboratory submissions.
+    </p>
+    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:1rem; font-size:0.84rem; color:#94a3b8; line-height:1.55;">
+      <div>
+        <strong style="color:#f8fafc;">Print-Ready A4 Resolution</strong>
+        <p style="margin:4px 0 0;">Every template renders on a 2480 x 3508 pixel A4 canvas to preserve sharp crests and clean typography when exported to PDF or bound in hardcopy practical files.</p>
+      </div>
+      <div>
+        <strong style="color:#f8fafc;">Internal &amp; External Examiner Blocks</strong>
+        <p style="margin:4px 0 0;">Includes dedicated submission labels for lab instructors and viva examiners as required by university practical evaluation rubrics.</p>
+      </div>
+      <div>
+        <strong style="color:#f8fafc;">Combine With Lab Solutions</strong>
+        <p style="margin:4px 0 0;">Pair your practical cover page with verified code records using the <a href="../PracticalSolution/index.html" style="color:#34d399;">Practical Solution Hub</a> and <a href="../MultiPdf-Merger.html" style="color:#34d399;">Multi-PDF Merger</a>.</p>
+      </div>
+    </div>
+  </section>
   <section class="logs-section">
     <div class="logs-header">
       <div>
@@ -1703,8 +1726,8 @@
             <i class="ri-id-card-line"></i> Student ID / Email + Password
           </button>
           <div style="display:flex; justify-content:space-between; margin-top:6px; font-size:0.82rem;">
-            <a href="javascript:void(0)" onclick="window.openSignUpModal ? window.openSignUpModal() : (window.location.href='/index.html?action=signup')" style="color:#818cf8; font-weight:600; text-decoration:none;">Create Free Account</a>
-            <a href="javascript:void(0)" onclick="window.openForgotPasswordModal ? window.openForgotPasswordModal() : (window.location.href='/index.html?action=signin')" style="color:#94a3b8; text-decoration:none;">Forgot Password?</a>
+            <a href="/auth-layer.html?action=signup" onclick="event.preventDefault(); window.openSignUpModal ? window.openSignUpModal() : (window.location.href='/index.html?action=signup');" style="color:#818cf8; font-weight:600; text-decoration:none;">Create Free Account</a>
+            <a href="/auth-layer.html?action=recovery" onclick="event.preventDefault(); window.openForgotPasswordModal ? window.openForgotPasswordModal() : (window.location.href='/index.html?action=signin');" style="color:#94a3b8; text-decoration:none;">Forgot Password?</a>
           </div>
         </div>
       </div>

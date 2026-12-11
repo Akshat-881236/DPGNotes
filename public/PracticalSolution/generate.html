@@ -1000,8 +1000,8 @@
         <i class="ri-id-card-line"></i> Sign In with Student ID / Email + Password
       </button>
       <div style="display:flex; justify-content:space-between; margin-top:0.8rem; font-size:0.84rem;">
-        <a href="javascript:void(0)" onclick="window.openSignUpModal ? window.openSignUpModal() : (window.location.href='../index.html?action=signup')" style="color:#14b8a6; text-decoration:none; font-weight:600;">Create Free Account</a>
-        <a href="javascript:void(0)" onclick="window.openForgotPasswordModal ? window.openForgotPasswordModal() : (window.location.href='../index.html?action=signin')" style="color:#94a3b8; text-decoration:none;">Forgot Password?</a>
+        <a href="/auth-layer.html?action=signup" onclick="event.preventDefault(); window.openSignUpModal ? window.openSignUpModal() : (window.location.href='../index.html?action=signup');" style="color:#14b8a6; text-decoration:none; font-weight:600;">Create Free Account</a>
+        <a href="/auth-layer.html?action=recovery" onclick="event.preventDefault(); window.openForgotPasswordModal ? window.openForgotPasswordModal() : (window.location.href='../index.html?action=signin');" style="color:#94a3b8; text-decoration:none;">Forgot Password?</a>
       </div>
       <div style="margin-top:1.2rem; border-top:1px solid rgba(255,255,255,0.08); padding-top:0.8rem;">
         <a href="../index.html" style="color:var(--sol-text-muted); font-size:0.82rem; text-decoration:none;">
@@ -1148,7 +1148,7 @@
           <div id="pdfSelectedInfo" style="margin-top:10px; font-size:0.85rem; color:#38bdf8; display:none;">
             <span id="pdfFileName">filename.pdf</span> &bull; <span id="pdfFileSize">0 KB</span>
           </div>
-          <a id="pdfVerifyBtn" href="#" target="_blank" class="sol-btn sol-btn-secondary sol-btn-sm" style="display:none; margin:10px auto 0; width:fit-content; text-decoration:none;"><i class="ri-eye-line"></i> Verify Attached PDF</a>
+          <a id="pdfVerifyBtn" href="/PracticalSolution/index.html" target="_blank" class="sol-btn sol-btn-secondary sol-btn-sm" style="display:none; margin:10px auto 0; width:fit-content; text-decoration:none;"><i class="ri-eye-line"></i> Verify Attached PDF</a>
           <div id="pdfUploadProgressBox" style="display:none; margin-top:12px; max-width:400px; margin-left:auto; margin-right:auto;">
             <div style="width:100%; height:6px; background:rgba(255,255,255,0.08); border-radius:999px; overflow:hidden;">
               <div id="pdfProgressBar" style="width:0%; height:100%; background:linear-gradient(90deg, #14b8a6, #06b6d4); transition:width 0.3s ease;"></div>
@@ -1212,6 +1212,28 @@
         </button>
       </div>
     </form>
+    <section class="sol-card" aria-label="Practical Solution Authoring Guide" style="margin-top:2rem;">
+      <h2 style="font-size:1.15rem; font-weight:700; color:white; margin-bottom:0.75rem; display:flex; align-items:center; gap:8px;">
+        <i class="ri-flask-line" style="color:var(--sol-teal);"></i> Practical Lab Record Authoring Guide &amp; Best Practices
+      </h2>
+      <p style="color:var(--sol-text-muted); font-size:0.88rem; line-height:1.65; margin-bottom:0.85rem;">
+        Document university computer science and engineering laboratory experiments cleanly with Aim, Algorithm, Source Code, Sample Output, and attached lab manuals. Published practical solutions render inside our interactive code sandbox so students can test web and programming experiments in real time.
+      </p>
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:1rem; font-size:0.85rem; color:#cbd5e1; line-height:1.55;">
+        <div>
+          <strong style="color:#f8fafc;">1. Experiment Structure</strong>
+          <p style="margin:4px 0 0; color:var(--sol-text-muted);">Include a clear experiment aim, software requirements, modular source code blocks, and expected console or browser output for accurate viva preparation.</p>
+        </div>
+        <div>
+          <strong style="color:#f8fafc;">2. PDF Lab Manual Pairing</strong>
+          <p style="margin:4px 0 0; color:var(--sol-text-muted);">Attach verified PDF lab sheets alongside interactive code blocks so learners can read diagrams and print clean practical files directly from the viewer.</p>
+        </div>
+        <div>
+          <strong style="color:#f8fafc;">3. Frequently Asked Questions</strong>
+          <p style="margin:4px 0 0; color:var(--sol-text-muted);">Each practical publication receives a unique canonical URL under <code>/PracticalSolution/index.html</code> and appears across <a href="../dpgnotes-serp.html?tab=solutions" style="color:#2dd4bf;">DPGNotes Solutions Search</a>.</p>
+        </div>
+      </div>
+    </section>
   </main>
   <div id="publishSuccessModal" class="sol-modal-overlay" style="display:none;">
     <div class="sol-modal-card" style="text-align:center;">
@@ -1233,7 +1255,7 @@
         <button type="button" class="sol-btn sol-btn-secondary" onclick="location.reload()">
           <i class="ri-add-line"></i> Create Another
         </button>
-        <a id="btnViewPublished" href="#" class="sol-btn sol-btn-teal" target="_blank">
+        <a id="btnViewPublished" href="/PracticalSolution/index.html" class="sol-btn sol-btn-teal" target="_blank">
           <i class="ri-external-link-line"></i> View Solution
         </a>
       </div>

@@ -931,7 +931,7 @@
   ]
 }</script>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Daily Guest Access Quota Exceeded | DPGNotes</title>
   <meta name="description" content="You have reached the free daily preview limit for guest reading on DPGNotes. Sign in to your verified contributor account for unlimited access.">
   <meta name="robots" content="noindex, nofollow">
@@ -1229,10 +1229,10 @@
       </button>
       <div class="quota-links-row">
         Don't have a contributor account? 
-        <a href="javascript:void(0)" onclick="triggerSignUp()">Create Free Account</a>
+        <a href="/auth-layer.html?action=signup" onclick="event.preventDefault(); triggerSignUp();">Create Free Account</a>
       </div>
       <div class="quota-forgot-link">
-        <a href="javascript:void(0)" onclick="triggerForgotPassword()">Forgot Password?</a>
+        <a href="/auth-layer.html?action=recovery" onclick="event.preventDefault(); triggerForgotPassword();">Forgot Password?</a>
       </div>
       <div class="native-ads" id="quotaLockAdBox" data-ad-variant="feed" data-ad-count="1" style="margin-top:1.2rem; text-align:left; width:100%;"></div>
       <div class="quota-legal-footer">

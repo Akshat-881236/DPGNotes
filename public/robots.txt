@@ -1,13 +1,12 @@
 # ==============================================================================
-# DPGNotes - robots.txt (Compliant with robotstxt.org & Google Search Guidelines)
+# DPGNotes - robots.txt (Compliant with RFC 9309 & Google Search / AdSense)
 # ==============================================================================
 
-User-agent: *
+User-agent: Mediapartners-Google
 Allow: /
-Allow: /dpgnotes-serp.html
-Allow: /dpgnotes-search-engine.html
 
-# Disallow Internal Admin, Backend, Private & Quarantine Interfaces
+User-agent: Googlebot
+Allow: /
 Disallow: /admin.html
 Disallow: /admin-login.html
 Disallow: /admin.js
@@ -18,7 +17,18 @@ Disallow: /support-contact-report.html
 Disallow: /ads-redirect-handler.html
 Disallow: /referrer_code.html
 
-# Master Sitemap Index & Child Sitemaps
+User-agent: *
+Allow: /
+Disallow: /admin.html
+Disallow: /admin-login.html
+Disallow: /admin.js
+Disallow: /backend/
+Disallow: /api/admin/
+Disallow: /quota-lockdown.html
+Disallow: /support-contact-report.html
+Disallow: /ads-redirect-handler.html
+Disallow: /referrer_code.html
+
 Sitemap: https://dpgnotes.web.app/sitemap.xml
 Sitemap: https://dpgnotes.web.app/sitemap-main.xml
 Sitemap: https://dpgnotes.web.app/sitemap-utilities.xml

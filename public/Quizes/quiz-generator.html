@@ -934,6 +934,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
   <title>Quiz Generator & Authoring Studio | DPGNotes</title>
   <meta name="description" content="Author secure, responsive academic quizzes with configurable marking schemes, integrity controls, and protected answer keys on DPGNotes." />
+  <link rel="canonical" href="https://dpgnotes.web.app/Quizes/quiz-generator.html" />
   <link rel="icon" href="/ANH.png" type="image/png" />
   <script>
     (function() {
@@ -2551,6 +2552,28 @@
         <i class="ri-link"></i> Export as URL
       </button>
     </div>
+    <section style="margin-top:2.5rem; background:var(--qz-surface, rgba(15,23,42,0.72)); border:1px solid var(--qz-border, rgba(255,255,255,0.1)); border-radius:16px; padding:1.5rem;" aria-label="Quiz Authoring Guide">
+      <h2 style="font-size:1.15rem; font-weight:700; margin-bottom:0.65rem; display:flex; align-items:center; gap:8px;">
+        <i class="ri-questionnaire-line" style="color:var(--qz-accent);"></i> Academic Quiz Authoring Studio Guide &amp; Best Practices
+      </h2>
+      <p style="color:var(--qz-text-muted); font-size:0.88rem; line-height:1.65; margin-bottom:0.85rem;">
+        Build timed university revision tests, aptitude mock exams, and technical assessments with configurable positive/negative marking, topic tags for search indexing, rich code/HTML question blocks, and URL-based parameter pre-filling.
+      </p>
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:1rem; font-size:0.84rem; color:var(--qz-text-muted); line-height:1.55;">
+        <div>
+          <strong style="color:var(--qz-text, #f8fafc);">1. Structured Question Authoring</strong>
+          <p style="margin:4px 0 0;">Write unambiguous stems, balance distractors, and include concise answer explanations so learners understand why the correct option works.</p>
+        </div>
+        <div>
+          <strong style="color:var(--qz-text, #f8fafc);">2. Discoverability With Topic Tags</strong>
+          <p style="margin:4px 0 0;">Enter comma-separated subject tags (e.g., DBMS, OS, Data Structures, BCA Sem 3) so students find your quiz in DPGNotes Search and <a href="/Quizes/index.html" style="color:var(--qz-accent);">Browse Quizzes</a>.</p>
+        </div>
+        <div>
+          <strong style="color:var(--qz-text, #f8fafc);">3. URL Export &amp; Analytics</strong>
+          <p style="margin:4px 0 0;">Export quiz configurations as shareable URLs, track attempt statistics via Quiz Analytics, and keep answer keys protected during live assessments.</p>
+        </div>
+      </div>
+    </section>
   </main>
   <div id="publishSuccessModal" class="qz-modal-overlay" style="display:none;">
     <div class="qz-modal-card">
@@ -2578,10 +2601,10 @@
         </button>
       </div>
       <div style="display:flex; justify-content:space-between; gap:10px; border-top:1px solid var(--qz-border); padding-top:1rem;">
-        <a id="previewQuizBtn" href="#" target="_blank" class="btn btn-primary btn-sm" style="flex:1;">
+        <a id="previewQuizBtn" href="/Quizes/index.html" target="_blank" class="btn btn-primary btn-sm" style="flex:1;">
           <i class="ri-external-link-line"></i> Preview Exam
         </a>
-        <a id="analyticsQuizBtn" href="#" class="btn btn-secondary btn-sm" style="flex:1;">
+        <a id="analyticsQuizBtn" href="/Quizes/index.html" class="btn btn-secondary btn-sm" style="flex:1;">
           <i class="ri-bar-chart-2-line"></i> Quiz Analytics
         </a>
       </div>
