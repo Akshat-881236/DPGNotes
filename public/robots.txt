@@ -2,6 +2,9 @@
 # DPGNotes - robots.txt (Compliant with RFC 9309 & Google Search / AdSense)
 # ==============================================================================
 
+User-agent: Google-adstxt
+Allow: /
+
 User-agent: Mediapartners-Google
 Allow: /
 

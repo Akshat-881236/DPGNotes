@@ -43,9 +43,11 @@ self.addEventListener("fetch", (event) => {
   if (req.method !== "GET" || !url.protocol.startsWith("http")) return;
   if (url.origin !== self.location.origin) return;
 
-  // 2. Never intercept backend APIs, auth gateway, or auth SDK assets
+  // 2. Never intercept backend APIs, crawlers, auth gateway, or auth SDK assets
   if (
     url.pathname.startsWith("/api/") ||
+    url.pathname === "/ads.txt" ||
+    url.pathname === "/robots.txt" ||
     url.pathname.includes("auth-layer") ||
     url.pathname.includes("auth-component") ||
     url.pathname.includes("quota-lockdown") ||
