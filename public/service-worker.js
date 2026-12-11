@@ -1,5 +1,5 @@
 /** DPGNotes Service Worker */
-const CACHE_NAME = "dpgnotes-core-v1.0.2";
+const CACHE_NAME = "dpgnotes-core-v1.0.3";
 const PRECACHE_ASSETS = [
   "/",
   "/index.html",
@@ -43,8 +43,16 @@ self.addEventListener("fetch", (event) => {
   if (req.method !== "GET" || !url.protocol.startsWith("http")) return;
   if (url.origin !== self.location.origin) return;
 
-  // 2. Never intercept backend APIs
-  if (url.pathname.startsWith("/api/")) return;
+  // 2. Never intercept backend APIs, auth gateway, or auth SDK assets
+  if (
+    url.pathname.startsWith("/api/") ||
+    url.pathname.includes("auth-layer") ||
+    url.pathname.includes("auth-component") ||
+    url.pathname.includes("quota-lockdown") ||
+    url.pathname.includes("admin")
+  ) {
+    return;
+  }
 
   // 3. Navigation / Document requests: Network-First with safe fallback
   if (req.mode === "navigate" || req.destination === "document") {
@@ -60,15 +68,36 @@ self.addEventListener("fetch", (event) => {
         .catch(async () => {
           const cached = await caches.match(req);
           if (cached) return cached;
-          const fallback = await caches.match("/index.html");
-          if (fallback) return fallback;
-          return fetch(req); // Fall back naturally
+          if (url.pathname === "/" || url.pathname === "/index.html") {
+            const fallback = await caches.match("/index.html");
+            if (fallback) return fallback;
+          }
+          return Response.error();
         })
     );
     return;
   }
 
-  // 4. Static assets (images, fonts, scripts, css): Stale-While-Revalidate
+  // 4. Static assets: Network-First for scripts/styles so updates apply immediately; cache fallback for offline
+  if (req.destination === "script" || req.destination === "style" || url.pathname.endsWith(".js") || url.pathname.endsWith(".css")) {
+    event.respondWith(
+      fetch(req)
+        .then((networkRes) => {
+          if (networkRes && networkRes.status === 200 && networkRes.type === "basic") {
+            const clone = networkRes.clone();
+            caches.open(CACHE_NAME).then((c) => c.put(req, clone));
+          }
+          return networkRes;
+        })
+        .catch(async () => {
+          const cached = await caches.match(req);
+          return cached || new Response(null, { status: 404, statusText: "Not Found" });
+        })
+    );
+    return;
+  }
+
+  // 5. Images / fonts: Stale-While-Revalidate
   event.respondWith(
     caches.match(req).then((cached) => {
       const networkFetch = fetch(req).then((networkRes) => {
@@ -80,7 +109,6 @@ self.addEventListener("fetch", (event) => {
       }).catch(() => null);
 
       if (cached) {
-        // Return cached immediately while updating cache in background
         return cached;
       }
 
