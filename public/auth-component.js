@@ -1117,7 +1117,11 @@ async function sendDpg2FAOtp(email) {
       timezone: Intl.DateTimeFormat().resolvedOptions().timeZone
     })
   });
-  return res.json().catch(() => ({ success: res.ok }));
+  const data = await res.json().catch(() => ({ success: res.ok }));
+  if (!res.ok || data.success === false) {
+    throw new Error(data.error || "Failed to dispatch 2FA verification email.");
+  }
+  return data;
 }
 async function verifyDpg2FACode(email, code) {
   const res = await fetch(`${API_BASE}/api/auth/verify-otp`, {
@@ -1207,14 +1211,14 @@ async function signInWithDpgCredentials(rawIdentifier, password, options = {}) {
   let challenge = null;
   let otpDispatch = null;
   if (twoFaEnabled && options.dispatch2fa !== false) {
-    try {
-      otpDispatch = await Promise.race([
-        sendDpg2FAOtp(resolvedEmail),
-        new Promise((resolve) => setTimeout(() => resolve({ pending: true }), 4500))
-      ]);
-    } catch (otpErr) {
+    const otpPromise = sendDpg2FAOtp(resolvedEmail).catch((otpErr) => {
       console.warn("2FA dispatch error:", otpErr);
-    }
+      return { success: false, error: otpErr?.message || "Email OTP dispatch failed." };
+    });
+    otpDispatch = await Promise.race([
+      otpPromise,
+      new Promise((resolve) => setTimeout(() => resolve({ pending: true, promise: otpPromise }), 8000))
+    ]);
     if (anh2faEnabled) {
       try {
         const idToken = await cred.user.getIdToken();
@@ -1279,10 +1283,22 @@ window.dpgHandleSignIn = async function(e) {
     const step2 = document.getElementById("dpgSignInStep2");
     const emailTarget = document.getElementById("dpg2faEmailTarget");
     const anhBtn = document.getElementById("dpgBtnAnh2faVerify");
+    const stEl = document.getElementById("dpgAnh2faStatus");
     if (step1) step1.style.display = "none";
     if (step2) step2.style.display = "block";
     if (emailTarget) emailTarget.textContent = result.email;
     if (anhBtn) anhBtn.style.display = result.anh2faEnabled ? "flex" : "none";
+    if (stEl) {
+      stEl.classList.remove("is-error");
+      if (result.otpDispatch && result.otpDispatch.success === false) {
+        stEl.classList.add("is-error");
+        stEl.style.display = "block";
+        stEl.textContent = result.otpDispatch.error || "Could not dispatch Email OTP right now. Click Resend Code or use ANH Dashboard.";
+      } else {
+        stEl.style.display = "none";
+        stEl.textContent = "";
+      }
+    }
   } catch(authErr) {
     console.error("Sign in failed:", authErr);
     const friendlyMsg = getFriendlyAuthError(authErr);
