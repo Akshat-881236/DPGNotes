@@ -1005,11 +1005,15 @@
         } catch (fsErr) {
           console.warn("Sign-in Firestore read deferred:", fsErr);
         }
-        const twoFaEnabled = !(uData && uData.twoFactorEnabled === false);
+        const emailOtpEnabled = !(uData && uData.twoFactorEnabled === false);
         const anh2faEnabled = !(uData && uData.anh2faEnabled === false);
-        if (twoFaEnabled) {
+        const requires2fa = emailOtpEnabled || anh2faEnabled;
+        if (requires2fa) {
           const cleanEmail = (user.email || emailToUse).toLowerCase();
-          sendDpg2FAOtp(cleanEmail).catch(() => {});
+          const appName = ssoApp === 'anh-dashboard' ? 'ANH Dashboard' : (ssoApp === 'ai-url-analyzer' ? 'AI URL Analyzer' : 'DPGNotes');
+          if (emailOtpEnabled) {
+            sendDpg2FAOtp(cleanEmail, appName).catch(() => {});
+          }
           let challenge = null;
           if (anh2faEnabled) {
             try {
@@ -1017,17 +1021,21 @@
               challenge = await createAnh2faChallenge({
                 dpgUid: user.uid,
                 email: cleanEmail,
-                appName: ssoApp === 'anh-dashboard' ? 'ANH Dashboard' : (ssoApp === 'ai-url-analyzer' ? 'AI URL Analyzer' : 'DPGNotes'),
+                appName,
                 idToken
               });
             } catch (_) {}
           }
-          _layer2faState = { user, uData, email: cleanEmail, challenge };
+          _layer2faState = { user, uData, email: cleanEmail, challenge, emailOtpEnabled, anh2faEnabled };
           document.getElementById("signInForm").style.display = "none";
           const panel = document.getElementById("layer2faPanel");
           if (panel) panel.style.display = "block";
           const emEl = document.getElementById("layer2faEmail");
           if (emEl) emEl.textContent = cleanEmail;
+          const otpForm = document.getElementById("layer2faForm");
+          if (otpForm) otpForm.style.display = emailOtpEnabled ? "block" : "none";
+          const resendLink = panel?.querySelector('[onclick*="resendLayer2fa"]');
+          if (resendLink) resendLink.style.display = emailOtpEnabled ? "inline" : "none";
           const anhBtn = document.getElementById("btnLayerAnh2fa");
           if (anhBtn) anhBtn.style.display = anh2faEnabled ? "flex" : "none";
           return;
