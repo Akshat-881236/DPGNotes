@@ -346,20 +346,20 @@ service cloud.firestore {
     /* ---------- CONTRIBUTORS & QUIZ SYSTEM ---------- */
     match /contributors/{contributorUid} {
       allow read: if true;
-      allow write: if request.auth != null && request.auth.uid == contributorUid;
+      allow write: if request.auth != null && (request.auth.uid == contributorUid || isDPGAdmin());
 
       match /quizzes/{quizId} {
         allow read: if true;
-        allow write: if request.auth != null && request.auth.uid == contributorUid;
+        allow write: if request.auth != null && (request.auth.uid == contributorUid || isDPGAdmin());
 
         match /questionPages/{pageId} {
           allow read: if true;
-          allow write: if request.auth != null && request.auth.uid == contributorUid;
+          allow write: if request.auth != null && (request.auth.uid == contributorUid || isDPGAdmin());
         }
 
         match /privateAnswerKey/{keyDoc} {
-          allow read: if resource.data.isReleased == true || (request.auth != null && request.auth.uid == contributorUid);
-          allow write: if request.auth != null && request.auth.uid == contributorUid;
+          allow read: if resource.data.isReleased == true || (request.auth != null && (request.auth.uid == contributorUid || isDPGAdmin()));
+          allow write: if request.auth != null && (request.auth.uid == contributorUid || isDPGAdmin());
         }
 
         match /attempts/{attemptId} {
@@ -408,10 +408,11 @@ service cloud.firestore {
       allow read, write: if true;
     }
 
-    match /quizDirectory/{quizId} {
-      allow read: if true;
-      allow create: if request.auth != null && request.resource.data.ownerUid == request.auth.uid;
-      allow update, delete: if request.auth != null && (resource.data.ownerUid == request.auth.uid || request.auth.uid == request.resource.data.ownerUid);
+    match /quizDirectory/{quizId} {
+      allow read: if true;
+      allow create: if request.auth != null && (request.resource.data.ownerUid == request.auth.uid || isDPGAdmin());
+      allow update: if request.auth != null && (resource.data.ownerUid == request.auth.uid || request.resource.data.ownerUid == request.auth.uid || isDPGAdmin());
+      allow delete: if request.auth != null && (resource == null || resource.data.ownerUid == request.auth.uid || isDPGAdmin());
     }
 
     match /quizAnalytics/{quizId} {
@@ -420,9 +421,10 @@ service cloud.firestore {
       allow delete: if request.auth != null;
     }
 
-    match /quizShares/{tokenHash} {
-      allow read: if true;
-      allow write: if request.auth != null;
+    match /quizShares/{tokenHash} {
+      allow read: if true;
+      allow create, update: if request.auth != null && (request.resource.data.ownerUid == request.auth.uid || isDPGAdmin());
+      allow delete: if request.auth != null && (resource == null || resource.data.ownerUid == request.auth.uid || isDPGAdmin());
     }
 
     /* ---------- AI URL ANALYZER INTEGRATION ---------- */

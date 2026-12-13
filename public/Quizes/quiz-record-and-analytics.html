@@ -1428,7 +1428,13 @@
               <p id="sqDesc" style="color:var(--qz-text-muted); font-size:0.88rem; margin-bottom:0; line-height:1.5;">...</p>
             </div>
             <div class="col-md-5 text-md-end">
-              <div style="display:flex; gap:8px; justify-content:md-end; flex-wrap:wrap; margin-bottom:0.75rem;">
+              <div style="display:flex; gap:8px; justify-content:flex-end; flex-wrap:wrap; margin-bottom:0.75rem;">
+                <button type="button" id="btnGenerateShareLink" class="btn btn-info btn-sm" onclick="generateSelectedQuizShareLink(true)" style="font-weight:600; color:#0f172a;">
+                  <i class="ri-key-2-line"></i> Generate Share Link
+                </button>
+                <button type="button" id="btnShareQuizAnalytics" class="btn btn-success btn-sm" onclick="shareSelectedQuiz()" style="font-weight:600;">
+                  <i class="ri-share-forward-line"></i> Share
+                </button>
                 <a id="sqEditBtn" href="/Quizes/quiz-generator.html" class="btn btn-primary btn-sm" style="font-weight:600;">
                   <i class="ri-edit-line"></i> Edit Quiz
                 </a>
@@ -1439,8 +1445,15 @@
                   <i class="ri-delete-bin-line"></i> Delete Quiz
                 </button>
               </div>
-              <div style="font-size:0.8rem; color:var(--qz-text-muted);">
-                Exam URL: <a id="sqExamLink" href="/Quizes/index.html" target="_blank" style="color:var(--qz-accent); text-decoration:none;"><i class="ri-external-link-line"></i> Open Exam</a>
+              <div style="font-size:0.8rem; color:var(--qz-text-muted); text-align:left;">
+                <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                  <input type="text" id="sqShareUrlInput" class="form-control form-control-sm" readonly style="flex:1; min-width:190px; font-family:monospace; font-size:0.76rem; background:rgba(15,23,42,0.55); color:#e2e8f0; border-color:var(--qz-border);" placeholder="Quiz URL...">
+                  <button type="button" class="btn btn-outline-info btn-sm" onclick="copySelectedQuizShareUrl()" title="Copy Quiz Link">
+                    <i class="ri-file-copy-line"></i> Copy
+                  </button>
+                  <a id="sqExamLink" href="/Quizes/index.html" target="_blank" class="btn btn-outline-light btn-sm" style="text-decoration:none;"><i class="ri-external-link-line"></i> Open</a>
+                </div>
+                <div id="sqShareHint" style="font-size:0.74rem; color:#94a3b8; margin-top:5px;"></div>
               </div>
             </div>
           </div>
@@ -1601,6 +1614,51 @@
     let currentAttemptsList = [];
     let myAttemptsList = [];
     let incomingRequestsList = [];
+    const QUIZ_SHARE_TOKEN_CACHE_KEY = 'dpg_quiz_share_tokens_v1';
+    function generateSecureToken() {
+      const arr = new Uint8Array(24);
+      window.crypto.getRandomValues(arr);
+      return Array.from(arr, b => b.toString(16).padStart(2, '0')).join('');
+    }
+    async function sha256(str) {
+      const buffer = new TextEncoder().encode(str);
+      const hashBuffer = await crypto.subtle.digest('SHA-256', buffer);
+      const hashArray = Array.from(new Uint8Array(hashBuffer));
+      return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+    function getCachedQuizShareToken(ownerUid, quizId) {
+      try {
+        const raw = JSON.parse(localStorage.getItem(QUIZ_SHARE_TOKEN_CACHE_KEY) || '{}');
+        return raw[`${ownerUid}:${quizId}`] || '';
+      } catch (e) {
+        return '';
+      }
+    }
+    function cacheQuizShareToken(ownerUid, quizId, token) {
+      if (!ownerUid || !quizId || !token) return;
+      try {
+        const raw = JSON.parse(localStorage.getItem(QUIZ_SHARE_TOKEN_CACHE_KEY) || '{}');
+        raw[`${ownerUid}:${quizId}`] = token;
+        localStorage.setItem(QUIZ_SHARE_TOKEN_CACHE_KEY, JSON.stringify(raw));
+      } catch (e) {}
+    }
+    async function copyTextSafely(text) {
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(text);
+          return true;
+        }
+      } catch (e) {}
+      try {
+        const inp = document.getElementById('sqShareUrlInput');
+        if (inp) {
+          inp.focus();
+          inp.select();
+          return document.execCommand('copy');
+        }
+      } catch (e2) {}
+      return false;
+    }
     onAuthStateChanged(auth, async (user) => {
       if (!user) {
         window.location.replace('/auth-layer.html?go-to=' + encodeURIComponent(window.location.pathname + window.location.search));
@@ -1689,7 +1747,26 @@
       document.getElementById('sqVisBadge').className = currentSelectedQuiz.isPublic ? 'badge bg-success' : 'badge bg-secondary';
       document.getElementById('sqTitle').textContent = currentSelectedQuiz.title;
       document.getElementById('sqDesc').textContent = currentSelectedQuiz.description;
-      document.getElementById('sqExamLink').href = `/Quizes/index.html?quizId=${currentSelectedQuiz.quizId}`;
+      const ownerForToken = currentSelectedQuiz.ownerUid || activeUid;
+      const baseExamUrl = `${window.location.origin}/Quizes/index.html?quizId=${currentSelectedQuiz.quizId}`;
+      const cachedToken = !currentSelectedQuiz.isPublic ? getCachedQuizShareToken(ownerForToken, currentSelectedQuiz.quizId) : '';
+      const resolvedUrl = cachedToken ? `${baseExamUrl}&share_token=${cachedToken}` : baseExamUrl;
+      const shareInputEl = document.getElementById('sqShareUrlInput');
+      if (shareInputEl) shareInputEl.value = resolvedUrl;
+      const shareHintEl = document.getElementById('sqShareHint');
+      if (shareHintEl) {
+        if (currentSelectedQuiz.isPublic) {
+          shareHintEl.textContent = '🌐 Public Quiz: Open link works directly. Click "Generate Share Link" to create a tokenized link anytime.';
+          shareHintEl.style.color = '#34d399';
+        } else if (cachedToken) {
+          shareHintEl.textContent = '🔒 Private Quiz: Active Share Token link loaded. Click "Generate Share Link" to mint a fresh token.';
+          shareHintEl.style.color = '#38bdf8';
+        } else {
+          shareHintEl.textContent = '🔒 Private Quiz: Click "Generate Share Link" or "Share" to create a working Share Token URL.';
+          shareHintEl.style.color = '#fbbf24';
+        }
+      }
+      document.getElementById('sqExamLink').href = resolvedUrl;
       document.getElementById('sqEditBtn').href = `/Quizes/quiz-generator.html?edit=${currentSelectedQuiz.quizId}`;
       const keyStatusBadge = document.getElementById('sqKeyStatusBadge');
       const releaseBtn = document.getElementById('btnReleaseKey');
@@ -1830,6 +1907,90 @@
         console.error("Quiz delete error:", err);
         await customAlert("Failed to delete quiz: " + err.message, { title: "Error", isDanger: true });
       }
+    };
+    window.generateSelectedQuizShareLink = async function(copyAndAlert = true) {
+      if (!currentSelectedQuiz) return null;
+      const btn = document.getElementById('btnGenerateShareLink');
+      const prevHtml = btn ? btn.innerHTML : '';
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<i class="ri-loader-4-line ri-spin"></i> Generating...';
+      }
+      try {
+        const ownerForToken = currentSelectedQuiz.ownerUid || activeUid;
+        const shareToken = generateSecureToken();
+        const tokenHash = await sha256(shareToken);
+        await setDoc(doc(db, "quizShares", tokenHash), {
+          tokenHash: tokenHash,
+          quizId: currentSelectedQuiz.quizId,
+          ownerUid: ownerForToken,
+          active: true,
+          visibility: currentSelectedQuiz.isPublic ? 'public' : 'private',
+          createdAt: serverTimestamp()
+        });
+        cacheQuizShareToken(ownerForToken, currentSelectedQuiz.quizId, shareToken);
+        const tokenUrl = `${window.location.origin}/Quizes/index.html?quizId=${currentSelectedQuiz.quizId}&share_token=${shareToken}`;
+        const shareInputEl = document.getElementById('sqShareUrlInput');
+        if (shareInputEl) shareInputEl.value = tokenUrl;
+        const examLinkEl = document.getElementById('sqExamLink');
+        if (examLinkEl) examLinkEl.href = tokenUrl;
+        const shareHintEl = document.getElementById('sqShareHint');
+        if (shareHintEl) {
+          shareHintEl.textContent = currentSelectedQuiz.isPublic
+            ? '✅ Share Token URL generated (works alongside public link).'
+            : '🔒 Private Quiz: Active Share Token URL generated & saved to Firestore.';
+          shareHintEl.style.color = '#38bdf8';
+        }
+        await copyTextSafely(tokenUrl);
+        if (copyAndAlert) {
+          await customAlert("Share Token Quiz URL generated and copied to clipboard!", { title: "Share Link Ready" });
+        }
+        return tokenUrl;
+      } catch (err) {
+        console.error("Failed to generate share token:", err);
+        await customAlert("Failed to generate share token: " + (err.message || "Permission error"), { title: "Share Error", isDanger: true });
+        return null;
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = prevHtml;
+        }
+      }
+    };
+    window.copySelectedQuizShareUrl = async function() {
+      if (!currentSelectedQuiz) return;
+      const shareInputEl = document.getElementById('sqShareUrlInput');
+      let url = shareInputEl ? shareInputEl.value : '';
+      if (!currentSelectedQuiz.isPublic && !url.includes('share_token=')) {
+        await window.generateSelectedQuizShareLink(true);
+        return;
+      }
+      await copyTextSafely(url);
+      await customAlert("Quiz link copied to clipboard!", { title: "Link Copied" });
+    };
+    window.shareSelectedQuiz = async function() {
+      if (!currentSelectedQuiz) return;
+      const shareInputEl = document.getElementById('sqShareUrlInput');
+      let url = shareInputEl ? shareInputEl.value : '';
+      if (!url.includes('share_token=') && !currentSelectedQuiz.isPublic) {
+        const generated = await window.generateSelectedQuizShareLink(false);
+        if (!generated) return;
+        url = generated;
+      }
+      await copyTextSafely(url);
+      if (navigator.share) {
+        try {
+          await navigator.share({
+            title: currentSelectedQuiz.title || 'DPGNotes Assessment',
+            text: `Attempt this academic quiz on DPGNotes: ${currentSelectedQuiz.title || ''}`,
+            url: url
+          });
+          return;
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+        }
+      }
+      await customAlert("Shareable Quiz URL (with Share Token) copied to clipboard!", { title: "Ready to Share" });
     };
     window.releaseAnswerKey = async function() {
       if (!currentSelectedQuiz) return;
