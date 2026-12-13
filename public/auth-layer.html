@@ -1012,7 +1012,7 @@
           const cleanEmail = (user.email || emailToUse).toLowerCase();
           const appName = ssoApp === 'anh-dashboard' ? 'ANH Dashboard' : (ssoApp === 'ai-url-analyzer' ? 'AI URL Analyzer' : 'DPGNotes');
           if (emailOtpEnabled) {
-            sendDpg2FAOtp(cleanEmail, appName).catch(() => {});
+            sendDpg2FAOtp(cleanEmail, appName, anh2faEnabled).catch(() => {});
           }
           let challenge = null;
           if (anh2faEnabled) {

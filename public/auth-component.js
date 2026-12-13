@@ -1107,7 +1107,7 @@ async function fetchDpgUserProfile(uid) {
     return null;
   }
 }
-async function sendDpg2FAOtp(email, sourceApp = "DPGNotes") {
+async function sendDpg2FAOtp(email, sourceApp = "DPGNotes", anh2faEnabled = true) {
   const res = await fetch(`${API_BASE}/api/auth/send-otp`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -1115,6 +1115,7 @@ async function sendDpg2FAOtp(email, sourceApp = "DPGNotes") {
       email: String(email || "").trim().toLowerCase(),
       purpose: "2fa",
       sourceApp: String(sourceApp || "DPGNotes").trim() || "DPGNotes",
+      anh2faEnabled: anh2faEnabled !== false,
       timezone: Intl.DateTimeFormat().resolvedOptions().timeZone
     })
   });
@@ -1214,7 +1215,7 @@ async function signInWithDpgCredentials(rawIdentifier, password, options = {}) {
   let otpDispatch = null;
   if (requires2fa && options.dispatch2fa !== false) {
     if (emailOtpEnabled) {
-      const otpPromise = sendDpg2FAOtp(resolvedEmail, options.appName || "DPGNotes").catch((otpErr) => {
+      const otpPromise = sendDpg2FAOtp(resolvedEmail, options.appName || "DPGNotes", anh2faEnabled).catch((otpErr) => {
         console.warn("2FA dispatch error:", otpErr);
         return { success: false, error: otpErr?.message || "Email OTP dispatch failed." };
       });
@@ -1296,6 +1297,8 @@ window.dpgHandleSignIn = async function(e) {
     if (emailTarget) emailTarget.textContent = result.email;
     if (otpForm) otpForm.style.display = result.emailOtpEnabled !== false ? "block" : "none";
     if (resendLink) resendLink.style.display = result.emailOtpEnabled !== false ? "inline" : "none";
+    const divider = step2?.querySelector(".dpg-auth-divider");
+    if (divider) divider.style.display = (result.emailOtpEnabled !== false && result.anh2faEnabled) ? "flex" : "none";
     if (anhBtn) anhBtn.style.display = result.anh2faEnabled ? "flex" : "none";
     if (stEl) {
       stEl.classList.remove("is-error");
