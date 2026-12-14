@@ -2986,14 +2986,56 @@ async function loadManageCoinsData() {
     `;
 
     try {
-      const apiBase = (typeof getApiBase === "function") ? getApiBase() : (window.location.hostname.includes("localhost") ? "http://localhost:5000" : "https://dpgnotes.onrender.com");
-      const res = await fetch(`${apiBase}/api/coins/history?uid=${encodeURIComponent(uid)}`);
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok || !data.success) {
-        throw new Error(data.error || "Failed fetching coin transactions.");
+      let txs = [];
+      try {
+        const apiBase = (typeof getApiBase === "function") ? getApiBase() : (window.location.hostname.includes("localhost") ? "http://localhost:5000" : "https://dpgnotes.onrender.com");
+        const res = await fetch(`${apiBase}/api/coins/history?uid=${encodeURIComponent(uid)}`);
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.success && Array.isArray(data.transactions)) {
+          txs = data.transactions;
+        }
+      } catch (apiErr) {
+        console.warn("Coins history API fallback to Firestore:", apiErr);
       }
 
-      const txs = data.transactions || [];
+      if (txs.length === 0) {
+        const FIFTEEN_DAYS_MS = 15 * 24 * 60 * 60 * 1000;
+        const cutoffMs = Date.now() - FIFTEEN_DAYS_MS;
+        const txQuery = query(
+          collection(db, "users", uid, "coins_transactions"),
+          orderBy("timestamp", "desc"),
+          limit(100)
+        );
+        const snap = await getDocs(txQuery);
+        snap.forEach(d => {
+          const row = d.data() || {};
+          let tsMs = 0;
+          let fmtDate = "Recently";
+          if (row.timestamp && typeof row.timestamp.toDate === "function") {
+            const dt = row.timestamp.toDate();
+            tsMs = dt.getTime();
+            fmtDate = dt.toLocaleString();
+          } else if (typeof row.timestamp === "string" || typeof row.timestamp === "number") {
+            const dt = new Date(row.timestamp);
+            if (!isNaN(dt.getTime())) {
+              tsMs = dt.getTime();
+              fmtDate = dt.toLocaleString();
+            }
+          }
+          if (tsMs && tsMs < cutoffMs) return;
+          const isCredit = (row.type || "").toLowerCase() === "credit";
+          txs.push({
+            id: d.id,
+            particulars: row.particulars || row.reason || row.source || "DPGNotes Transaction",
+            type: isCredit ? "Credit" : "Debit",
+            amount: Number(row.amount || 0),
+            previousBalance: typeof row.previousBalance === "number" ? row.previousBalance : null,
+            currentBalance: typeof row.currentBalance === "number" ? row.currentBalance : null,
+            formattedDate: fmtDate
+          });
+        });
+      }
+
       if (txs.length === 0) {
         tbody.innerHTML = `
           <tr>

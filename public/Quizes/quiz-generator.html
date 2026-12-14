@@ -2631,6 +2631,7 @@
       doc, 
       getDoc, 
       setDoc, 
+      addDoc,
       updateDoc,
       deleteDoc,
       collection,
@@ -3838,6 +3839,7 @@
         const isEditing = Boolean(isEditMode || editingQuizId || hasEditUrlParam);
 
         let coinsAwarded = 0;
+        let coinsCredited = false;
         if (!isEditing && targetOwnerUid) {
           const qCount = questions ? questions.length : 0;
           coinsAwarded = window.DPGCoinsPasses?.calculateContentPublishCoins
@@ -3845,32 +3847,47 @@
             : 0;
 
           if (coinsAwarded > 0) {
+            const rewardReason = `Published Academic Quiz: ${quizTitle} (${qCount} Questions)`;
             try {
+              let backendCredited = false;
               if (window.DPGCoinsPasses && typeof window.DPGCoinsPasses.awardReward === "function") {
-                await window.DPGCoinsPasses.awardReward({
+                const awardRes = await window.DPGCoinsPasses.awardReward({
                   uid: targetOwnerUid,
                   action: "quiz_publish",
                   amount: coinsAwarded,
-                  reason: `Published Academic Quiz: ${title} (${qCount} Questions)`,
-                  meta: { source: "quiz_publish", quizId: quizId, questionCount: qCount }
+                  reason: rewardReason,
+                  meta: { source: "quiz_publish", quizId: quizId, title: quizTitle, questionCount: qCount }
                 });
-              } else {
+                backendCredited = Boolean(awardRes && awardRes.success && awardRes.syncedCloud);
+                if (backendCredited) coinsCredited = true;
+              }
+              if (!backendCredited) {
                 const uRef = doc(db, "users", targetOwnerUid);
-                await updateDoc(uRef, {
+                const uBeforeSnap = await getDoc(uRef);
+                const prevBal = (uBeforeSnap.exists() && typeof uBeforeSnap.data()?.dpgCoins === "number")
+                  ? uBeforeSnap.data().dpgCoins
+                  : 0;
+                const newBal = prevBal + coinsAwarded;
+                await setDoc(uRef, {
                   dpgCoins: increment(coinsAwarded),
                   coinsLastUpdated: serverTimestamp()
-                });
+                }, { merge: true });
                 await addDoc(collection(db, "users", targetOwnerUid, "coins_transactions"), {
                   type: "credit",
                   amount: coinsAwarded,
-                  reason: `Published Academic Quiz: ${title} (${qCount} Questions)`,
+                  action: "quiz_publish",
+                  particulars: rewardReason,
+                  reason: rewardReason,
                   source: "quiz_publish",
                   quizId: quizId,
+                  previousBalance: prevBal,
+                  currentBalance: newBal,
                   timestamp: serverTimestamp()
                 });
+                coinsCredited = true;
                 if (window.DPGCoinsPasses) {
-                  const b = window.DPGCoinsPasses.getCoinsBalance();
-                  window.DPGCoinsPasses.setCoinsBalance(b + coinsAwarded);
+                  window.DPGCoinsPasses.setCoinsBalance(newBal);
+                  localStorage.setItem("dpg_coins_local_updated_at", String(Date.now()));
                   window.DPGCoinsPasses.syncFromCloud(targetOwnerUid).catch(() => {});
                 }
               }
@@ -3909,7 +3926,7 @@
         }
         const badgeEl = document.getElementById('publishQuizCoinRewardBadge');
         if (badgeEl) {
-          if (coinsAwarded > 0) {
+          if (coinsAwarded > 0 && coinsCredited) {
             badgeEl.style.display = 'block';
             badgeEl.innerHTML = `<i class="ri-copper-coin-fill" style="color:#f59e0b;"></i> 🪙 +${coinsAwarded.toLocaleString()} DPGCoins Credited to Your Vault!`;
           } else {

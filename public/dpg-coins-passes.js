@@ -505,7 +505,7 @@
         }
         localStorage.setItem("dpg_coins_local_updated_at", String(Date.now()));
         syncFromCloud(effectiveUid).catch(() => {});
-        return { success: true, balance: getCoinsBalance(), amount: rewardAmt };
+        return { success: true, syncedCloud: true, balance: getCoinsBalance(), amount: rewardAmt };
       }
     } catch (netErr) {
       console.warn("Backend awardReward fetch notice, falling back to local/cloud sync:", netErr);
@@ -516,7 +516,7 @@
     const newBal = setCoinsBalance(curBal + rewardAmt);
     localStorage.setItem("dpg_coins_local_updated_at", String(Date.now()));
     syncFromCloud(effectiveUid).catch(() => {});
-    return { success: true, balance: newBal, amount: rewardAmt };
+    return { success: true, syncedCloud: false, balance: newBal, amount: rewardAmt };
   }
 
   function getPlanStatus(passId) {
