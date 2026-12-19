@@ -658,7 +658,7 @@
     const ssoApp = (new URLSearchParams(window.location.search).get('sso_app') || '').trim();
     const ssoOriginRaw = (new URLSearchParams(window.location.search).get('sso_origin') || '').trim();
     function getSafeSsoOrigin() {
-      if (!['ai-url-analyzer', 'anh-dashboard'].includes(ssoApp) || !ssoOriginRaw) return null;
+      if (!['ai-url-analyzer', 'anh-dashboard', 'digiindia'].includes(ssoApp) || !ssoOriginRaw) return null;
       try {
         const u = new URL(ssoOriginRaw);
         const host = u.hostname.toLowerCase();
@@ -668,7 +668,9 @@
           host === 'ai-advance-url-analyzer.vercel.app' ||
           host.endsWith('.vercel.app') ||
           host === 'anh-dashboard-881238.web.app' ||
-          host === 'anh-dashboard-881238.firebaseapp.com'
+          host === 'anh-dashboard-881238.firebaseapp.com' ||
+          host === 'digiindia-studentcollaboration.web.app' ||
+          host === 'digiindia-studentcollaboration.firebaseapp.com'
         ) {
           return u.origin;
         }
@@ -688,7 +690,9 @@
             ? uData.dpgCoins
             : (localStorage.getItem('dpg_user_coins_balance') || 0)
         );
-        const appLabel = ssoApp === 'anh-dashboard' ? 'ANH Dashboard' : 'AI URL Analyzer';
+        const appLabel = ssoApp === 'anh-dashboard'
+          ? 'ANH Dashboard'
+          : (ssoApp === 'digiindia' ? 'DigiIndia' : 'AI URL Analyzer');
         if (window.opener && !window.opener.closed) {
           window.opener.postMessage({
             type: 'DPGNOTES_SSO_TOKEN',
@@ -700,6 +704,14 @@
             name: user.displayName || (uData ? uData.name : '') || (user.email ? user.email.split('@')[0] : 'Contributor'),
             studentId: uData ? (uData.studentId || uData.studentIdOrEmployeeId || '') : '',
             userType: uData ? (uData.userType || 'Student') : 'Student',
+            isContributor: uData ? Boolean(uData.isContributor) : false,
+            isVerified: uData ? Boolean(uData.isVerified || user.emailVerified) : Boolean(user.emailVerified),
+            emailVerified: Boolean(user.emailVerified),
+            collegeName: uData ? (uData.collegeName || uData.universityName || '') : '',
+            universityName: uData ? (uData.universityName || uData.collegeName || '') : '',
+            course: uData ? (uData.course || '') : '',
+            graduationYear: uData ? (uData.graduationYear || '') : '',
+            linkedDigiIndiaUid: uData ? (uData.linkedDigiIndiaUid || '') : '',
             twoFactorEnabled: uData ? (uData.twoFactorEnabled !== false) : true,
             anh2faEnabled: uData ? (uData.anh2faEnabled !== false) : true,
             profilePic: user.photoURL || (uData ? uData.profilePic : '') || '',

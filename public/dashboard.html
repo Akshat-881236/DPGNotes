@@ -2246,6 +2246,20 @@
                 </div>
               </div>
               <button type="submit" class="upload-btn" style="margin-top:1.5rem;">Save Changes</button>
+              <div id="dpgDigiIndiaSyncCard" style="margin-top: 2rem; border-top: 1px solid rgba(255,255,255,0.08); padding-top: 1.5rem;">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.5rem;">
+                  <h3 style="font-size:1.1rem; margin:0;">DigiIndia Student Account Sync (2FA &amp; Resource MGMT)</h3>
+                  <span id="dpgDigiIndiaStatusBadge" style="font-size:0.75rem; padding:0.25rem 0.6rem; border-radius:999px; background:rgba(148,163,184,0.2);">Checking...</span>
+                </div>
+                <p style="font-size:0.82rem; color:var(--text-muted); margin-bottom:0.75rem;">
+                  Connect your Verified DigiIndia Student account using DigiIndia SSO. Only verified Student DPGNotes accounts with matching Email, Name, College &amp; Course can link.
+                </p>
+                <div id="dpgDigiIndiaMeta" style="font-size:0.82rem; margin-bottom:0.75rem; display:none;"></div>
+                <div style="display:flex; gap:0.6rem; flex-wrap:wrap;">
+                  <button type="button" id="btnLinkDigiIndiaFromDpg" class="upload-btn" style="background:#2563eb; border-color:transparent;">Connect DigiIndia via SSO</button>
+                  <button type="button" id="btnUnlinkDigiIndiaFromDpg" class="upload-btn" style="background:#ef4444; border-color:transparent; display:none;">Unlink DigiIndia</button>
+                </div>
+              </div>
               <div style="margin-top: 2rem; border-top: 1px solid rgba(255,255,255,0.08); padding-top: 1.5rem;">
                 <h3 style="color:#ef4444; font-size:1.1rem; margin-bottom:0.5rem;">Danger Zone</h3>
                 <p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:1rem;">Irreversibly delete your account and all uploaded resources from DPGNotes.</p>
@@ -2290,5 +2304,6 @@
     setInterval(checkAds, 1000);
   </script>
   <script type="module" src="dashboard.js?v=2.9.0"></script>
+  <script type="module" src="/digiindia-sync.js"></script>
 </body>
 </html>
