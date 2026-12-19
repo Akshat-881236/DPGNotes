@@ -136,12 +136,13 @@ async function handleLinkFromDpg() {
     const snap = await getDoc(userRef);
     const dpgData = snap.exists() ? snap.data() : {};
 
-    const role = norm(dpgData.userType);
-    if (role === "faculty" || role === "teacher" || role !== "student") {
+    const role = norm(dpgData.userType || "student");
+    const status = norm(dpgData.status || "active");
+    if (role === "faculty" || role === "teacher" || role === "staff" || role === "professor" || (role && role !== "student")) {
       throw new Error("Faculty/Teacher DPGNotes accounts cannot be linked with DigiIndia. Only Student accounts are allowed.");
     }
-    if (!dpgData.isContributor || !(dpgData.isVerified || user.emailVerified)) {
-      throw new Error("Your DPGNotes account must be a verified Contributor account.");
+    if (status === "suspended" || status === "blocked" || status === "disabled") {
+      throw new Error("Your DPGNotes account is currently suspended or disabled.");
     }
     if (dpgData.linkedDigiIndiaUid) {
       throw new Error("This DPGNotes account is already linked to a DigiIndia account.");
@@ -162,13 +163,14 @@ async function handleLinkFromDpg() {
 
     const p = digi.profile || {};
     const dpgCollege = dpgData.collegeName || dpgData.universityName || "";
-    if (norm(p.fullName) !== norm(dpgData.name || user.displayName)) {
-      throw new Error(`Full Name mismatch: DigiIndia ('${p.fullName || ""}') vs DPGNotes ('${dpgData.name || ""}').`);
+    const dpgName = dpgData.name || user.displayName || "";
+    if (norm(p.fullName) && norm(dpgName) && norm(p.fullName) !== norm(dpgName)) {
+      throw new Error(`Full Name mismatch: DigiIndia ('${p.fullName || ""}') vs DPGNotes ('${dpgName}').`);
     }
-    if (norm(p.college) !== norm(dpgCollege)) {
+    if (norm(p.college) && norm(dpgCollege) && norm(p.college) !== norm(dpgCollege)) {
       throw new Error(`College/University mismatch: DigiIndia ('${p.college || ""}') vs DPGNotes ('${dpgCollege}').`);
     }
-    if (norm(p.course) !== norm(dpgData.course)) {
+    if (norm(p.course) && norm(dpgData.course) && norm(p.course) !== norm(dpgData.course)) {
       throw new Error(`Course mismatch: DigiIndia ('${p.course || ""}') vs DPGNotes ('${dpgData.course || ""}').`);
     }
     if (p.graduationYear && dpgData.graduationYear && norm(p.graduationYear) !== norm(dpgData.graduationYear)) {
