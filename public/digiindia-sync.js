@@ -1,17 +1,52 @@
-import { auth, db } from "./firebase.js";
-import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.3.0/firebase-auth.js";
+import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-app.js";
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-auth.js";
 import {
+  getFirestore,
   doc,
   getDoc,
   setDoc,
   updateDoc,
   deleteDoc,
   deleteField
-} from "https://www.gstatic.com/firebasejs/12.3.0/firebase-firestore.js";
+} from "https://www.gstatic.com/firebasejs/12.13.0/firebase-firestore.js";
+
+const dpgConfig = {
+  apiKey: "AIzaSyClhxuoGf7ELHD0srUBUPyQM6_CvYNafIE",
+  authDomain: "dpgnotes.firebaseapp.com",
+  projectId: "dpgnotes",
+  storageBucket: "dpgnotes.firebasestorage.app",
+  messagingSenderId: "910494426039",
+  appId: "1:910494426039:web:adeae5315caaf846c43e32"
+};
+const app = getApps().find(a => a.name === "dpgnotes") || initializeApp(dpgConfig, "dpgnotes");
+const auth = getAuth(app);
+const db = getFirestore(app);
 
 const DIGIINDIA_WEB_BASE = "https://digiindia-studentcollaboration.web.app";
-const DIGIINDIA_API_BASE = "https://digiindia-student-innovation-platform-2.onrender.com/api/v1";
+const DIGIINDIA_API_BASES = [
+  "https://digiindia-student-innovation-platform-2.onrender.com/api/v1",
+  "https://digiindia-student-platform.onrender.com/api/v1"
+];
 const DIGI_TOKEN_STORAGE_KEY = "dpg_digiindia_token_v1";
+
+async function digiApiFetch(path, options = {}) {
+  let lastErr = null;
+  for (const base of DIGIINDIA_API_BASES) {
+    try {
+      const res = await fetch(`${base}${path}`, options);
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) return data;
+      if (res.status === 404 || res.status >= 500) {
+        lastErr = new Error(data.detail || `Status ${res.status}`);
+        continue;
+      }
+      throw new Error(data.detail || `Request failed (${res.status})`);
+    } catch (e) {
+      lastErr = e;
+    }
+  }
+  throw lastErr || new Error("DigiIndia API unreachable.");
+}
 
 function norm(val) {
   return String(val || "").trim().replace(/\s+/g, " ").toLowerCase();
@@ -140,7 +175,7 @@ async function handleLinkFromDpg() {
       throw new Error(`Graduation Year mismatch: DigiIndia ('${p.graduationYear}') vs DPGNotes ('${dpgData.graduationYear}').`);
     }
 
-    const apiRes = await fetch(`${DIGIINDIA_API_BASE}/students/ecosystem-links/dpgnotes`, {
+    await digiApiFetch("/students/ecosystem-links/dpgnotes", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -161,10 +196,6 @@ async function handleLinkFromDpg() {
         dpgCoins: Number(dpgData.dpgCoins || 0)
       })
     });
-    const apiData = await apiRes.json().catch(() => ({}));
-    if (!apiRes.ok) {
-      throw new Error(apiData.detail || "Failed to update DigiIndia Firestore.");
-    }
 
     localStorage.setItem(DIGI_TOKEN_STORAGE_KEY, digi.token);
     const nowIso = new Date().toISOString();
@@ -200,7 +231,7 @@ async function handleUnlinkFromDpg() {
   try {
     const digiToken = localStorage.getItem(DIGI_TOKEN_STORAGE_KEY) || "";
     if (digiToken) {
-      await fetch(`${DIGIINDIA_API_BASE}/students/ecosystem-links/dpgnotes`, {
+      await digiApiFetch("/students/ecosystem-links/dpgnotes", {
         method: "DELETE",
         headers: { "Authorization": `Bearer ${digiToken}` }
       }).catch(() => {});
