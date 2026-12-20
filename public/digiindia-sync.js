@@ -265,6 +265,16 @@ onAuthStateChanged(auth, async (user) => {
     const snap = await getDoc(doc(db, "users", user.uid));
     renderStatus(snap.exists() ? snap.data() : {});
   } catch {}
+
+  // Auto-open parameterized tab/action when redirected from DigiIndia Resource MGMT
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const targetTab = params.get("tab");
+    if (targetTab) {
+      const btn = document.querySelector(`.tab-btn[data-target="${targetTab}"]`);
+      if (btn) btn.click();
+    }
+  } catch {}
 });
 
 document.getElementById("btnLinkDigiIndiaFromDpg")?.addEventListener("click", handleLinkFromDpg);
