@@ -2260,6 +2260,17 @@
                   <button type="button" id="btnUnlinkDigiIndiaFromDpg" class="upload-btn" style="background:#ef4444; border-color:transparent; display:none;">Unlink DigiIndia</button>
                 </div>
               </div>
+              <div id="dpgSitemapGenSyncCard" style="margin-top: 2rem; border-top: 1px solid rgba(255,255,255,0.08); padding-top: 1.5rem;">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.5rem;">
+                  <h3 style="font-size:1.1rem; margin:0;">SitemapGeneratorXml Live Resource Sync</h3>
+                  <span id="dpgSgStatusBadge" style="font-size:0.75rem; padding:0.25rem 0.6rem; border-radius:999px; background:rgba(148,163,184,0.2);">Checking...</span>
+                </div>
+                <p style="font-size:0.82rem; color:var(--text-muted); margin-bottom:0.75rem;">
+                  Manage SitemapGeneratorXml access to your contributed PDFs, Quizzes, Assignment &amp; Practical Solutions. Unlink if connected without permission.
+                </p>
+                <div id="dpgSgMeta" style="font-size:0.82rem; margin-bottom:0.75rem; display:none;"></div>
+                <button type="button" id="btnUnlinkSgFromDpg" class="upload-btn" style="background:#ef4444; border-color:transparent; display:none;">Unlink SitemapGeneratorXml</button>
+              </div>
               <div style="margin-top: 2rem; border-top: 1px solid rgba(255,255,255,0.08); padding-top: 1.5rem;">
                 <h3 style="color:#ef4444; font-size:1.1rem; margin-bottom:0.5rem;">Danger Zone</h3>
                 <p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:1rem;">Irreversibly delete your account and all uploaded resources from DPGNotes.</p>
@@ -2305,5 +2316,57 @@
   </script>
   <script type="module" src="dashboard.js?v=2.9.0"></script>
   <script type="module" src="/digiindia-sync.js"></script>
+  <script type="module">
+    import { getApps } from "https://www.gstatic.com/firebasejs/12.16.0/firebase-app.js";
+    import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js";
+    import { getFirestore, doc, getDoc, updateDoc, deleteField } from "https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js";
+
+    const dpgApp = getApps().find(a => a.options?.projectId === "dpgnotes") || getApps()[0];
+    if (dpgApp) {
+      const auth = getAuth(dpgApp);
+      const db = getFirestore(dpgApp);
+      const badge = document.getElementById("dpgSgStatusBadge");
+      const meta = document.getElementById("dpgSgMeta");
+      const btn = document.getElementById("btnUnlinkSgFromDpg");
+
+      function renderSg(linked) {
+        if (!badge || !meta || !btn) return;
+        if (linked && linked.linked) {
+          badge.textContent = "Linked";
+          badge.style.background = "rgba(16,185,129,0.2)";
+          badge.style.color = "#10b981";
+          meta.style.display = "block";
+          meta.innerHTML = `SG Unique ID: <code>${linked.sgUniqueId || "-"}</code> | Email: ${linked.email || ""}`;
+          btn.style.display = "inline-block";
+        } else {
+          badge.textContent = "Not Linked";
+          badge.style.background = "rgba(148,163,184,0.2)";
+          badge.style.color = "inherit";
+          meta.style.display = "none";
+          btn.style.display = "none";
+        }
+      }
+
+      onAuthStateChanged(auth, async (user) => {
+        if (!user) return renderSg(null);
+        try {
+          const snap = await getDoc(doc(db, "users", user.uid));
+          renderSg(snap.exists() ? snap.data().linkedSitemapGenerator : null);
+        } catch (_) { renderSg(null); }
+      });
+
+      btn?.addEventListener("click", async () => {
+        const user = auth.currentUser;
+        if (!user) return;
+        try {
+          await updateDoc(doc(db, "users", user.uid), { linkedSitemapGenerator: deleteField() });
+          renderSg(null);
+          if (typeof window.showToast === "function") window.showToast("SitemapGeneratorXml unlinked.");
+        } catch (err) {
+          console.warn("Unlink SitemapGeneratorXml error:", err);
+        }
+      });
+    }
+  </script>
 </body>
 </html>
