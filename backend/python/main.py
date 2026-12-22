@@ -444,3 +444,138 @@ def track_quiz_attempt(req: QuizAttemptTrackRequest, request: Request):
         "guestId": req.guestId,
         "record": record
     }
+
+
+# =========================================================
+# SITEMAP GENERATOR XML — ADMIN, 24x7 CRAWL/DIFF & AI LOG ANALYSIS
+# =========================================================
+class SgAdminVerifyRequest(BaseModel):
+    email: str
+    password: str
+
+@app.post("/api/py/sitemap-generator/admin-verify")
+def sg_admin_verify(req: SgAdminVerifyRequest):
+    """Verifies Admin Email and exact ADMIN_PASSWORD from Render .env without exposing credentials in DOM."""
+    expected_email = (os.getenv("ADMIN_EMAIL") or "its.akshatnetworkhub23@gmail.com").strip().lower()
+    expected_pass = os.getenv("ADMIN_PASSWORD") or ""
+    if not expected_pass:
+        raise HTTPException(status_code=503, detail="ADMIN_PASSWORD is not configured on server.")
+    if req.email.strip().lower() != expected_email or req.password != expected_pass:
+        raise HTTPException(status_code=401, detail="Invalid administrator credentials.")
+    return {"success": True, "role": "admin", "verifiedAt": datetime.now(timezone.utc).isoformat()}
+
+
+class SgCrawlDiffRequest(BaseModel):
+    url: str
+    planId: Optional[str] = "pro"
+    lastCrawledAtMs: Optional[int] = 0
+    previousContent: Optional[str] = ""
+    force: Optional[bool] = False
+
+@app.post("/api/py/sitemap-generator/crawl-and-diff")
+def sg_crawl_and_diff(req: SgCrawlDiffRequest):
+    """
+    Integrates with AI-URL-Analyzer (/api/sitemap-generator/process-url) for Go & Pro Plans.
+    Enforces 3-hour interval on Pro Plan auto-crawl, compares previous content version,
+    and generates Gemini AI diff/status summary.
+    """
+    now_ms = int(datetime.now(timezone.utc).timestamp() * 1000)
+    three_hours_ms = 3 * 60 * 60 * 1000
+    if not req.force and req.lastCrawledAtMs and (now_ms - req.lastCrawledAtMs) < three_hours_ms:
+        remaining_min = int((three_hours_ms - (now_ms - req.lastCrawledAtMs)) / 60000)
+        return {
+            "success": True,
+            "skipped": True,
+            "reason": f"3-hour crawl interval active. Next crawl in ~{remaining_min} min.",
+            "nextCrawlAtMs": req.lastCrawledAtMs + three_hours_ms
+        }
+
+    aiua_base = os.getenv("AI_URL_ANALYZER_URL", "https://ai-advance-url-analyzer.vercel.app").rstrip("/")
+    crawl_data = None
+    try:
+        import urllib.request
+        payload_bytes = json.dumps({
+            "url": req.url,
+            "scope": "pro" if req.planId == "pro" else "basic",
+            "previousContent": req.previousContent or ""
+        }).encode("utf-8")
+        http_req = urllib.request.Request(
+            f"{aiua_base}/api/sitemap-generator/process-url",
+            data=payload_bytes,
+            headers={"Content-Type": "application/json"},
+            method="POST"
+        )
+        with urllib.request.urlopen(http_req, timeout=20) as resp:
+            crawl_data = json.loads(resp.read().decode("utf-8"))
+    except Exception as e:
+        logger.warning(f"AI-URL-Analyzer call fallback: {e}")
+        # Lightweight direct status fallback
+        try:
+            import urllib.request
+            with urllib.request.urlopen(req.url, timeout=12) as resp:
+                raw_html = resp.read().decode("utf-8", errors="ignore")
+                text_only = re.sub(r"<script[\s\S]*?</script>|<style[\s\S]*?</style>|<[^>]+>", " ", raw_html, flags=re.IGNORECASE)
+                text_only = re.sub(r"\s+", " ", text_only).strip()[:2500]
+                crawl_data = {
+                    "success": True,
+                    "url": req.url,
+                    "statusCode": resp.getcode(),
+                    "contentSnippet": text_only,
+                    "diff": {"changed": bool(req.previousContent and text_only != req.previousContent)},
+                    "checkedAt": datetime.now(timezone.utc).isoformat()
+                }
+        except Exception as fetch_err:
+            crawl_data = {
+                "success": False,
+                "url": req.url,
+                "statusCode": getattr(fetch_err, "code", 0) or 0,
+                "error": str(fetch_err),
+                "checkedAt": datetime.now(timezone.utc).isoformat()
+            }
+
+    ai_summary = ""
+    if req.planId == "pro":
+        prompt = (
+            f"Analyze this URL crawl result for Sitemap Generator Pro monitoring.\n"
+            f"URL: {req.url}\nStatus Code: {crawl_data.get('statusCode')}\n"
+            f"Diff: {json.dumps(crawl_data.get('diff'))}\n"
+            f"Provide a concise 3-bullet SEO & uptime assessment."
+        )
+        ai_summary = ai_processor.generate_ai_response(prompt=prompt, system_context="Sitemap Pro 3-Hour Monitor")
+
+    return {
+        "success": True,
+        "skipped": False,
+        "crawledAtMs": now_ms,
+        "nextCrawlAtMs": now_ms + three_hours_ms,
+        "crawl": crawl_data,
+        "aiSummary": ai_summary
+    }
+
+
+class SgLogAnalysisRequest(BaseModel):
+    logs: List[dict]
+    requestedBy: Optional[str] = "admin"
+
+@app.post("/api/py/sitemap-generator/analyze-logs")
+def sg_analyze_logs(req: SgLogAnalysisRequest):
+    """Processes all users' JSON activity logs with Gemini AI and returns Markdown README-formatted analysis."""
+    logs_sample = req.logs[-250:] if len(req.logs) > 250 else req.logs
+    prompt = (
+        "You are an Enterprise Security & Telemetry Analyst for SitemapGeneratorXml.\n"
+        "Analyze the following JSON user activity logs and return a clean, README-formatted Markdown report "
+        "with sections: `## Executive Summary`, `## User Activity & Auth Patterns`, `## Anomalies & Security Risks`, "
+        "`## Sitemap & AI Usage Insights`, and `## Recommended Actions`.\n\n"
+        f"```json\n{json.dumps(logs_sample, indent=2)[:12000]}\n```"
+    )
+    markdown_report = ai_processor.generate_ai_response(
+        prompt=prompt,
+        system_context="Generate clean GitHub-flavored Markdown with tables and code blocks where helpful."
+    )
+    return {
+        "success": True,
+        "analyzedCount": len(logs_sample),
+        "generatedAt": datetime.now(timezone.utc).isoformat(),
+        "markdown": markdown_report
+    }
+

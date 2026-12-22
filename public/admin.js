@@ -9980,9 +9980,12 @@ window.approveAuditPlanRequestAdmin = async function(requestId) {
         uid: reqData.uid,
         email: reqData.userEmail || "",
         name: reqData.userName || "Contributor",
+        product: reqData.product || "url_analyzer",
+        sgUniqueId: reqData.sgUniqueId || "",
         activePlan: {
           planId: plan.id,
           planName: plan.name,
+          product: reqData.product || "url_analyzer",
           activatedAt: now,
           expiresAt,
           paymentMethod: "manual_approved",
