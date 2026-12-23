@@ -1834,6 +1834,9 @@
       d = d || getFormData();
       const filename = `Assignment_${d.assignmentNo || '1'}_${d.subjectCode || 'Cover'}.pdf`;
       pdf.save(filename);
+      if (typeof window.DPGTrackAdConversion === 'function') {
+        try { window.DPGTrackAdConversion('cover_generate', { generator: 'assignment', mode: 'client' }); } catch (_) {}
+      }
     }
 
     async function performServerPdfDownload(d) {
@@ -1856,6 +1859,9 @@
           a.click();
           a.remove();
           setTimeout(() => window.URL.revokeObjectURL(url), 40000);
+          if (typeof window.DPGTrackAdConversion === 'function') {
+            try { window.DPGTrackAdConversion('cover_generate', { generator: 'assignment', mode: 'server' }); } catch (_) {}
+          }
         } else {
           performClientPdfDownload(d);
         }

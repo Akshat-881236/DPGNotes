@@ -868,6 +868,13 @@
     (function initAdTrackTelemetry() {
       const params = new URLSearchParams(window.location.search);
       const trackId = params.get('track_id') || params.get('trackId');
+      // Fire attributed Schema V2 conversion if user arrived via a tracked ad click and opens a resource/quiz/PDF
+      if (typeof window.DPGTrackAdConversion === 'function') {
+        const pName = (window.location.pathname || '').toLowerCase();
+        if (pName.includes('pdf-viewer')) window.DPGTrackAdConversion('pdf_open');
+        else if (pName.includes('quizes')) window.DPGTrackAdConversion('quiz_start');
+        else if (pName.includes('assignmentsolution') || pName.includes('practicalsolution')) window.DPGTrackAdConversion('resource_open');
+      }
       if (!trackId) return;
       const d = new Date();
       d.setTime(d.getTime() + (30 * 24 * 60 * 60 * 1000));

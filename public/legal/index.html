@@ -552,22 +552,23 @@
             </div>
             </article>
             <article id="native-ads-monetizationSection" class="policy-section">
-              <h1>Native Ads Monetization & Contributor Billing Policy</h1>
-              <p class="subtitle">Effective Date: October 12, 2026 &bull; Reference: POL-DPG-NATIVE-MONETIZE-2026-V1.0</p>
+              <h1>Native Ads Monetization &amp; Contributor Billing Policy</h1>
+              <p class="subtitle">Effective Date: October 12, 2026 &bull; Updated: Schema Version 2 Contextual &amp; IST Standard</p>
               <div class="detailed-policy-callout">
                 <div class="detailed-policy-callout-content">
                   <i class="ri-money-dollar-circle-line" style="font-size:2.2rem; color:#f59e0b;"></i>
                   <div class="detailed-policy-callout-text">
                     <h4>Comprehensive Native Ads Monetization Policy Available</h4>
-                    <p>Review comprehensive clauses on the ₹24 hover & ₹40 visit unit economics, strict anti-fraud genuine analysis algorithms, academic portfolio discount tiers, monthly cycle locking, and admin audit standards.</p>
+                    <p>Review comprehensive clauses on Schema V2 impression-matched telemetry (zero PII in ad events), House ₹0 vs. Contributor-Billed separation, ₹24/₹12 hover &amp; ₹40/₹20 visit pricing, portfolio discount tiers, Asia/Kolkata (IST) cycles, and ASCI/DPDPA compliance.</p>
                   </div>
                 </div>
                 <a href="native-ads-monetization-policy.html" class="detailed-policy-btn">Read Dedicated Monetization Policy <i class="ri-arrow-right-line"></i></a>
               </div>
-              <p>This Native Ads Monetization Policy outlines the financial terms, telemetry tracking mechanisms, billing calculations, and performance metrics applicable to promoted ad campaigns uploaded by contributors across the DPGNotes academic ecosystem.</p>
-              <h2>1. Commercial Pricing Model & Unit Interaction Rates</h2>
-              <p>DPGNotes employs a dual-interaction monetization architecture designed to reward authentic user engagement while penalizing synthetic, accidental, or deceptive clicks:</p>
+              <p>This Native Ads Monetization Policy outlines the financial terms, Schema Version 2 contextual telemetry rules, disclosure standards, and Asia/Kolkata (IST) monthly billing calculations applicable across DPGNotes.</p>
+              <h2>1. Commercial Pricing Model &amp; House vs. Billed Separation</h2>
+              <p>DPGNotes strictly separates internal house promotions (<code>campaign_kind: "house"</code>, labeled <strong>Recommended</strong> at ₹0 non-billed cost) from contributor/paid promotions (labeled <strong>Sponsored</strong>) and enforces matched lifecycle telemetry:</p>
               <ul>
+                <li><strong>Schema V2 Privacy &amp; Contextual Serving:</strong> Card recommendations match page subject/category without student behavioral profiling, store zero PII or device fingerprints in <code>ad_events_v2</code>, enforce 3 viewable impressions/day caps and 7-day post-click external cooldowns, and preserve Schema V1 historical clicks read-only without rewriting past records.</li>
                 <li><strong>Genuine Hover Rate:</strong> <strong>₹24</strong> per unique hover / month for verified contributors, and <strong>₹12</strong> (50% reduced rate) for guest visitors. Calculated strictly for authentic cursor dwell events lasting at least <strong>5 continuous seconds (5000ms)</strong> on the ad destination button. Accidental glides, quick passes, and robotic scripts are excluded.</li>
                 <li><strong>Genuine Visit Rate:</strong> <strong>₹40</strong> per unique visit / month for verified contributors, and <strong>₹20</strong> (50% reduced rate) for guest visitors. Validated when a user navigates via the Safe Destination Gateway (<code>/ads-redirect-handler.html</code>) opened from the DPGNotes platform in the same tab. Direct URL navigation is classified non-billable.</li>
                 <li><strong>Strict Single Engagement per Ad per Month Rule:</strong> For each unique verified user or guest visitor, exactly <strong>one billable engagement (hover OR click, whichever occurs earlier)</strong> per ad campaign per calendar month is recorded in Firestore. Any subsequent interaction for the same ad from the same visitor within the same monthly cycle is rejected and never billed.</li>

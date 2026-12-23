@@ -277,6 +277,7 @@
       const params = new URLSearchParams(window.location.search);
       const trackId = params.get("track_id") || params.get("trackId") || "";
       const adId = params.get("ad_id") || params.get("adId") || params.get("firebase_id") || "";
+      const impressionId = params.get("impression_id") || "";
       const rawDest = params.get("go-to") || params.get("goto") || params.get("target") || "index.html";
       const proceedBtn = document.getElementById("proceedBtn");
       const destUrlBox = document.getElementById("destUrlBox");
@@ -328,6 +329,9 @@
         return;
       }
       proceedBtn.href = validUrl.toString();
+      if (validUrl.origin !== window.location.origin) {
+        proceedBtn.setAttribute("rel", "noopener noreferrer");
+      }
       const activeUser = JSON.parse(localStorage.getItem("dpgActiveUser") || "{}");
       const visitorEmail = (activeUser.email || localStorage.getItem("dpgActiveUserEmail") || "").toLowerCase().trim();
       const ADMIN_EMAILS = ["its.akshatnetworkhub23@gmail.com", "akshatprasad009@gmail.com"];
@@ -486,6 +490,7 @@
         const trackingPayload = {
           adId: adId || "global",
           trackId: trackId || "00000000",
+          impression_id: impressionId || null,
           adTitle: adTitleStr,
           destinationUrl: validUrl.toString(),
           uploaderPhoto,

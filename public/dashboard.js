@@ -3426,9 +3426,9 @@ async function loadContributorPayableAds(targetMonth) {
     const monthCycleText = document.getElementById("contribBillingCycleText");
     if (monthCycleText) {
       if (isPastOrFinalized) {
-        monthCycleText.textContent = `Finalized Cycle: ${data.selectedMonth || active.month} (Concluded on 5th)`;
+        monthCycleText.textContent = `Finalized Cycle: ${data.selectedMonth || active.month} (Asia/Kolkata IST • Concluded on 5th)`;
       } else {
-        monthCycleText.textContent = `Active Billing Cycle: ${active.month || data.currentMonth || "Current Month"}`;
+        monthCycleText.textContent = `Active Billing Cycle: ${active.month || data.currentMonth || "Current Month"} (Asia/Kolkata IST)`;
       }
     }
 
@@ -3528,6 +3528,8 @@ async function loadContributorPayableAds(targetMonth) {
           const itemDiscount = item.discountSaved != null ? item.discountSaved : (item.discountAdTotal != null ? item.discountAdTotal : (item.hoverDiscountAmount != null ? item.hoverDiscountAmount : 0));
           const itemSubsidy = item.subsidySaved != null ? item.subsidySaved : (item.subsidyAmount != null ? item.subsidyAmount : 0);
           const itemTitle = item.adTitle || item.title || item.adId || "Campaign";
+          const isHouseAd = Boolean(item.isHouseCampaign || item.campaign_kind === "house");
+          const kindBadge = isHouseAd ? `<span style="margin-left:5px; font-size:0.64rem; background:rgba(16,185,129,0.2); color:#34d399; padding:1px 5px; border-radius:999px;">House ₹0</span>` : "";
           const totHov = item.totalHovers != null ? item.totalHovers : (item.uniqueHovers != null ? item.uniqueHovers : 0);
           const totVis = item.totalVisits != null ? item.totalVisits : (item.uniqueVisits != null ? item.uniqueVisits : 0);
           const cHov = item.contributorHovers != null ? item.contributorHovers : (item.contribHovers != null ? item.contribHovers : 0);
@@ -3535,8 +3537,8 @@ async function loadContributorPayableAds(targetMonth) {
           const cVis = item.contributorVisits != null ? item.contributorVisits : (item.contribVisits != null ? item.contribVisits : 0);
           const gVis = item.guestVisits != null ? item.guestVisits : 0;
           tr.innerHTML = `
-            <td style="padding: 6px 8px; font-weight: 600; color: #f8fafc; max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${itemTitle}">
-              ${itemTitle}
+            <td style="padding: 6px 8px; font-weight: 600; color: #f8fafc; max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${itemTitle}">
+              ${itemTitle}${kindBadge}
             </td>
             <td style="padding: 6px 8px; color: #f59e0b;">
               <strong>${totHov}</strong> <span style="font-size: 0.68rem; color: #94a3b8;">(${cHov}C / ${gHov}G)</span>

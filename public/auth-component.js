@@ -1581,15 +1581,16 @@ window.activateVerifiedContributor = async function(customToken, data) {
     clearInterval(signupPollTimer);
     signupPollTimer = null;
   }
+  let activatedUser = null;
   if (customToken) {
     try {
       const cred = await signInWithCustomToken(auth, customToken);
-      const user = cred.user;
-      localStorage.setItem("dpgActiveUserUid", user.uid);
+      activatedUser = cred.user;
+      localStorage.setItem("dpgActiveUserUid", activatedUser.uid);
       localStorage.setItem("dpgActiveUser", JSON.stringify({
-        uid: user.uid,
-        email: user.email,
-        displayName: data.name || (user.email ? user.email.split('@')[0] : 'Contributor')
+        uid: activatedUser.uid,
+        email: activatedUser.email,
+        displayName: data.name || (activatedUser.email ? activatedUser.email.split('@')[0] : 'Contributor')
       }));
     } catch (tokenErr) {
       console.warn("Custom token sign-in notice:", tokenErr);
@@ -1597,8 +1598,11 @@ window.activateVerifiedContributor = async function(customToken, data) {
   }
   window._pendingSignup = null;
   allowAuthUnlock();
-  if (window.DPGCoinsPolicy && typeof window.DPGCoinsPolicy.recordSignInReward === "function") {
-    try { window.DPGCoinsPolicy.recordSignInReward(user.uid); } catch (_) {}
+  if (activatedUser && window.DPGCoinsPolicy && typeof window.DPGCoinsPolicy.recordSignInReward === "function") {
+    try { window.DPGCoinsPolicy.recordSignInReward(activatedUser.uid); } catch (_) {}
+  }
+  if (typeof window.DPGTrackAdConversion === "function") {
+    try { window.DPGTrackAdConversion("signup", { role: data?.role || "Contributor" }); } catch (_) {}
   }
   window.closeAuthModals(true);
   const postSignupTarget = sessionStorage.getItem("dpg_auth_redirect") || "dashboard.html?verified=1#settings";

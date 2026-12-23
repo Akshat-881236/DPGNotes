@@ -208,26 +208,23 @@
             <h2>3. Safe Destination Gateway &amp; Same-Tab Verification</h2>
             <p>To safeguard our student community against malicious redirects, phishing sites, and deceptive downloads, direct unverified external links are prohibited in all native advertisements. Every promotional link is routed through our dedicated security inspection gateway opened in the same tab:</p>
             <div style="background:rgba(0,0,0,0.4); border:1px solid rgba(255,255,255,0.1); border-radius:10px; padding:12px 16px; font-family:'Fira Code', monospace; font-size:0.85rem; color:#a5b4fc; margin:1rem 0; word-break:break-all;">
-              https://dpgnotes.web.app/ads-redirect-handler.html?track_id={TRACK_ID}&amp;ad_id={AD_ID}&amp;go-to={DESTINATION_URL}&amp;src=dpgnotes_platform
+              https://dpgnotes.web.app/ads-redirect-handler.html?track_id={TRACK_ID}&amp;ad_id={AD_ID}&amp;impression_id={IMP_ID}&amp;go-to={DESTINATION_URL}&amp;src=dpgnotes_platform
             </div>
-            <p>The Safe Destination Gateway automatically executes the following security checks prior to allowing user navigation:</p>
+            <p>All external links open with <code>rel="noopener noreferrer"</code> and standardized non-PII UTM parameters (<code>utm_source=dpgnotes&amp;utm_medium=native_card&amp;utm_campaign={CAMPAIGN_ID}&amp;utm_content={PLACEMENT}_{CREATIVE}</code>). The Safe Destination Gateway automatically executes the following security checks prior to allowing user navigation:</p>
             <ul>
               <li><strong>Source Origin Validation:</strong> Enforces that navigation originates directly from DPGNotes. Direct address bar entries bypass all monetization tracking and are non-billable.</li>
               <li><strong>Malware &amp; Phishing Inspection:</strong> Verification of the destination domain against real-time threat intelligence and known malicious host registries.</li>
               <li><strong>Protocol &amp; TLS Certificate Validation:</strong> Enforcement of HTTPS encryption on destination landing pages.</li>
               <li><strong>Visual Transparency &amp; Destination Preview:</strong> Presentation of the target destination domain and verified campaign information to the student before handoff.</li>
             </ul>
-            <h2>4. Deep Analytics Telemetry &amp; Transparent Metrics</h2>
-            <p>When a visitor navigates via the Safe Destination Gateway, DPGNotes captures detailed telemetry parameters to provide advertisers with actionable intelligence while preserving end-user privacy:</p>
+            <h2>4. Schema Version 2 Measurement, Disclosures &amp; Transparent Metrics</h2>
+            <p>DPGNotes operates <strong>Native Ads Schema Version 2</strong> under fixed <code>Asia/Kolkata (IST)</code> reporting calendars and strict fair-dealing separation:</p>
             <ul>
-              <li><strong>Campaign Metadata:</strong> Unique Ad Tracking ID (<code>track-id</code>), Firestore Campaign ID (<code>ad-id</code>), Ad Title, and verified Uploader Name &amp; Profile Photo.</li>
-              <li><strong>Viewer Categorization:</strong>
-                <ul>
-                  <li><em>Verified Contributors:</em> Records Contributor UID, Display Name, and Profile Picture. Deduplicated so that repeat visits within the same month update visit frequency and recency timestamps without inflating billing units.</li>
-                  <li><em>Guest Users:</em> Identified by anonymized Client Device ID and Guest Session Token. Retains a single unique billing entry per calendar month.</li>
-                  <li><em>Search Engine Crawlers &amp; Bots:</em> System logs crawler classification (e.g., Googlebot, Bingbot, YandexBot) for indexing diagnostics. Automated crawler visits are permanently excluded from billing charges.</li>
-                </ul>
-              </li>
+              <li><strong>House vs. Contributor-Billed Separation:</strong> Platform house promotions (<code>campaign_kind: "house"</code>) are visibly labeled <strong>Recommended</strong> / <strong>From DPGNotes</strong> and remain strictly <strong>₹0 Non-Billed</strong>. Contributor promotions and paid placements (<code>contributor_billed</code> / <code>sponsored</code>) carry visible non-color-dependent <strong>Sponsored</strong> disclosures and are the only campaigns billed under Section 2.</li>
+              <li><strong>Matched Lifecycle Events (<code>schema_version = 2</code>):</strong> Each rendered card slot receives one unique <code>impression_id</code> shared across <code>ad_rendered</code>, <code>ad_viewable</code> (&ge;50% area in a visible tab for &ge;1 continuous second), <code>ad_click</code>, and <code>ad_conversion</code>. Network retries are deduplicated by <code>event_id</code>.</li>
+              <li><strong>Zero PII in Ad Event Storage:</strong> Schema V2 event records (<code>ad_events_v2</code>) never store user names, email addresses, phone numbers, raw IP addresses, exact geolocation, or device fingerprints. Bot traffic and internal/admin test traffic are excluded from primary metrics and tracked separately for data quality auditing.</li>
+              <li><strong>Schema V1 Historical Continuity:</strong> Historical Schema V1 telemetry is preserved read-only and explicitly labeled as <em>"Schema V1: click data available, impression denominator incomplete"</em> — it is never fabricated, backfilled, or rewritten.</li>
+              <li><strong>Billing Gateway Telemetry Correlation:</strong> Safe Gateway visits correlate optional <code>impression_id</code> while continuing to enforce the Single-Engagement Rule per IST calendar month (verified contributors, anonymous guest sessions, and excluded search crawlers).</li>
             </ul>
             <h2>5. Contributor Academic Portfolio Discount Matrix</h2>
             <p>In accordance with our mission to reward students and educators who enrich the DPGNotes open repository, we provide substantial, progressive portfolio discounts applied directly against <strong>all gross monthly interaction charges (both hovers and visits)</strong>. Contributors earn discounts based on verified, public educational materials submitted to the platform:</p>

@@ -1937,101 +1937,340 @@
         </div>
       </section>
       <section id="view-ads-analytics" class="view-section">
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:1.5rem;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:1rem;">
           <div>
             <h2 style="font-size:1.5rem; color:white; font-weight:700; display:flex; align-items:center; gap:10px;">
-              <i class="ri-line-chart-line" style="color:#10b981;"></i> Real-Time Ad Performance & CTR Analytics
+              <i class="ri-line-chart-line" style="color:#10b981;"></i> Native Ads Ops &amp; Schema V2 Measurement Analytics
             </h2>
-            <p style="color:var(--admin-text-muted); font-size:0.85rem; margin-top:2px;">Mathematical calculation engine using Node.js & Python Data Analytics for per-ad impressions, clicks & CTR trend tracking.</p>
+            <p style="color:var(--admin-text-muted); font-size:0.85rem; margin-top:2px;">
+              Impression-matched Schema V2 telemetry (<code style="color:#38bdf8;">Asia/Kolkata</code> IST) &bull; Contextual house/contributor rotation &bull; Data Quality diagnostics.
+            </p>
           </div>
-          <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
-            <select id="adAnalyticsTimeGranularity" onchange="loadAdsAnalyticsAdmin()" style="padding:0.6rem 1rem; border-radius:10px; background:rgba(15,23,42,0.9); border:1px solid var(--admin-border); color:#a5b4fc; font-family:inherit; font-size:0.85rem; cursor:pointer; font-weight:600;">
-              <option value="daily" selected>📅 Daily Trend (Date-wise)</option>
-              <option value="hourly">🕒 Daily (Hourly: 00:00 - 23:00)</option>
-              <option value="weekly">📆 Monthly (Week-wise)</option>
+          <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+            <select id="adAnalyticsTimeGranularity" onchange="loadAdsAnalyticsAdmin()" style="padding:0.55rem 0.9rem; border-radius:10px; background:rgba(15,23,42,0.9); border:1px solid var(--admin-border); color:#a5b4fc; font-family:inherit; font-size:0.83rem; cursor:pointer; font-weight:600;">
+              <option value="weekly" selected>📆 Weekly Trend (ISO Week IST)</option>
+              <option value="daily">📅 Daily Trend (IST)</option>
             </select>
-            <div class="custom-searchable-dropdown" id="adCustomDropdownWrap" style="position:relative; width:280px;">
-              <button id="adDropdownTrigger" type="button" onclick="window.toggleCustomDropdown('ad')" style="width:100%; padding:0.6rem 1rem; border-radius:10px; background:rgba(15,23,42,0.9); border:1px solid var(--admin-border); color:white; font-family:inherit; font-size:0.85rem; cursor:pointer; text-align:left; display:flex; justify-content:space-between; align-items:center;">
-                <span id="adDropdownLabel" style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">All Approved Ad Campaigns</span>
+            <div class="custom-searchable-dropdown" id="adCustomDropdownWrap" style="position:relative; width:260px;">
+              <button id="adDropdownTrigger" type="button" onclick="window.toggleCustomDropdown('ad')" style="width:100%; padding:0.55rem 0.9rem; border-radius:10px; background:rgba(15,23,42,0.9); border:1px solid var(--admin-border); color:white; font-family:inherit; font-size:0.83rem; cursor:pointer; text-align:left; display:flex; justify-content:space-between; align-items:center;">
+                <span id="adDropdownLabel" style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">All Campaigns</span>
                 <i class="ri-arrow-down-s-line"></i>
               </button>
               <input type="hidden" id="adAnalyticsFilterSelect" value="ALL">
               <div id="adDropdownPopover" style="display:none; position:absolute; top:calc(100% + 6px); left:0; width:100%; z-index:500; background:#0f172a; border:1px solid rgba(99,102,241,0.4); border-radius:12px; padding:8px; box-shadow:0 12px 30px rgba(0,0,0,0.8); backdrop-filter:blur(12px);">
-                <input type="text" id="adDropdownSearchInput" oninput="window.filterCustomDropdownOptions('ad')" placeholder="🔍 Type to filter ad campaigns..." style="width:100%; padding:6px 10px; background:rgba(0,0,0,0.5); border:1px solid rgba(255,255,255,0.15); border-radius:6px; color:white; font-size:0.8rem; margin-bottom:6px; box-sizing:border-box; outline:none;">
+                <input type="text" id="adDropdownSearchInput" oninput="window.filterCustomDropdownOptions('ad')" placeholder="🔍 Filter campaigns..." style="width:100%; padding:6px 10px; background:rgba(0,0,0,0.5); border:1px solid rgba(255,255,255,0.15); border-radius:6px; color:white; font-size:0.8rem; margin-bottom:6px; box-sizing:border-box; outline:none;">
                 <div id="adDropdownOptionsList" style="max-height:220px; overflow-y:auto; display:flex; flex-direction:column; gap:3px;">
                 </div>
               </div>
             </div>
-            <button onclick="loadAdsAnalyticsAdmin()" class="btn-action success" style="padding:0.6rem 1rem;"><i class="ri-refresh-line"></i> Refresh Stats</button>
+            <button type="button" onclick="window.exportAdsV2WeeklyCsv()" class="btn-action primary" style="padding:0.55rem 0.9rem;"><i class="ri-download-2-line"></i> Export Weekly CSV</button>
+            <button type="button" onclick="window.openAdsV2DictionaryModal()" class="btn-action" style="padding:0.55rem 0.9rem; background:rgba(139,92,246,0.2); border:1px solid rgba(139,92,246,0.4); color:#ddd6fe;"><i class="ri-book-open-line"></i> Metric Dictionary</button>
+            <button type="button" onclick="loadAdsAnalyticsAdmin()" class="btn-action success" style="padding:0.55rem 0.9rem;"><i class="ri-refresh-line"></i> Refresh</button>
           </div>
         </div>
+
+        <!-- SCHEMA V2 FILTER BAR -->
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(140px, 1fr)); gap:8px; background:rgba(15,23,42,0.85); border:1px solid var(--admin-border); border-radius:12px; padding:0.85rem; margin-bottom:1rem;">
+          <div>
+            <label style="display:block; font-size:0.7rem; color:#94a3b8; margin-bottom:3px;">Start Date (IST)</label>
+            <input type="date" id="adV2StartDate" onchange="loadAdsAnalyticsAdmin()" style="width:100%; padding:5px 8px; border-radius:7px; background:rgba(0,0,0,0.4); border:1px solid var(--admin-border); color:white; font-size:0.8rem;">
+          </div>
+          <div>
+            <label style="display:block; font-size:0.7rem; color:#94a3b8; margin-bottom:3px;">End Date (IST)</label>
+            <input type="date" id="adV2EndDate" onchange="loadAdsAnalyticsAdmin()" style="width:100%; padding:5px 8px; border-radius:7px; background:rgba(0,0,0,0.4); border:1px solid var(--admin-border); color:white; font-size:0.8rem;">
+          </div>
+          <div>
+            <label style="display:block; font-size:0.7rem; color:#94a3b8; margin-bottom:3px;">Destination Channel</label>
+            <select id="adV2DestinationFilter" onchange="loadAdsAnalyticsAdmin()" style="width:100%; padding:6px 8px; border-radius:7px; background:rgba(0,0,0,0.4); border:1px solid var(--admin-border); color:white; font-size:0.8rem;">
+              <option value="ALL">All Destinations</option>
+              <option value="dpgnotes">DPGNotes Internal</option>
+              <option value="youtube">YouTube</option>
+              <option value="linkedin">LinkedIn</option>
+              <option value="medium">Medium</option>
+              <option value="github">GitHub</option>
+            </select>
+          </div>
+          <div>
+            <label style="display:block; font-size:0.7rem; color:#94a3b8; margin-bottom:3px;">Placement</label>
+            <select id="adV2PlacementFilter" onchange="loadAdsAnalyticsAdmin()" style="width:100%; padding:6px 8px; border-radius:7px; background:rgba(0,0,0,0.4); border:1px solid var(--admin-border); color:white; font-size:0.8rem;">
+              <option value="ALL">All Placements</option>
+              <option value="explorer_feed">explorer_feed</option>
+              <option value="study_hub">study_hub</option>
+              <option value="serp_inline">serp_inline</option>
+              <option value="pdf_viewer">pdf_viewer</option>
+              <option value="solution_inline">solution_inline</option>
+              <option value="quiz_inline">quiz_inline</option>
+              <option value="dashboard_card">dashboard_card</option>
+            </select>
+          </div>
+          <div>
+            <label style="display:block; font-size:0.7rem; color:#94a3b8; margin-bottom:3px;">Campaign Kind</label>
+            <select id="adV2KindFilter" onchange="loadAdsAnalyticsAdmin()" style="width:100%; padding:6px 8px; border-radius:7px; background:rgba(0,0,0,0.4); border:1px solid var(--admin-border); color:white; font-size:0.8rem;">
+              <option value="ALL">All Kinds</option>
+              <option value="house">House (₹0 Non-Billed)</option>
+              <option value="contributor_billed">Contributor Billed</option>
+              <option value="sponsored">Sponsored</option>
+            </select>
+          </div>
+          <div>
+            <label style="display:block; font-size:0.7rem; color:#94a3b8; margin-bottom:3px;">Page Type</label>
+            <input type="text" id="adV2PageTypeFilter" placeholder="e.g. pdf_viewer" onchange="loadAdsAnalyticsAdmin()" style="width:100%; padding:5px 8px; border-radius:7px; background:rgba(0,0,0,0.4); border:1px solid var(--admin-border); color:white; font-size:0.8rem;">
+          </div>
+          <div>
+            <label style="display:block; font-size:0.7rem; color:#94a3b8; margin-bottom:3px;">Subject</label>
+            <input type="text" id="adV2SubjectFilter" placeholder="e.g. DBMS / Computer" onchange="loadAdsAnalyticsAdmin()" style="width:100%; padding:5px 8px; border-radius:7px; background:rgba(0,0,0,0.4); border:1px solid var(--admin-border); color:white; font-size:0.8rem;">
+          </div>
+          <div>
+            <label style="display:block; font-size:0.7rem; color:#94a3b8; margin-bottom:3px;">Device</label>
+            <select id="adV2DeviceFilter" onchange="loadAdsAnalyticsAdmin()" style="width:100%; padding:6px 8px; border-radius:7px; background:rgba(0,0,0,0.4); border:1px solid var(--admin-border); color:white; font-size:0.8rem;">
+              <option value="ALL">All Devices</option>
+              <option value="desktop">Desktop</option>
+              <option value="mobile">Mobile</option>
+              <option value="tablet">Tablet</option>
+            </select>
+          </div>
+          <div style="display:flex; align-items:flex-end;">
+            <button type="button" onclick="window.resetAdsV2Filters()" style="width:100%; padding:6px 10px; border-radius:7px; background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.15); color:#cbd5e1; font-size:0.78rem; cursor:pointer;">Reset Filters</button>
+          </div>
+        </div>
+
+        <!-- SCHEMA V1 / V2 BREAK ANNOTATION & DATA QUALITY ALERT -->
+        <div id="adV2BreakBanner" style="background:rgba(56,189,248,0.08); border:1px solid rgba(56,189,248,0.3); border-radius:12px; padding:0.8rem 1rem; margin-bottom:1rem; font-size:0.8rem; color:#e0f2fe; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <div>
+            <strong style="color:#38bdf8;"><i class="ri-git-branch-line"></i> Schema Break Annotation:</strong>
+            <span id="adV2DeployDateLabel">Schema V2 reporting active from deployment date (Asia/Kolkata).</span>
+            <span style="color:#fbbf24; display:inline-block; margin-left:6px;">Historical Schema V1: click data available, impression denominator incomplete (CTR unreliable; never backfilled or deleted).</span>
+          </div>
+          <span id="adV2TimezoneBadge" style="background:rgba(16,185,129,0.15); border:1px solid rgba(16,185,129,0.35); color:#34d399; padding:3px 9px; border-radius:999px; font-size:0.73rem; font-weight:700;">Schema V2 &bull; Asia/Kolkata</span>
+        </div>
+        <div id="adV2AlertBanner" style="display:none; background:rgba(245,158,11,0.12); border:1px solid rgba(245,158,11,0.45); border-radius:12px; padding:0.8rem 1rem; margin-bottom:1rem; font-size:0.82rem; color:#fde68a;"></div>
+
+        <!-- SCHEMA V2 KPI CARDS -->
         <div class="stat-cards" style="margin-bottom:1.5rem;">
           <div class="stat-card">
-            <div class="stat-icon" style="background:rgba(245,158,11,0.15); color:#f59e0b;"><i class="ri-eye-line"></i></div>
+            <div class="stat-icon" style="background:rgba(245,158,11,0.15); color:#f59e0b;"><i class="ri-layout-grid-line"></i></div>
             <div class="stat-info">
-              <h3 id="statAdAppearances" style="color:#f59e0b;">0</h3>
-              <p>Total Ads Appear (Impressions)</p>
+              <h3 id="statV2Rendered" style="color:#f59e0b;">0</h3>
+              <p>Rendered Impressions (Distinct)</p>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon" style="background:rgba(56,189,248,0.15); color:#38bdf8;"><i class="ri-eye-line"></i></div>
+            <div class="stat-info">
+              <h3 id="statV2Viewable" style="color:#38bdf8;">0</h3>
+              <p>Viewable Impressions (&ge;50% / 1s)</p>
+              <div id="statV2ViewabilitySub" style="font-size:0.7rem; color:#94a3b8; margin-top:2px;">Viewability: 0% (0 / 0)</div>
             </div>
           </div>
           <div class="stat-card">
             <div class="stat-icon" style="background:rgba(239,68,68,0.15); color:#ef4444;"><i class="ri-cursor-line"></i></div>
             <div class="stat-info">
-              <h3 id="statAdClicks" style="color:#ef4444;">0</h3>
-              <p>Total Link Clicks</p>
+              <h3 id="statV2UniqueClicks" style="color:#ef4444;">0</h3>
+              <p>Unique Clicked Impressions</p>
+              <div id="statV2RawClicksSub" style="font-size:0.7rem; color:#94a3b8; margin-top:2px;">Raw Clicks: 0 &bull; Viewable Clicks: 0</div>
             </div>
           </div>
           <div class="stat-card">
             <div class="stat-icon" style="background:rgba(16,185,129,0.15); color:#10b981;"><i class="ri-percent-line"></i></div>
             <div class="stat-info">
-              <h3 id="statAdCTR" style="color:#10b981;">0.00%</h3>
-              <p>Average CTR (Click-Through Rate)</p>
+              <h3 id="statV2ViewableCtr" style="color:#10b981;">0.00%</h3>
+              <p>Viewable CTR % (Primary)</p>
+              <div id="statV2CtrSub" style="font-size:0.7rem; color:#94a3b8; margin-top:2px;">Num/Den: 0 / 0 &bull; Rendered CTR: 0.00%</div>
             </div>
           </div>
           <div class="stat-card">
-            <div class="stat-icon" style="background:rgba(99,102,241,0.15); color:#a5b4fc;"><i class="ri-time-line"></i></div>
+            <div class="stat-icon" style="background:rgba(168,85,247,0.15); color:#c084fc;"><i class="ri-pulse-line"></i></div>
             <div class="stat-info">
-              <h3 id="statAdScreentime" style="color:#a5b4fc;">0s</h3>
-              <p>Total User Destination Screentime</p>
+              <h3 id="statV2RollingCtr" style="color:#c084fc;">0.00%</h3>
+              <p>4-Week Rolling CTR %</p>
+              <div id="statV2RollingSub" style="font-size:0.7rem; color:#94a3b8; margin-top:2px;">Smoothed CTR: 0.00% &bull; Freq: 0.00</div>
             </div>
           </div>
           <div class="stat-card">
-            <div class="stat-icon" style="background:rgba(168,85,247,0.15); color:#c084fc;"><i class="ri-calculator-line"></i></div>
+            <div class="stat-icon" style="background:rgba(99,102,241,0.15); color:#a5b4fc;"><i class="ri-trophy-line"></i></div>
             <div class="stat-info">
-              <h3 id="statMeanImpressions" style="color:#c084fc;">0.0</h3>
-              <p>Arithmetic Mean Impressions / Period</p>
-            </div>
-          </div>
-          <div class="stat-card">
-            <div class="stat-icon" style="background:rgba(14,165,233,0.15); color:#38bdf8;"><i class="ri-functions"></i></div>
-            <div class="stat-info">
-              <h3 id="statClickProbability" style="color:#38bdf8;">0.0000</h3>
-              <p>Statistical Conversion Probability Score</p>
+              <h3 id="statV2Conversions" style="color:#a5b4fc;">0</h3>
+              <p>Attributed Conversions</p>
+              <div id="statV2ConvRateSub" style="font-size:0.7rem; color:#94a3b8; margin-top:2px;">Conv Rate: 0.00% (0 / 0)</div>
             </div>
           </div>
         </div>
-        <div style="background:rgba(15,23,42,0.9); border:1px solid var(--admin-border); border-radius:16px; padding:1.5rem; margin-bottom:1.5rem; box-shadow:0 10px 30px rgba(0,0,0,0.5); position:relative;">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem; flex-wrap:wrap; gap:10px;">
-            <h3 style="font-size:1.1rem; color:white; margin:0; display:flex; align-items:center; gap:8px;">
-              <i class="ri-stock-line" style="color:#f59e0b;"></i> Ad Analytics Trend Chart
+
+        <!-- 4 SEPARATE V2 PANELS: VOLUME CHART, CTR CHART, CHANNEL SHARE, DATA QUALITY -->
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(420px, 1fr)); gap:1rem; margin-bottom:1.2rem;">
+          <div style="background:rgba(15,23,42,0.9); border:1px solid var(--admin-border); border-radius:16px; padding:1.2rem;">
+            <h3 style="font-size:1rem; color:white; margin:0 0 0.75rem 0; display:flex; align-items:center; gap:8px;">
+              <i class="ri-bar-chart-2-line" style="color:#f59e0b;"></i> Delivery Volume (Impressions &amp; Clicks)
             </h3>
-            <div style="display:flex; gap:15px; font-size:0.8rem; font-weight:600; flex-wrap:wrap;">
-              <span style="color:#10b981; display:flex; align-items:center; gap:4px;"><span style="width:12px; height:3px; background:#10b981; display:inline-block; border-radius:2px;"></span> CTR % (Green Line)</span>
-              <span style="color:#f59e0b; display:flex; align-items:center; gap:4px;"><span style="width:12px; height:3px; background:#f59e0b; display:inline-block; border-radius:2px;"></span> Ads Appear (Yellow Line)</span>
-              <span style="color:#ef4444; display:flex; align-items:center; gap:4px;"><span style="width:8px; height:8px; background:#ef4444; border-radius:50%; display:inline-block;"></span> Link Clicks (Red Dots - Click to inspect User Links)</span>
+            <div style="position:relative; width:100%; height:270px;"><canvas id="adV2VolumeChart"></canvas></div>
+          </div>
+          <div style="background:rgba(15,23,42,0.9); border:1px solid var(--admin-border); border-radius:16px; padding:1.2rem;">
+            <h3 style="font-size:1rem; color:white; margin:0 0 0.75rem 0; display:flex; align-items:center; gap:8px;">
+              <i class="ri-line-chart-fill" style="color:#10b981;"></i> Viewable CTR %, Rendered CTR % &amp; Viewability Rate (No 100% Cap)
+            </h3>
+            <div style="position:relative; width:100%; height:270px;"><canvas id="adV2CtrChart"></canvas></div>
+          </div>
+        </div>
+
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(420px, 1fr)); gap:1rem; margin-bottom:1.5rem;">
+          <div style="background:rgba(15,23,42,0.9); border:1px solid var(--admin-border); border-radius:16px; padding:1.2rem;">
+            <h3 style="font-size:1rem; color:white; margin:0 0 0.75rem 0; display:flex; align-items:center; gap:8px;">
+              <i class="ri-pie-chart-2-line" style="color:#38bdf8;"></i> Destination Channel Share &amp; Viewable CTR
+            </h3>
+            <div style="position:relative; width:100%; height:230px; margin-bottom:0.8rem;"><canvas id="adV2ChannelChart"></canvas></div>
+            <div style="overflow-x:auto;">
+              <table class="data-table" style="font-size:0.78rem;">
+                <thead>
+                  <tr style="border-bottom:1px solid var(--admin-border); color:var(--admin-text-muted);">
+                    <th style="padding:0.45rem;">Channel</th>
+                    <th style="padding:0.45rem;">Viewable</th>
+                    <th style="padding:0.45rem;">Unique Clicks</th>
+                    <th style="padding:0.45rem;">Viewable CTR (Num/Den)</th>
+                    <th style="padding:0.45rem;">Imp Share %</th>
+                    <th style="padding:0.45rem;">Click Share %</th>
+                  </tr>
+                </thead>
+                <tbody id="adV2ChannelTableBody">
+                  <tr><td colspan="6" style="text-align:center; padding:1rem; color:#64748b;">Loading channels...</td></tr>
+                </tbody>
+              </table>
             </div>
           </div>
-          <div style="position:relative; width:100%; height:340px;">
+
+          <div style="background:rgba(15,23,42,0.9); border:1px solid var(--admin-border); border-radius:16px; padding:1.2rem;">
+            <h3 style="font-size:1rem; color:white; margin:0 0 0.75rem 0; display:flex; align-items:center; gap:8px;">
+              <i class="ri-shield-check-line" style="color:#f43f5e;"></i> Schema V2 Data Quality &amp; Integrity Panel
+            </h3>
+            <p style="font-size:0.76rem; color:#94a3b8; margin:0 0 0.85rem 0;">Excluded from primary CTR performance numerators/denominators; retained here for AdsOps integrity monitoring.</p>
+            <div id="adV2QualityPanel" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:8px;">
+              <div style="background:rgba(255,255,255,0.03); border:1px solid var(--admin-border); border-radius:10px; padding:0.75rem;">
+                <div style="font-size:0.72rem; color:#94a3b8;">Orphan Click Rate</div>
+                <div id="dqOrphanRate" style="font-size:1.15rem; font-weight:700; color:#fbbf24;">0.00%</div>
+                <div id="dqOrphanSub" style="font-size:0.68rem; color:#64748b;">0 / 0 raw clicks</div>
+              </div>
+              <div style="background:rgba(255,255,255,0.03); border:1px solid var(--admin-border); border-radius:10px; padding:0.75rem;">
+                <div style="font-size:0.72rem; color:#94a3b8;">Duplicate Event Rate</div>
+                <div id="dqDuplicateRate" style="font-size:1.15rem; font-weight:700; color:#38bdf8;">0.00%</div>
+                <div id="dqDuplicateSub" style="font-size:0.68rem; color:#64748b;">0 / 0 events</div>
+              </div>
+              <div style="background:rgba(255,255,255,0.03); border:1px solid var(--admin-border); border-radius:10px; padding:0.75rem;">
+                <div style="font-size:0.72rem; color:#94a3b8;">Repeat Click Rate</div>
+                <div id="dqRepeatRate" style="font-size:1.15rem; font-weight:700; color:#c084fc;">0.00%</div>
+                <div id="dqRepeatSub" style="font-size:0.68rem; color:#64748b;">Extra clicks on same imp</div>
+              </div>
+              <div style="background:rgba(255,255,255,0.03); border:1px solid var(--admin-border); border-radius:10px; padding:0.75rem;">
+                <div style="font-size:0.72rem; color:#94a3b8;">Internal / Test Share</div>
+                <div id="dqInternalRate" style="font-size:1.15rem; font-weight:700; color:#a5b4fc;">0.00%</div>
+                <div id="dqInternalSub" style="font-size:0.68rem; color:#64748b;">Admin/internal traffic excluded</div>
+              </div>
+              <div style="background:rgba(255,255,255,0.03); border:1px solid var(--admin-border); border-radius:10px; padding:0.75rem;">
+                <div style="font-size:0.72rem; color:#94a3b8;">Fast Click Rate (&lt;1s Viewable)</div>
+                <div id="dqFastRate" style="font-size:1.15rem; font-weight:700; color:#fb7185;">0.00%</div>
+                <div id="dqFastSub" style="font-size:0.68rem; color:#64748b;">Included in Rendered CTR only</div>
+              </div>
+              <div style="background:rgba(255,255,255,0.03); border:1px solid var(--admin-border); border-radius:10px; padding:0.75rem;">
+                <div style="font-size:0.72rem; color:#94a3b8;">Known Bots / Automated</div>
+                <div id="dqBotsCount" style="font-size:1.15rem; font-weight:700; color:#f87171;">0</div>
+                <div style="font-size:0.68rem; color:#64748b;">Excluded at ingestion</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- WEEKLY TABLE WITH RAW NUMERATORS & DENOMINATORS -->
+        <div style="background:rgba(15,23,42,0.9); border:1px solid var(--admin-border); border-radius:16px; padding:1.2rem; margin-bottom:1.5rem; overflow-x:auto;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:0.8rem;">
+            <h3 style="font-size:1.05rem; color:white; margin:0; display:flex; align-items:center; gap:8px;"><i class="ri-calendar-check-line" style="color:#10b981;"></i> Schema V2 Weekly Performance Table (IST &bull; Raw Numerator / Denominator)</h3>
+            <button type="button" onclick="window.exportAdsV2WeeklyCsv()" class="btn-action primary" style="padding:4px 10px; font-size:0.75rem;"><i class="ri-file-excel-2-line"></i> Download CSV</button>
+          </div>
+          <table class="data-table" style="font-size:0.8rem;">
+            <thead>
+              <tr style="border-bottom:1px solid var(--admin-border); color:var(--admin-text-muted);">
+                <th style="padding:0.6rem;">ISO Week (IST)</th>
+                <th style="padding:0.6rem;">Rendered Imp</th>
+                <th style="padding:0.6rem;">Viewable Imp</th>
+                <th style="padding:0.6rem;">Viewability %</th>
+                <th style="padding:0.6rem;">Unique Clicked Imp</th>
+                <th style="padding:0.6rem;">Viewable CTR % (Num/Den)</th>
+                <th style="padding:0.6rem;">Rendered CTR %</th>
+                <th style="padding:0.6rem;">Conversions (Conv %)</th>
+                <th style="padding:0.6rem;">Quality Status</th>
+              </tr>
+            </thead>
+            <tbody id="adV2WeeklyTableBody">
+              <tr><td colspan="9" style="text-align:center; padding:1.2rem; color:var(--admin-text-muted);">Loading V2 weekly telemetry...</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- CAMPAIGN GOVERNANCE & SOV TABLE + AUDIT LOGS -->
+        <div style="background:rgba(15,23,42,0.9); border:1px solid var(--admin-border); border-radius:16px; padding:1.2rem; margin-bottom:1.5rem; overflow-x:auto;">
+          <h3 style="font-size:1.05rem; color:white; margin:0 0 0.8rem 0; display:flex; align-items:center; gap:8px;"><i class="ri-settings-4-line" style="color:#a5b4fc;"></i> Campaign Governance, Share of Voice (SoV) &amp; Pacing</h3>
+          <table class="data-table" style="font-size:0.8rem;">
+            <thead>
+              <tr style="border-bottom:1px solid var(--admin-border); color:var(--admin-text-muted);">
+                <th style="padding:0.6rem;">Campaign</th>
+                <th style="padding:0.6rem;">Kind &amp; Disclosure</th>
+                <th style="padding:0.6rem;">Channel</th>
+                <th style="padding:0.6rem;">Viewable Imp</th>
+                <th style="padding:0.6rem;">Viewable CTR (Num/Den)</th>
+                <th style="padding:0.6rem;">Actual SoV / Pacing</th>
+                <th style="padding:0.6rem;">Priority / Boost</th>
+                <th style="padding:0.6rem;">Action</th>
+              </tr>
+            </thead>
+            <tbody id="adV2CampaignGovTableBody">
+              <tr><td colspan="8" style="text-align:center; padding:1.2rem; color:var(--admin-text-muted);">Loading campaign governance table...</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div style="background:rgba(15,23,42,0.9); border:1px solid var(--admin-border); border-radius:16px; padding:1.2rem; margin-bottom:1.5rem; overflow-x:auto;">
+          <h3 style="font-size:1.05rem; color:white; margin:0 0 0.8rem 0; display:flex; align-items:center; gap:8px;"><i class="ri-history-line" style="color:#f59e0b;"></i> Campaign Governance Audit Log</h3>
+          <table class="data-table" style="font-size:0.78rem;">
+            <thead>
+              <tr style="border-bottom:1px solid var(--admin-border); color:var(--admin-text-muted);">
+                <th style="padding:0.55rem;">Timestamp</th>
+                <th style="padding:0.55rem;">Action</th>
+                <th style="padding:0.55rem;">Campaign ID</th>
+                <th style="padding:0.55rem;">Actor</th>
+                <th style="padding:0.55rem;">Note</th>
+              </tr>
+            </thead>
+            <tbody id="adV2AuditLogBody">
+              <tr><td colspan="5" style="text-align:center; padding:1rem; color:var(--admin-text-muted);">No governance audit entries recorded yet.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- SCHEMA V1 LEGACY REFERENCE SECTION (PRESERVED & LABELED CTR-UNRELIABLE) -->
+        <div style="background:rgba(15,23,42,0.9); border:1px solid rgba(245,158,11,0.35); border-radius:16px; padding:1.2rem; margin-bottom:1.5rem;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.8rem; flex-wrap:wrap; gap:8px;">
+            <div>
+              <h3 style="font-size:1.05rem; color:#fde68a; margin:0; display:flex; align-items:center; gap:8px;">
+                <i class="ri-archive-line" style="color:#f59e0b;"></i> Schema V1 Legacy Reference (Historical Click Data — Impression Denominator Incomplete)
+              </h3>
+              <p style="font-size:0.76rem; color:#94a3b8; margin:3px 0 0 0;">Preserved read-only for historical continuity. Do not use Schema V1 CTR for channel performance comparison.</p>
+            </div>
+            <div style="display:flex; gap:12px; font-size:0.78rem;">
+              <span>V1 Appear: <strong id="statAdAppearances" style="color:#f59e0b;">0</strong></span>
+              <span>V1 Clicks: <strong id="statAdClicks" style="color:#ef4444;">0</strong></span>
+              <span>V1 CTR (Unreliable): <strong id="statAdCTR" style="color:#10b981;">0.00%</strong></span>
+              <span>Screentime: <strong id="statAdScreentime" style="color:#a5b4fc;">0s</strong></span>
+              <span id="statMeanImpressions" style="display:none;">0.0</span>
+              <span id="statClickProbability" style="display:none;">0.0000</span>
+            </div>
+          </div>
+          <div style="position:relative; width:100%; height:260px;">
             <canvas id="adAnalyticsChart"></canvas>
             <div id="chartClickableUserModal" style="display:none; position:absolute; top:20px; right:20px; z-index:100; background:rgba(15,23,42,0.96); border:1px solid rgba(139,92,246,0.4); border-radius:14px; padding:12px 16px; max-width:320px; box-shadow:0 12px 35px rgba(0,0,0,0.7); font-size:0.82rem; backdrop-filter:blur(10px);">
               <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; border-bottom:1px solid rgba(255,255,255,0.1); padding-bottom:6px;">
                 <span id="popoverDate" style="font-weight:700; color:#a78bfa;">Date Inspector</span>
                 <button onclick="document.getElementById('chartClickableUserModal').style.display='none'" style="background:none; border:none; color:#94a3b8; cursor:pointer; font-size:1rem;"><i class="ri-close-line"></i></button>
               </div>
-              <div id="popoverContent" style="display:flex; flex-direction:column; gap:6px; max-height:220px; overflow-y:auto;">
-              </div>
+              <div id="popoverContent" style="display:flex; flex-direction:column; gap:6px; max-height:220px; overflow-y:auto;"></div>
             </div>
           </div>
-          <p style="font-size:0.78rem; color:var(--admin-text-muted); margin-top:8px; text-align:center;"><i class="ri-information-line"></i> Tip: Click on any dot on the graph to open an interactive popover with clickable profile and destination links!</p>
         </div>
         <div style="background:rgba(15,23,42,0.9); border:1px solid var(--admin-border); border-radius:16px; padding:1.2rem; margin-bottom:1.5rem; overflow-x:auto;">
           <h3 style="font-size:1.1rem; color:white; margin-bottom:1rem; display:flex; align-items:center; gap:8px;"><i class="ri-user-search-line" style="color:#60a5fa;"></i> User-Wise Visitor Telemetry Analytics</h3>
@@ -2182,14 +2421,95 @@
           </div>
         </div>
       </section>
+      <!-- CAMPAIGN GOVERNANCE MODAL -->
+      <div id="adGovernanceModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.85); z-index:9999; align-items:center; justify-content:center; padding:1rem; backdrop-filter:blur(8px);">
+        <div style="background:#0f172a; border:1px solid rgba(255,255,255,0.15); border-radius:16px; max-width:520px; width:100%; max-height:90vh; overflow-y:auto; padding:1.5rem; box-shadow:0 25px 60px rgba(0,0,0,0.85);">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
+            <h3 style="color:white; margin:0; font-size:1.15rem;"><i class="ri-settings-4-line" style="color:#a5b4fc;"></i> Campaign Governance &amp; Fairness</h3>
+            <button type="button" onclick="window.closeAdGovernanceModal()" style="background:transparent; border:none; color:#94a3b8; font-size:1.3rem; cursor:pointer;"><i class="ri-close-line"></i></button>
+          </div>
+          <input type="hidden" id="govCampaignId" value="">
+          <div style="font-size:0.85rem; color:#cbd5e1; margin-bottom:1rem;">Campaign: <strong id="govCampaignTitle" style="color:white;"></strong></div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:0.9rem;">
+            <div>
+              <label style="color:#94a3b8; font-size:0.76rem; display:block; margin-bottom:4px;">Campaign Kind (Billing &amp; Label)</label>
+              <select id="govCampaignKind" style="width:100%; padding:0.55rem; border-radius:8px; background:rgba(15,23,42,0.95); border:1px solid rgba(255,255,255,0.2); color:white; font-size:0.85rem;">
+                <option value="house">House (Recommended &bull; ₹0 Non-Billed)</option>
+                <option value="contributor_billed">Contributor Billed (Sponsored)</option>
+                <option value="sponsored">Sponsored / Partnership</option>
+              </select>
+            </div>
+            <div>
+              <label style="color:#94a3b8; font-size:0.76rem; display:block; margin-bottom:4px;">Status</label>
+              <select id="govCampaignStatus" style="width:100%; padding:0.55rem; border-radius:8px; background:rgba(15,23,42,0.95); border:1px solid rgba(255,255,255,0.2); color:white; font-size:0.85rem;">
+                <option value="Approved">Approved</option>
+                <option value="Paused">Paused</option>
+                <option value="Pending">Pending</option>
+                <option value="Rejected">Rejected</option>
+              </select>
+            </div>
+            <div>
+              <label style="color:#94a3b8; font-size:0.76rem; display:block; margin-bottom:4px;">Priority (0.0 - 1.0)</label>
+              <input type="number" id="govPriority" min="0" max="1" step="0.05" value="0.5" style="width:100%; padding:0.55rem; border-radius:8px; background:rgba(15,23,42,0.95); border:1px solid rgba(255,255,255,0.2); color:white; font-size:0.85rem;">
+            </div>
+            <div>
+              <label style="color:#94a3b8; font-size:0.76rem; display:block; margin-bottom:4px;">Manual Boost (0.0 - 1.0)</label>
+              <input type="number" id="govManualBoost" min="0" max="1" step="0.05" value="0" style="width:100%; padding:0.55rem; border-radius:8px; background:rgba(15,23,42,0.95); border:1px solid rgba(255,255,255,0.2); color:white; font-size:0.85rem;">
+            </div>
+            <div>
+              <label style="color:#94a3b8; font-size:0.76rem; display:block; margin-bottom:4px;">Start Date (YYYY-MM-DD)</label>
+              <input type="date" id="govStartDate" style="width:100%; padding:0.5rem; border-radius:8px; background:rgba(15,23,42,0.95); border:1px solid rgba(255,255,255,0.2); color:white; font-size:0.82rem;">
+            </div>
+            <div>
+              <label style="color:#94a3b8; font-size:0.76rem; display:block; margin-bottom:4px;">End Date (YYYY-MM-DD)</label>
+              <input type="date" id="govEndDate" style="width:100%; padding:0.5rem; border-radius:8px; background:rgba(15,23,42,0.95); border:1px solid rgba(255,255,255,0.2); color:white; font-size:0.82rem;">
+            </div>
+          </div>
+          <div style="margin-bottom:0.9rem;">
+            <label style="color:#94a3b8; font-size:0.76rem; display:block; margin-bottom:4px;">Target Daily Share of Voice % (0 - 100)</label>
+            <input type="number" id="govTargetSov" min="0" max="100" step="1" value="10" style="width:100%; padding:0.55rem; border-radius:8px; background:rgba(15,23,42,0.95); border:1px solid rgba(255,255,255,0.2); color:white; font-size:0.85rem;">
+          </div>
+          <div style="margin-bottom:1rem;">
+            <label style="color:#94a3b8; font-size:0.76rem; display:block; margin-bottom:4px;">Audit Log Reason / Note *</label>
+            <textarea id="govAuditNote" rows="2" placeholder="Reason for kind, priority, boost, or schedule change..." style="width:100%; padding:0.55rem; border-radius:8px; background:rgba(15,23,42,0.95); border:1px solid rgba(255,255,255,0.2); color:white; font-size:0.83rem;"></textarea>
+          </div>
+          <div style="display:flex; justify-content:flex-end; gap:10px;">
+            <button type="button" onclick="window.closeAdGovernanceModal()" style="padding:0.55rem 1.1rem; border-radius:8px; background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.15); color:#cbd5e1; cursor:pointer;">Cancel</button>
+            <button type="button" onclick="window.submitAdGovernance()" style="padding:0.55rem 1.2rem; border-radius:8px; background:linear-gradient(135deg,#6366f1,#8b5cf6); border:none; color:white; font-weight:700; cursor:pointer;">Save &amp; Log Audit</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- METRIC DICTIONARY MODAL -->
+      <div id="adsV2DictionaryModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.85); z-index:9999; align-items:center; justify-content:center; padding:1rem; backdrop-filter:blur(8px);">
+        <div style="background:#0f172a; border:1px solid rgba(255,255,255,0.15); border-radius:16px; max-width:740px; width:100%; max-height:88vh; overflow-y:auto; padding:1.5rem; box-shadow:0 25px 60px rgba(0,0,0,0.85); color:#cbd5e1; font-size:0.83rem; line-height:1.55;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
+            <h3 style="color:white; margin:0; font-size:1.15rem;"><i class="ri-book-open-line" style="color:#a78bfa;"></i> Schema V2 Metric Dictionary &amp; Rules</h3>
+            <button type="button" onclick="document.getElementById('adsV2DictionaryModal').style.display='none'" style="background:transparent; border:none; color:#94a3b8; font-size:1.3rem; cursor:pointer;"><i class="ri-close-line"></i></button>
+          </div>
+          <ul style="padding-left:1.2rem; margin:0; display:flex; flex-direction:column; gap:8px;">
+            <li><strong>Rendered Impressions:</strong> <code>COUNT DISTINCT impression_id</code> where <code>event_type = ad_rendered</code> (1 per rendered card slot).</li>
+            <li><strong>Viewable Impressions:</strong> <code>COUNT DISTINCT impression_id</code> where <code>event_type = ad_viewable</code> (&ge;50% area in-focus for &ge;1 continuous second).</li>
+            <li><strong>Viewability Rate %:</strong> <code>(Viewable Impressions / Rendered Impressions) &times; 100</code>.</li>
+            <li><strong>Unique Clicked Viewable Impressions:</strong> <code>COUNT DISTINCT impression_id</code> where a valid, non-bot, non-internal <code>ad_click</code> matches an <code>ad_viewable</code> impression.</li>
+            <li><strong>Viewable CTR %:</strong> <code>(Unique Clicked Viewable Impressions / Viewable Impressions) &times; 100</code>. Never capped at 100%; values &gt;100% raise a Data Quality Error; Viewable Impressions &lt;100 raise a Low-Sample Warning.</li>
+            <li><strong>Rendered CTR %:</strong> <code>(Unique Clicked Rendered Impressions / Rendered Impressions) &times; 100</code> (includes valid fast clicks before 1s viewability threshold).</li>
+            <li><strong>4-Week Rolling CTR %:</strong> <code>SUM(Last 4 Weeks Unique Clicked Viewable) / SUM(Last 4 Weeks Viewable) &times; 100</code> (never average daily/weekly %).</li>
+            <li><strong>Smoothed CTR:</strong> Bayesian estimate <code>(Unique Clicked Viewable + 100 &times; 0.02) / (Viewable + 100)</code> for fair low-volume rotation.</li>
+            <li><strong>Data Quality Diagnostics:</strong> Orphan Click Rate (clicks without matching rendered impression), Duplicate Event Rate (retried <code>event_id</code>s), Repeat Click Rate (<code>(Raw - Unique) / Raw</code>), Internal/Test Traffic Share, Fast Click Rate (clicks before viewability).</li>
+            <li><strong>Reporting Timezone &amp; Schema V1 Break:</strong> Fixed <code>Asia/Kolkata</code> (IST). Schema V1 records are retained read-only with incomplete impressions and are excluded from Schema V2 CTR.</li>
+          </ul>
+        </div>
+      </div>
+
       <section id="view-ads-monetization" class="view-section">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:1.5rem;">
           <div>
             <h2 style="font-size:1.5rem; color:white; font-weight:700; display:flex; align-items:center; gap:10px;">
-              <i class="ri-money-dollar-circle-line" style="color:#f59e0b;"></i> Native Ads Monetization & Contributor Charges Ledger
+              <i class="ri-money-dollar-circle-line" style="color:#f59e0b;"></i> Native Ads Monetization &amp; Contributor Charges Ledger
             </h2>
             <p style="color:var(--admin-text-muted); font-size:0.85rem; margin-top:2px;">
-              Monthly cycle ledger based on ₹24 per genuine hover and ₹40 per genuine visit, with verified contributor discount tiers.
+              Monthly <code style="color:#38bdf8;">Asia/Kolkata (IST)</code> cycle ledger: ₹24/₹12 genuine hover &bull; ₹40/₹20 genuine visit &bull; House campaigns strictly ₹0 Non-Billed.
             </p>
           </div>
           <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
@@ -2251,6 +2571,7 @@
             <div style="margin-bottom:6px;">Contributor Rates: <strong style="color:#fbbf24;">₹24 / hover</strong> (&ge;5s dwell) &bull; <strong style="color:#38bdf8;">₹40 / visit</strong> (Safe Gateway). Guest Rates (50% reduced): <strong style="color:#fbbf24;">₹12 / hover</strong> &bull; <strong style="color:#38bdf8;">₹20 / visit</strong>.</div>
             <div style="margin-bottom:6px;"><strong style="color:#ffffff;">Strict Single Engagement Rule:</strong> For each unique verified user or guest, strictly 1 interaction (hover OR click, whichever occurs earlier) per ad per month cycle is billable. Subsequent entries are rejected.</div>
             <div style="margin-bottom:6px;"><strong style="color:#ffffff;">Strict Portfolio Discount:</strong> Discount applies across all charges: <strong>20%</strong> (&ge;3 Public docs), <strong>40%</strong> (&ge;10 docs + 5 Assignment + 5 Practical), <strong>60%</strong> (&ge;25 docs + 12 Assignment + 12 Practical), <strong>80%</strong> (&ge;75 docs + 25 Assignment + 25 Practical), <strong>100%</strong> (&ge;120 docs + 45 Assignment + 45 Practical).</div>
+            <div style="margin-bottom:6px;"><strong style="color:#ffffff;">House vs Contributor-Billed Separation:</strong> Internal/Admin house cards (<code style="color:#34d399;">campaign_kind: "house"</code>) are strictly <strong style="color:#34d399;">₹0 Non-Billed</strong>. Only <code style="color:#fbbf24;">contributor_billed</code> campaigns accrue hover/visit charges in fixed <code style="color:#38bdf8;">Asia/Kolkata (IST)</code> calendar cycles.</div>
             <div><strong style="color:#ffffff;">Anti-Anomaly Shield:</strong> Rapid repeated ad interactions (&lt; 12 hrs gap) purge ad billing logs and impose a 15-day account flag. Admin accounts (its.akshatnetworkhub23@gmail.com, etc.) are strictly excluded.</div>
           </div>
         </div>

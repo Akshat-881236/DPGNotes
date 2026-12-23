@@ -3321,16 +3321,359 @@ window.blockSelectedAdsGroup = async function() {
   } catch(e) { alert("Batch block error: " + e.message); }
 };
 let adAnalyticsChartInstance = null;
+let adV2VolumeChartInstance = null;
+let adV2CtrChartInstance = null;
+let adV2ChannelChartInstance = null;
+let _adsV2LastReport = null;
+
+function getAdminAuthHeaders(extra = {}) {
+  const token = localStorage.getItem("adminToken") || "";
+  return token ? { ...extra, Authorization: `Bearer ${token}` } : { ...extra };
+}
+
+function escapeAdminHtml(str) {
+  return String(str == null ? "" : str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function renderAdsV2Dashboard(v2Data, granularity) {
+  _adsV2LastReport = v2Data || null;
+  if (!v2Data || !v2Data.success) return;
+  const sum = v2Data.summary || {};
+  const dq = v2Data.data_quality || {};
+
+  const deployEl = document.getElementById("adV2DeployDateLabel");
+  if (deployEl) {
+    deployEl.textContent = `Schema V2 active from ${v2Data.v2_deployment_date_ist || 'deployment date'} (${v2Data.timezone || 'Asia/Kolkata'}).`;
+  }
+
+  const alertEl = document.getElementById("adV2AlertBanner");
+  if (alertEl) {
+    const msgs = [];
+    if (sum.ctr_data_quality_error) {
+      msgs.push(`<strong><i class="ri-error-warning-fill"></i> Data Quality Error:</strong> ${(sum.data_quality_errors || []).join(' | ') || 'Matched CTR exceeded 100% — raw numerator/denominator shown without capping.'}`);
+    }
+    if (sum.low_sample) {
+      msgs.push(`<strong><i class="ri-alert-line"></i> Low Sample Warning:</strong> Viewable Impressions (${sum.viewable_impressions || 0}) are below 100. Use 4-Week Rolling CTR &amp; Smoothed CTR for decisions.`);
+    }
+    if (msgs.length > 0) {
+      alertEl.style.display = "block";
+      alertEl.style.borderColor = sum.ctr_data_quality_error ? "rgba(239,68,68,0.65)" : "rgba(245,158,11,0.45)";
+      alertEl.style.background = sum.ctr_data_quality_error ? "rgba(239,68,68,0.14)" : "rgba(245,158,11,0.12)";
+      alertEl.style.color = sum.ctr_data_quality_error ? "#fecaca" : "#fde68a";
+      alertEl.innerHTML = msgs.join("<br>");
+    } else {
+      alertEl.style.display = "none";
+    }
+  }
+
+  const setText = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+  setText("statV2Rendered", (sum.rendered_impressions || 0).toLocaleString());
+  setText("statV2Viewable", (sum.viewable_impressions || 0).toLocaleString());
+  setText("statV2ViewabilitySub", `Viewability: ${sum.viewability_rate_pct || 0}% (${sum.viewable_impressions || 0} / ${sum.rendered_impressions || 0})`);
+  setText("statV2UniqueClicks", (sum.unique_clicked_impressions || 0).toLocaleString());
+  setText("statV2RawClicksSub", `Raw Valid Clicks: ${sum.raw_clicks || 0} • Viewable Matched: ${sum.unique_clicked_viewable_impressions || 0}`);
+  setText("statV2ViewableCtr", `${Number(sum.viewable_ctr_pct || 0).toFixed(2)}%`);
+  setText("statV2CtrSub", `Num/Den: ${sum.unique_clicked_viewable_impressions || 0} / ${sum.viewable_impressions || 0} • Rendered CTR: ${Number(sum.rendered_ctr_pct || 0).toFixed(2)}% (${sum.unique_clicked_rendered_impressions || 0} / ${sum.rendered_impressions || 0})`);
+  setText("statV2RollingCtr", `${Number(sum.rolling_4w_ctr_pct || 0).toFixed(2)}%`);
+  setText("statV2RollingSub", `4W: ${sum.rolling_4w_numerator || 0}/${sum.rolling_4w_denominator || 0} • Smoothed: ${((sum.smoothed_ctr || 0) * 100).toFixed(2)}% • Freq: ${Number(sum.frequency || 0).toFixed(2)}`);
+  setText("statV2Conversions", (sum.attributed_conversions || 0).toLocaleString());
+  setText("statV2ConvRateSub", `Conv Rate: ${Number(sum.conversion_rate_pct || 0).toFixed(2)}% (${sum.attributed_conversions || 0} / ${sum.unique_clicked_impressions || 0})`);
+
+  setText("dqOrphanRate", `${Number(dq.orphan_click_rate_pct || 0).toFixed(2)}%`);
+  setText("dqOrphanSub", `${dq.orphan_clicks || 0} orphan / ${dq.orphan_clicks || 0} + matched clicks`);
+  setText("dqDuplicateRate", `${Number(dq.duplicate_event_rate_pct || 0).toFixed(2)}%`);
+  setText("dqDuplicateSub", `${dq.duplicate_event_records || 0} dup / ${dq.total_event_records || 0} events`);
+  setText("dqRepeatRate", `${Number(dq.repeat_click_rate_pct || 0).toFixed(2)}%`);
+  setText("dqRepeatSub", `${dq.repeat_clicks || 0} repeat clicks excluded from unique CTR`);
+  setText("dqInternalRate", `${Number(dq.internal_traffic_share_pct || 0).toFixed(2)}%`);
+  setText("dqInternalSub", `${dq.internal_or_test_events || 0} internal/admin events excluded`);
+  setText("dqFastRate", `${Number(dq.fast_click_rate_pct || 0).toFixed(2)}%`);
+  setText("dqFastSub", `${dq.fast_clicks || 0} pre-viewability clicks`);
+  setText("dqBotsCount", (dq.bot_events_excluded || 0).toLocaleString());
+
+  const buckets = (granularity === "daily" ? v2Data.daily : v2Data.weekly) || [];
+  const labels = buckets.map(b => b.bucket || b.week || "");
+  if (typeof Chart !== "undefined") {
+    const volCtx = document.getElementById("adV2VolumeChart")?.getContext("2d");
+    if (volCtx) {
+      if (adV2VolumeChartInstance) adV2VolumeChartInstance.destroy();
+      adV2VolumeChartInstance = new Chart(volCtx, {
+        type: "bar",
+        data: {
+          labels,
+          datasets: [
+            { label: "Rendered Impressions", data: buckets.map(b => b.rendered_impressions || 0), backgroundColor: "rgba(245,158,11,0.55)", borderColor: "#f59e0b", borderWidth: 1 },
+            { label: "Viewable Impressions", data: buckets.map(b => b.viewable_impressions || 0), backgroundColor: "rgba(56,189,248,0.65)", borderColor: "#38bdf8", borderWidth: 1 },
+            { label: "Unique Clicked Imp", data: buckets.map(b => b.unique_clicked_impressions || 0), backgroundColor: "rgba(16,185,129,0.75)", borderColor: "#10b981", borderWidth: 1 },
+            { label: "Raw Valid Clicks", data: buckets.map(b => b.raw_clicks || 0), backgroundColor: "rgba(239,68,68,0.55)", borderColor: "#ef4444", borderWidth: 1 }
+          ]
+        },
+        options: { responsive: true, maintainAspectRatio: false, scales: { x: { ticks: { color: "#94a3b8" } }, y: { beginAtZero: true, ticks: { color: "#94a3b8" } } }, plugins: { legend: { labels: { color: "#cbd5e1", font: { size: 11 } } } } }
+      });
+    }
+
+    const ctrCtx = document.getElementById("adV2CtrChart")?.getContext("2d");
+    if (ctrCtx) {
+      if (adV2CtrChartInstance) adV2CtrChartInstance.destroy();
+      adV2CtrChartInstance = new Chart(ctrCtx, {
+        type: "line",
+        data: {
+          labels,
+          datasets: [
+            { label: "Viewable CTR %", data: buckets.map(b => b.viewable_ctr_pct || 0), borderColor: "#10b981", backgroundColor: "#10b981", borderWidth: 2.5, tension: 0.25 },
+            { label: "Rendered CTR %", data: buckets.map(b => b.rendered_ctr_pct || 0), borderColor: "#a78bfa", backgroundColor: "#a78bfa", borderWidth: 2, borderDash: [4, 4], tension: 0.25 },
+            { label: "Viewability Rate %", data: buckets.map(b => b.viewability_rate_pct || 0), borderColor: "#38bdf8", backgroundColor: "#38bdf8", borderWidth: 2, tension: 0.25 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: { x: { ticks: { color: "#94a3b8" } }, y: { beginAtZero: true, ticks: { color: "#10b981", callback: v => v + "%" } } },
+          plugins: {
+            legend: { labels: { color: "#cbd5e1", font: { size: 11 } } },
+            tooltip: {
+              callbacks: {
+                afterLabel: (ctx) => {
+                  const b = buckets[ctx.dataIndex];
+                  if (!b) return "";
+                  return `Num/Den: ${b.unique_clicked_viewable_impressions || 0}/${b.viewable_impressions || 0}${b.low_sample ? " [LOW SAMPLE <100]" : ""}`;
+                }
+              }
+            }
+          }
+        }
+      });
+    }
+
+    const chObj = v2Data.channels || {};
+    const chKeys = Object.keys(chObj);
+    const chCtx = document.getElementById("adV2ChannelChart")?.getContext("2d");
+    if (chCtx) {
+      if (adV2ChannelChartInstance) adV2ChannelChartInstance.destroy();
+      adV2ChannelChartInstance = new Chart(chCtx, {
+        type: "bar",
+        data: {
+          labels: chKeys.map(k => k.toUpperCase()),
+          datasets: [
+            { label: "Impression Share %", data: chKeys.map(k => chObj[k].impression_share_pct || 0), backgroundColor: "rgba(56,189,248,0.65)" },
+            { label: "Click Share %", data: chKeys.map(k => chObj[k].click_share_pct || 0), backgroundColor: "rgba(245,158,11,0.7)" },
+            { label: "Viewable CTR %", data: chKeys.map(k => chObj[k].viewable_ctr_pct || 0), backgroundColor: "rgba(16,185,129,0.75)" }
+          ]
+        },
+        options: { responsive: true, maintainAspectRatio: false, scales: { x: { ticks: { color: "#94a3b8" } }, y: { beginAtZero: true, ticks: { color: "#94a3b8", callback: v => v + "%" } } }, plugins: { legend: { labels: { color: "#cbd5e1", font: { size: 11 } } } } }
+      });
+    }
+  }
+
+  const chTbody = document.getElementById("adV2ChannelTableBody");
+  if (chTbody) {
+    const entries = Object.entries(v2Data.channels || {});
+    chTbody.innerHTML = entries.map(([ch, c]) => `
+      <tr style="border-bottom:1px solid rgba(255,255,255,0.05);">
+        <td style="padding:0.45rem; font-weight:700; color:white; text-transform:uppercase;">${escapeAdminHtml(ch)}</td>
+        <td style="padding:0.45rem; color:#38bdf8;">${c.viewable_impressions || 0}</td>
+        <td style="padding:0.45rem; color:#f59e0b;">${c.unique_clicked_impressions || 0}</td>
+        <td style="padding:0.45rem; color:#10b981; font-weight:700;">${Number(c.viewable_ctr_pct || 0).toFixed(2)}% <span style="font-size:0.7rem; color:#94a3b8;">(${c.unique_clicked_viewable_impressions || 0}/${c.viewable_impressions || 0})</span>${c.low_sample ? ' <span style="font-size:0.65rem; background:rgba(245,158,11,0.2); color:#fbbf24; padding:1px 5px; border-radius:4px;">Low Sample</span>' : ''}</td>
+        <td style="padding:0.45rem;">${Number(c.impression_share_pct || 0).toFixed(1)}%</td>
+        <td style="padding:0.45rem;">${Number(c.click_share_pct || 0).toFixed(1)}%</td>
+      </tr>
+    `).join("");
+  }
+
+  const wTbody = document.getElementById("adV2WeeklyTableBody");
+  if (wTbody) {
+    const wk = v2Data.weekly || [];
+    if (wk.length === 0) {
+      wTbody.innerHTML = `<tr><td colspan="9" style="text-align:center; padding:1rem; color:#64748b;">No Schema V2 events match current filters yet.</td></tr>`;
+    } else {
+      wTbody.innerHTML = wk.map(w => `
+        <tr style="border-bottom:1px solid rgba(255,255,255,0.05);">
+          <td style="padding:0.55rem; font-weight:700; color:white;">${escapeAdminHtml(w.week)}</td>
+          <td style="padding:0.55rem; color:#f59e0b;">${w.rendered_impressions || 0}</td>
+          <td style="padding:0.55rem; color:#38bdf8;">${w.viewable_impressions || 0}</td>
+          <td style="padding:0.55rem;">${Number(w.viewability_rate_pct || 0).toFixed(1)}%</td>
+          <td style="padding:0.55rem; color:#a5b4fc;">${w.unique_clicked_impressions || 0} <span style="font-size:0.7rem; color:#64748b;">(raw ${w.raw_clicks || 0})</span></td>
+          <td style="padding:0.55rem; color:#10b981; font-weight:700;">${Number(w.viewable_ctr_pct || 0).toFixed(2)}% <span style="font-size:0.7rem; color:#94a3b8;">(${w.unique_clicked_viewable_impressions || 0}/${w.viewable_impressions || 0})</span></td>
+          <td style="padding:0.55rem;">${Number(w.rendered_ctr_pct || 0).toFixed(2)}% <span style="font-size:0.7rem; color:#94a3b8;">(${w.unique_clicked_rendered_impressions || 0}/${w.rendered_impressions || 0})</span></td>
+          <td style="padding:0.55rem;">${w.attributed_conversions || 0} (${Number(w.conversion_rate_pct || 0).toFixed(1)}%)</td>
+          <td style="padding:0.55rem;">${w.ctr_data_quality_error ? '<span style="color:#f87171; font-weight:700;">CTR &gt; 100% ERR</span>' : (w.low_sample ? '<span style="color:#fbbf24;">Low Sample (&lt;100)</span>' : '<span style="color:#34d399;">Valid</span>')}</td>
+        </tr>
+      `).join("");
+    }
+  }
+
+  const govTbody = document.getElementById("adV2CampaignGovTableBody");
+  if (govTbody) {
+    const camps = v2Data.campaign_breakdown || [];
+    if (camps.length === 0) {
+      govTbody.innerHTML = `<tr><td colspan="8" style="text-align:center; padding:1rem; color:#64748b;">No campaigns found.</td></tr>`;
+    } else {
+      govTbody.innerHTML = camps.map(c => {
+        const kindBadge = c.campaign_kind === "house"
+          ? `<span style="background:rgba(16,185,129,0.18); color:#34d399; padding:2px 7px; border-radius:999px; font-size:0.7rem; font-weight:700;">House (Recommended • ₹0)</span>`
+          : (c.campaign_kind === "sponsored"
+            ? `<span style="background:rgba(168,85,247,0.2); color:#d8b4fe; padding:2px 7px; border-radius:999px; font-size:0.7rem; font-weight:700;">Sponsored</span>`
+            : `<span style="background:rgba(245,158,11,0.18); color:#fbbf24; padding:2px 7px; border-radius:999px; font-size:0.7rem; font-weight:700;">Contributor Billed (Sponsored)</span>`);
+        return `
+          <tr style="border-bottom:1px solid rgba(255,255,255,0.05);">
+            <td style="padding:0.55rem;"><div style="font-weight:700; color:white;">${escapeAdminHtml(c.title)}</div><div style="font-size:0.68rem; color:#64748b; font-family:monospace;">${escapeAdminHtml(c.campaign_id)}</div></td>
+            <td style="padding:0.55rem;">${kindBadge}</td>
+            <td style="padding:0.55rem; text-transform:uppercase; color:#cbd5e1;">${escapeAdminHtml(c.destination_type)}</td>
+            <td style="padding:0.55rem; color:#38bdf8;">${c.viewable_impressions || 0}</td>
+            <td style="padding:0.55rem; color:#10b981; font-weight:700;">${Number(c.viewable_ctr_pct || 0).toFixed(2)}% <span style="font-size:0.7rem; color:#94a3b8;">(${c.unique_clicked_viewable_impressions || 0}/${c.viewable_impressions || 0})</span></td>
+            <td style="padding:0.55rem;">SoV: ${Number(c.share_of_voice_pct || 0).toFixed(1)}% ${c.pacing_deviation_pct != null ? `• Dev: ${c.pacing_deviation_pct}%` : ''}</td>
+            <td style="padding:0.55rem;">P:${c.priority ?? 0.5} / B:${c.manualBoost ?? 0}</td>
+            <td style="padding:0.55rem;"><button type="button" onclick="window.openAdGovernanceModal('${escapeAdminHtml(c.campaign_id)}')" class="btn-action primary" style="padding:4px 9px; font-size:0.74rem;"><i class="ri-settings-4-line"></i> Govern</button></td>
+          </tr>
+        `;
+      }).join("");
+    }
+  }
+
+  const auditTbody = document.getElementById("adV2AuditLogBody");
+  if (auditTbody) {
+    const logs = v2Data.audit_logs || [];
+    if (logs.length === 0) {
+      auditTbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding:1rem; color:#64748b;">No campaign governance audit logs yet.</td></tr>`;
+    } else {
+      auditTbody.innerHTML = logs.slice(0, 40).map(l => `
+        <tr style="border-bottom:1px solid rgba(255,255,255,0.05);">
+          <td style="padding:0.5rem; font-size:0.72rem; color:#94a3b8;">${escapeAdminHtml(l.timestamp || '')}</td>
+          <td style="padding:0.5rem; font-weight:700; color:#a5b4fc;">${escapeAdminHtml(l.action || '')}</td>
+          <td style="padding:0.5rem; font-family:monospace; color:white;">${escapeAdminHtml(l.campaignId || '')}</td>
+          <td style="padding:0.5rem; color:#cbd5e1;">${escapeAdminHtml(l.actorEmail || l.actorUid || '')}</td>
+          <td style="padding:0.5rem; color:#94a3b8;">${escapeAdminHtml(l.note || '')}</td>
+        </tr>
+      `).join("");
+    }
+  }
+}
+
+window.resetAdsV2Filters = function() {
+  ["adV2StartDate", "adV2EndDate", "adV2PageTypeFilter", "adV2SubjectFilter"].forEach(id => { const el = document.getElementById(id); if (el) el.value = ""; });
+  ["adV2PlacementFilter", "adV2DestinationFilter", "adV2KindFilter", "adV2DeviceFilter"].forEach(id => { const el = document.getElementById(id); if (el) el.value = "ALL"; });
+  if (document.getElementById("adAnalyticsFilterSelect")) document.getElementById("adAnalyticsFilterSelect").value = "ALL";
+  if (document.getElementById("adDropdownLabel")) document.getElementById("adDropdownLabel").textContent = "All Campaigns";
+  loadAdsAnalyticsAdmin();
+};
+
+window.exportAdsV2WeeklyCsv = function() {
+  const wk = (_adsV2LastReport && _adsV2LastReport.weekly) || [];
+  if (wk.length === 0) {
+    alert("No Schema V2 weekly rows available to export yet.");
+    return;
+  }
+  const cols = ["iso_week_ist", "rendered_impressions", "viewable_impressions", "viewability_rate_pct", "raw_valid_clicks", "unique_clicked_impressions", "unique_clicked_rendered_impressions", "unique_clicked_viewable_impressions", "rendered_ctr_pct", "viewable_ctr_pct", "attributed_conversions", "conversion_rate_pct", "low_sample", "ctr_data_quality_error"];
+  const lines = [cols.join(",")];
+  wk.forEach(r => {
+    lines.push([
+      r.week, r.rendered_impressions || 0, r.viewable_impressions || 0, r.viewability_rate_pct || 0,
+      r.raw_clicks || 0, r.unique_clicked_impressions || 0, r.unique_clicked_rendered_impressions || 0,
+      r.unique_clicked_viewable_impressions || 0, r.rendered_ctr_pct || 0, r.viewable_ctr_pct || 0,
+      r.attributed_conversions || 0, r.conversion_rate_pct || 0, Boolean(r.low_sample), Boolean(r.ctr_data_quality_error)
+    ].join(","));
+  });
+  const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `dpgnotes_ads_v2_weekly_${new Date().toISOString().slice(0, 10)}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+};
+
+window.openAdsV2DictionaryModal = function() {
+  const m = document.getElementById("adsV2DictionaryModal");
+  if (m) m.style.display = "flex";
+};
+
+window.openAdGovernanceModal = function(campaignId) {
+  const camps = (_adsV2LastReport && _adsV2LastReport.campaigns) || [];
+  const c = camps.find(x => x.id === campaignId) || {};
+  document.getElementById("govCampaignId").value = campaignId;
+  document.getElementById("govCampaignTitle").textContent = c.title || campaignId;
+  document.getElementById("govCampaignKind").value = c.campaign_kind || "contributor_billed";
+  document.getElementById("govCampaignStatus").value = c.status || "Approved";
+  document.getElementById("govPriority").value = c.priority != null ? c.priority : 0.5;
+  document.getElementById("govManualBoost").value = c.manualBoost != null ? c.manualBoost : 0;
+  document.getElementById("govStartDate").value = c.startDate || "";
+  document.getElementById("govEndDate").value = c.endDate || "";
+  document.getElementById("govTargetSov").value = c.targetDailySovPct != null ? c.targetDailySovPct : 10;
+  document.getElementById("govAuditNote").value = "";
+  const modal = document.getElementById("adGovernanceModal");
+  if (modal) modal.style.display = "flex";
+};
+
+window.closeAdGovernanceModal = function() {
+  const modal = document.getElementById("adGovernanceModal");
+  if (modal) modal.style.display = "none";
+};
+
+window.submitAdGovernance = async function() {
+  const campaignId = document.getElementById("govCampaignId")?.value;
+  if (!campaignId) return;
+  const payload = {
+    campaignId,
+    campaign_kind: document.getElementById("govCampaignKind")?.value,
+    status: document.getElementById("govCampaignStatus")?.value,
+    priority: Number(document.getElementById("govPriority")?.value),
+    manualBoost: Number(document.getElementById("govManualBoost")?.value),
+    startDate: document.getElementById("govStartDate")?.value || null,
+    endDate: document.getElementById("govEndDate")?.value || null,
+    targetDailySovPct: Number(document.getElementById("govTargetSov")?.value),
+    note: document.getElementById("govAuditNote")?.value || "Admin governance update"
+  };
+  try {
+    const res = await fetch(`${window.API_BASE_URL}/api/admin/ads/update-governance`, {
+      method: "POST",
+      headers: getAdminAuthHeaders({ "Content-Type": "application/json" }),
+      body: JSON.stringify(payload)
+    });
+    const out = await res.json();
+    if (!res.ok || !out.success) throw new Error(out.error || `HTTP ${res.status}`);
+    window.closeAdGovernanceModal();
+    await loadAdsAnalyticsAdmin();
+  } catch (err) {
+    alert("Failed to update governance: " + err.message);
+  }
+};
+
 async function loadAdsAnalyticsAdmin() {
   const filterSelect = document.getElementById("adAnalyticsFilterSelect");
   const granularitySelect = document.getElementById("adAnalyticsTimeGranularity");
   const selectedAdId = filterSelect ? filterSelect.value : "ALL";
-  const selectedGranularity = granularitySelect ? granularitySelect.value : "daily";
+  const selectedGranularity = granularitySelect ? granularitySelect.value : "weekly";
+  const v2Params = new URLSearchParams({
+    campaignId: selectedAdId,
+    startDate: document.getElementById("adV2StartDate")?.value || "",
+    endDate: document.getElementById("adV2EndDate")?.value || "",
+    placement: document.getElementById("adV2PlacementFilter")?.value || "ALL",
+    destination: document.getElementById("adV2DestinationFilter")?.value || "ALL",
+    campaignKind: document.getElementById("adV2KindFilter")?.value || "ALL",
+    pageType: document.getElementById("adV2PageTypeFilter")?.value.trim() || "ALL",
+    subject: document.getElementById("adV2SubjectFilter")?.value.trim() || "ALL",
+    device: document.getElementById("adV2DeviceFilter")?.value || "ALL"
+  });
   try {
-    const res = await fetch(`${window.API_BASE_URL}/api/admin/ads-analytics?adId=${encodeURIComponent(selectedAdId)}&granularity=${encodeURIComponent(selectedGranularity)}`);
-    const data = await res.json();
+    const headers = getAdminAuthHeaders();
+    const [v2Res, v1Res] = await Promise.all([
+      fetch(`${window.API_BASE_URL}/api/admin/ads-analytics-v2?${v2Params.toString()}`, { headers }),
+      fetch(`${window.API_BASE_URL}/api/admin/ads-analytics?adId=${encodeURIComponent(selectedAdId)}&granularity=${encodeURIComponent(selectedGranularity === "daily" ? "daily" : "weekly")}`, { headers })
+    ]);
+    if (v2Res.ok) {
+      const v2Data = await v2Res.json();
+      renderAdsV2Dashboard(v2Data, selectedGranularity);
+    } else if (v2Res.status === 401 || v2Res.status === 403) {
+      console.warn("Admin auth required for V2 ads analytics.");
+    }
+    const data = await v1Res.json();
     if (!data || !data.success) {
-      console.warn("Analytics fetch failed:", data?.error);
+      console.warn("V1 Legacy Analytics fetch failed:", data?.error);
       return;
     }
     const poolAds = data.allAds || data.rawAds || [];
@@ -3385,30 +3728,16 @@ async function loadAdsAnalyticsAdmin() {
           labels: data.labels || [],
           datasets: [
             {
-              label: 'CTR % (Green Line)',
-              data: data.ctr || [],
-              borderColor: '#10b981',
-              backgroundColor: '#10b981',
-              pointBackgroundColor: '#10b981',
-              pointBorderColor: '#ffffff',
-              pointBorderWidth: 2,
-              pointRadius: 6,
-              pointHoverRadius: 10,
-              borderWidth: 2.5,
-              tension: 0.3,
-              yAxisID: 'yCTR'
-            },
-            {
-              label: 'Ads Appear / Impressions (Yellow Line)',
+              label: 'Legacy Ads Appear (Schema V1 Incomplete)',
               data: data.impressions || [],
               borderColor: '#f59e0b',
               backgroundColor: '#f59e0b',
               pointBackgroundColor: '#f59e0b',
               pointBorderColor: '#ffffff',
               pointBorderWidth: 2,
-              pointRadius: 6,
-              pointHoverRadius: 10,
-              borderWidth: 2.5,
+              pointRadius: 5,
+              pointHoverRadius: 9,
+              borderWidth: 2,
               tension: 0.3,
               yAxisID: 'yCount'
             },
@@ -3567,14 +3896,9 @@ async function loadAdsAnalyticsAdmin() {
             yCount: {
               type: 'linear',
               position: 'left',
+              beginAtZero: true,
               grid: { color: 'rgba(255,255,255,0.05)' },
               ticks: { color: '#94a3b8' }
-            },
-            yCTR: {
-              type: 'linear',
-              position: 'right',
-              grid: { drawOnChartArea: false },
-              ticks: { color: '#10b981', callback: (v) => v + '%' }
             },
             x: {
               grid: { color: 'rgba(255,255,255,0.05)' },
@@ -3850,7 +4174,7 @@ let adsMonetizationDataCache = null;
 async function loadAdsMonetizationAdmin() {
   const monthPicker = document.getElementById("monetizationMonthPicker");
   const contribFilter = document.getElementById("monetizationContributorFilter");
-  const currentMonthStr = new Date().toISOString().substring(0, 7);
+  const currentMonthStr = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date()).substring(0, 7);
   if (monthPicker && !monthPicker.value) {
     monthPicker.value = currentMonthStr;
   }
@@ -3858,11 +4182,13 @@ async function loadAdsMonetizationAdmin() {
   const selectedContributor = contribFilter ? (contribFilter.value || "ALL") : "ALL";
   const tbody = document.getElementById("adsMonetizationTableBody");
   if (tbody) {
-    tbody.innerHTML = `<tr><td colspan="10" style="text-align:center; padding:1.5rem; color:var(--admin-text-muted);"><i class="ri-loader-4-line spin-icon"></i> Computing contributor charges & discount tiers...</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="10" style="text-align:center; padding:1.5rem; color:var(--admin-text-muted);"><i class="ri-loader-4-line spin-icon"></i> Computing contributor charges &amp; discount tiers (Asia/Kolkata IST)...</td></tr>`;
   }
   try {
     const baseUrl = (typeof window.API_BASE_URL === 'string' && window.API_BASE_URL !== 'undefined') ? window.API_BASE_URL : '';
-    const res = await fetch(`${baseUrl}/api/admin/ads-monetization?month=${encodeURIComponent(selectedMonth)}&contributorId=${encodeURIComponent(selectedContributor)}`);
+    const res = await fetch(`${baseUrl}/api/admin/ads-monetization?month=${encodeURIComponent(selectedMonth)}&contributorId=${encodeURIComponent(selectedContributor)}`, {
+      headers: getAdminAuthHeaders()
+    });
     const data = await res.json();
     if (!data || !data.success) {
       if (tbody) tbody.innerHTML = `<tr><td colspan="10" style="text-align:center; padding:1.5rem; color:#f87171;">Failed to load monetization ledger: ${data?.error || 'Unknown error'}</td></tr>`;
@@ -4033,9 +4359,11 @@ async function loadAdsMonetizationAdmin() {
           const netPay = ab.netPayable != null ? ab.netPayable : (ab.netAdPayable != null ? ab.netAdPayable : 0);
           const dSav = ab.discountSaved != null ? ab.discountSaved : (ab.discountAdTotal != null ? ab.discountAdTotal : (ab.hoverDiscountAmount != null ? ab.hoverDiscountAmount : 0));
           const sSav = ab.subsidySaved != null ? ab.subsidySaved : (ab.subsidyAmount != null ? ab.subsidyAmount : 0);
+          const isHouseAd = Boolean(ab.isHouseCampaign || ab.campaign_kind === "house");
+          const kindTag = isHouseAd ? `<span style="margin-left:6px; font-size:0.68rem; background:rgba(16,185,129,0.2); color:#34d399; padding:1px 6px; border-radius:999px;">House ₹0</span>` : "";
           adsBreakdownHtml += `
             <tr style="border-bottom:1px solid rgba(255,255,255,0.04);">
-              <td style="padding:6px 8px; font-weight:600; color:white;">${ab.title || ab.adTitle}</td>
+              <td style="padding:6px 8px; font-weight:600; color:white;">${ab.title || ab.adTitle}${kindTag}</td>
               <td style="padding:6px 8px; font-family:monospace; color:#a5b4fc;">${ab.trackId}</td>
               <td style="padding:6px 8px; color:#f59e0b; font-weight:600;">${uHovers} <span style="font-size:0.68rem; color:#94a3b8;">(${cHov}C / ${gHov}G)</span></td>
               <td style="padding:6px 8px;">₹${ab.grossHoverCharges || 0}</td>
@@ -4128,7 +4456,7 @@ window.submitUpdateMonetizationStatus = async function() {
     const baseUrl = (typeof window.API_BASE_URL === 'string' && window.API_BASE_URL && window.API_BASE_URL !== 'undefined') ? window.API_BASE_URL : 'https://dpgnotes.onrender.com';
     const res = await fetch(`${baseUrl}/api/admin/update-monetization-status`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: getAdminAuthHeaders({ "Content-Type": "application/json" }),
       body: JSON.stringify({ contributorId, contributorName, month, status, note })
     });
     const result = await res.json();

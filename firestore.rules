@@ -227,6 +227,27 @@ service cloud.firestore {
       allow read, write: if true;
     }
 
+    /* ---------- NATIVE ADS SCHEMA V2 TELEMETRY & GOVERNANCE (Server Admin SDK Write Only) ---------- */
+    match /ad_events_v2/{eventId} {
+      allow read: if isDPGAdmin();
+      allow write: if false;
+    }
+
+    match /ad_impressions_v2/{impId} {
+      allow read: if isDPGAdmin();
+      allow write: if false;
+    }
+
+    match /ad_quality_counters_v2/{weekId} {
+      allow read: if isDPGAdmin();
+      allow write: if false;
+    }
+
+    match /ad_campaign_audit_logs/{logId} {
+      allow read: if isDPGAdmin();
+      allow write: if false;
+    }
+
     match /resource_trackings/{trackingId} {
       allow read, write: if true;
     }
