@@ -222,8 +222,11 @@
     const pingDot = document.getElementById('dpgLoaderPingDot');
     const pingLabel = document.getElementById('dpgLoaderPingLabel');
     try {
-      const apiBase = (window.API_BASE_URL || '').replace(/\/+$/, '');
-      const pingUrl = apiBase ? `${apiBase}/api/ping` : '/api/ping';
+      const fallbackRender = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') ? '' : 'https://dpgnotes.onrender.com';
+      const rawBase = (window.API_BASE_URL && window.API_BASE_URL !== 'undefined') ? window.API_BASE_URL : (window.RENDER_BACKEND_URL || fallbackRender);
+      const apiBase = String(rawBase || '').replace(/\/+$/, '');
+      if (!apiBase) return;
+      const pingUrl = `${apiBase}/api/ping`;
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 3500);
       const res = await fetch(pingUrl, { signal: controller.signal, cache: 'no-store' });

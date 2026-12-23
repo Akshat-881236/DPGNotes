@@ -3331,15 +3331,6 @@ function getAdminAuthHeaders(extra = {}) {
   return token ? { ...extra, Authorization: `Bearer ${token}` } : { ...extra };
 }
 
-function escapeAdminHtml(str) {
-  return String(str == null ? "" : str)
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
-
 function renderAdsV2Dashboard(v2Data, granularity) {
   _adsV2LastReport = v2Data || null;
   if (!v2Data || !v2Data.success) return;

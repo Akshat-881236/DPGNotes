@@ -194,10 +194,10 @@
                   <td>Diagnostic error logs pruned automatically within 30 days.</td>
                 </tr>
                 <tr>
-                  <td><strong>Sponsor Banner CTR</strong></td>
-                  <td>Aggregated impressions, banner slot identifier, anonymized click counter.</td>
-                  <td>Measures educational sponsorship effectiveness to fund free cloud server hosting.</td>
-                  <td>Aggregated statistical summary; no individual tracking profiles.</td>
+                  <td><strong>Native Ads Schema V2 Lifecycle</strong></td>
+                  <td>Contextual slot ID (<code>impression_id</code>), idempotent <code>event_id</code>, <code>ad_rendered</code>, <code>ad_viewable</code> (&ge;50%/1s), <code>ad_click</code>, <code>ad_conversion</code>, salted <code>session_hash</code>. Zero PII, IP, or device fingerprints.</td>
+                  <td>Computes matched Viewable/Rendered CTR and Data Quality diagnostics (<code>Asia/Kolkata</code> IST), excluding internal/bot traffic.</td>
+                  <td>Schema V2 active from deployment; Schema V1 retained read-only and labeled CTR-incomplete.</td>
                 </tr>
               </tbody>
             </table>
