@@ -15,7 +15,7 @@
   const V2_DAILY_CAP_DEFAULT = 3;
   const V2_EXTERNAL_COOLDOWN_MS = 7 * 24 * 60 * 60 * 1000;
   const V2_ATTRIBUTION_TTL_MS = 24 * 60 * 60 * 1000;
-  const ADMIN_EMAILS = ["its.akshatnetworkhub23@gmail.com", "akshatprasad009@gmail.com"];
+  const ADMIN_EMAILS = ["its.akshatnetworkhub23@gmail.com", "akshatpsd2005@gmail.com"];
 
   function getApiBaseUrl() {
     if (typeof window.API_BASE_URL === "string" && window.API_BASE_URL && window.API_BASE_URL !== "undefined") {
