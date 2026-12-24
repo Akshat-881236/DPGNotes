@@ -202,6 +202,15 @@
               </tbody>
             </table>
             </div>
+            <div style="background:rgba(16,185,129,0.08); border:1px solid rgba(16,185,129,0.3); border-radius:12px; padding:1.1rem 1.3rem; margin:1.5rem 0;">
+              <h3 style="margin:0 0 0.5rem 0; color:#34d399; font-size:1.02rem;"><i class="ri-database-2-line"></i> IndexedDB Local Batching &amp; 08:00 PM IST Daily Sync</h3>
+              <p style="margin:0 0 0.5rem 0; font-size:0.9rem;">All automatic page-load analytics (Resource Analytics, Video Views, Solution Views/Screentime, Visitor Metrics, Navigation History, Search CTR, Website Telemetry, and Ad Impressions) are stored locally in browser <strong>IndexedDB</strong> (<code>dpgnotes_analytics_batch_db</code>) rather than hitting Firestore on every page load:</p>
+              <ul style="margin:0; font-size:0.88rem;">
+                <li><strong>Daily 08:00 PM IST Consolidation:</strong> Entries created prior to <code>20:00:00 IST</code> are coalesced client-side and uploaded together to Firestore once at or after 08:00 PM IST.</li>
+                <li><strong>Post-00:00:00 IST Catch-Up Sync:</strong> If the browser is closed at 8 PM IST, any subsequent page load after midnight (<code>00:00:00 IST</code>) automatically pushes all pre-8 PM buffered analytics to Firestore.</li>
+                <li><strong>Post-Commit Local Deletion:</strong> Buffered items are deleted from IndexedDB immediately after the backend confirms successful Firestore batch persistence. Manual operations (PDF Resource Upload, Quiz Publish, Assignment &amp; Practical Solution Publish, Likes, Shares, Edits, Deletes) execute directly against Firestore in real time and invalidate local catalog read caches.</li>
+              </ul>
+            </div>
             <div class="legal-adsense-container">
               <ins class="adsbygoogle"
                    style="display:block; text-align:center;"

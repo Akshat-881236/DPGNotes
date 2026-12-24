@@ -372,13 +372,18 @@ function initSitemapCrawlerService(app, db) {
     console.log('[SitemapCrawler] Routes mounted at /api/sitemap (live-catalog, jsonld, crawl-now)');
   }
 
-  // Initial crawl on boot (with 5-second graceful deferral so database connections settle)
+  // Initial crawl on boot ONLY if disk cache is missing or older than CRAWL_INTERVAL_MS (prevents Render cold-start Firestore quota spikes)
   setTimeout(() => {
-    if (db) {
-      performDeepCrawl(db).catch(err => {
-        console.error('[SitemapCrawler] Boot crawl error:', err.message);
-      });
+    if (!db) return;
+    const lastMs = liveCache && liveCache.crawledAt ? Date.parse(liveCache.crawledAt) : 0;
+    const isFresh = lastMs && (Date.now() - lastMs < CRAWL_INTERVAL_MS) && (liveCache.pdfResources?.length > 0);
+    if (isFresh) {
+      console.log(`[SitemapCrawler] Skipping boot crawl; disk cache is fresh (${liveCache.crawledAt}).`);
+      return;
     }
+    performDeepCrawl(db).catch(err => {
+      console.error('[SitemapCrawler] Boot crawl error:', err.message);
+    });
   }, 5000);
 
   // 6-hour interval continuous 24*7 scheduler

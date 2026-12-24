@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <script src="/dpg-analytics-sync.js"></script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
   <title>Quiz Generator & Authoring Studio | DPGNotes</title>
@@ -2899,6 +2900,11 @@
           cacheQuizShareToken(targetOwnerUid, quizId, shareToken);
         }
         await batch.commit();
+        if (window.DPGAnalyticsSync && typeof window.DPGAnalyticsSync.invalidateCache === 'function') {
+          window.DPGAnalyticsSync.invalidateCache('quiz_directory_published_v1');
+          window.DPGAnalyticsSync.invalidateCache('serp_full_catalog_v1');
+          window.DPGAnalyticsSync.invalidateCache('home_academic_catalog_v1');
+        }
         try {
           localStorage.removeItem('dpg_quiz_generator_draft');
           const banner = document.getElementById('draftStatusBanner');

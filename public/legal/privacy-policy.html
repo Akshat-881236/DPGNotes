@@ -191,7 +191,7 @@
               <li>Native sponsored announcements in document viewers are strictly restricted and never rendered on pages divisible by 3 to prevent ad clustering.</li>
             </ul>
             <h2>5. Cryptographic Storage &amp; Database Architecture</h2>
-            <p>All database records are maintained within enterprise-grade encrypted cloud infrastructure featuring multi-region redundancy. All external communication is enforced through TLS 1.3 cryptographic tunnels. At-rest storage is safeguarded by AES-256 bit hardware-level encryption. Role-based access control (RBAC) ensures only authorized administrators can access operational audit trails.</p>
+            <p>All database records are maintained within enterprise-grade encrypted cloud infrastructure featuring multi-region redundancy. All external communication is enforced through TLS 1.3 cryptographic tunnels. At-rest storage is safeguarded by AES-256 bit hardware-level encryption. Role-based access control (RBAC) ensures only authorized administrators can access operational audit trails. Automatic page-load analytics are buffered locally in browser IndexedDB and deleted locally once batch-synced to Firestore at 08:00 PM IST (or on the next load after 00:00:00 IST if missed).</p>
             <div class="legal-adsense-container">
               <ins class="adsbygoogle"
                    style="display:block; text-align:center;"

@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <script src="/dpg-analytics-sync.js"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>DPGNotes - Video Player &amp; Educational Media</title>
@@ -833,10 +834,9 @@
         if (updateUrl) {
           window.history.pushState(null, '', `dpgnotes-video.html?adId=${encodeURIComponent(item.id)}`);
         }
-        updateDoc(doc(db, "user_ads", item.id), {
-          views: increment(1),
-          impressionsCount: increment(1)
-        }).catch(() => {});
+        if (window.DPGAnalyticsSync && typeof window.DPGAnalyticsSync.enqueue === 'function') {
+          window.DPGAnalyticsSync.enqueue('video_view', { collection: 'user_ads', videoId: item.id, isSponsored: true, delta: 1 });
+        }
       } else {
         currentPoolType = "academic";
         currentVideoId = item.id;
@@ -844,8 +844,9 @@
         if (updateUrl) {
           window.history.pushState(null, '', `dpgnotes-video.html?id=${encodeURIComponent(item.id)}`);
         }
-        updateDoc(doc(db, "videos", item.id), { views: increment(1) }).catch(() => {});
-        updateDoc(doc(db, "Video", item.id), { views: increment(1) }).catch(() => {});
+        if (window.DPGAnalyticsSync && typeof window.DPGAnalyticsSync.enqueue === 'function') {
+          window.DPGAnalyticsSync.enqueue('video_view', { collection: 'videos', videoId: item.id, isSponsored: false, delta: 1 });
+        }
       }
       let rawUrl = item.url || item.videoUrl || item.targetLink || item.targetUrl || "";
       if (!rawUrl) rawUrl = findYouTubeUrl(item);
@@ -1128,24 +1129,53 @@
       currentVideoId = params.get("id") || "";
       currentAdId = params.get("adId") || "";
       currentToken = (params.get("token") || params.get("share") || "").trim();
-      try {
-        const vSnap = await getDocs(collection(db, "videos"));
-        let firestoreAcademic = [];
-        vSnap.forEach(d => {
-          const v = d.data();
-          if (v.status === 'approved' || !v.status) {
-            firestoreAcademic.push({ id: d.id, ...v, isSponsored: false });
-          }
-        });
-        if (firestoreAcademic.length === 0) {
-          const vSnap2 = await getDocs(collection(db, "Video"));
-          vSnap2.forEach(d => {
+      const loadVideoCatalogFromFirestore = async () => {
+        let acad = [];
+        try {
+          const vSnap = await getDocs(collection(db, "videos"));
+          vSnap.forEach(d => {
             const v = d.data();
-            if (v.status === 'approved' || !v.status) {
-              firestoreAcademic.push({ id: d.id, ...v, isSponsored: false });
+            if (v.status === 'approved' || !v.status) acad.push({ id: d.id, ...v, isSponsored: false });
+          });
+        } catch(e) {}
+        if (acad.length === 0) {
+          try {
+            const vSnap2 = await getDocs(collection(db, "Video"));
+            vSnap2.forEach(d => {
+              const v = d.data();
+              if (v.status === 'approved' || !v.status) acad.push({ id: d.id, ...v, isSponsored: false });
+            });
+          } catch(e) {}
+        }
+        let spon = [];
+        try {
+          const adsSnap = await getDocs(collection(db, "user_ads"));
+          adsSnap.forEach(d => {
+            const a = d.data() || {};
+            const rawYtUrl = findYouTubeUrl(a);
+            if (rawYtUrl) {
+              spon.push({
+                id: d.id,
+                url: rawYtUrl,
+                videoUrl: a.videoUrl || rawYtUrl,
+                targetLink: a.targetLink || '',
+                title: a.title || a.headline || 'Sponsored Media Ad',
+                source: a.company || a.brand || a.advertiserName || 'Advertiser',
+                likes: Array.isArray(a.likes) ? a.likes : [],
+                views: Number(a.views) || 0,
+                shares: Number(a.shares) || 0,
+                isSponsored: true
+              });
             }
           });
-        }
+        } catch(e) {}
+        return { acad, spon };
+      };
+      try {
+        const cachedCat = (window.DPGAnalyticsSync && typeof window.DPGAnalyticsSync.fetchWithCache === 'function')
+          ? await window.DPGAnalyticsSync.fetchWithCache('videos_player_catalog_v1', 4 * 60 * 60 * 1000, loadVideoCatalogFromFirestore)
+          : await loadVideoCatalogFromFirestore();
+        const firestoreAcademic = (cachedCat && Array.isArray(cachedCat.acad)) ? cachedCat.acad : [];
         if (firestoreAcademic.length > 0) {
           const map = new Map();
           firestoreAcademic.forEach(v => map.set(v.id, v));
@@ -1154,32 +1184,9 @@
           });
           academicVideos = Array.from(map.values());
         }
+        sponsoredVideos = (cachedCat && Array.isArray(cachedCat.spon)) ? cachedCat.spon : [];
       } catch (e) {
-        console.warn("Firestore academic videos load error, keeping predefined:", e);
-      }
-      try {
-        const adsSnap = await getDocs(collection(db, "user_ads"));
-        sponsoredVideos = [];
-        adsSnap.forEach(d => {
-          const a = d.data() || {};
-          const rawYtUrl = findYouTubeUrl(a);
-          if (rawYtUrl) {
-            sponsoredVideos.push({
-              id: d.id,
-              url: rawYtUrl,
-              videoUrl: a.videoUrl || rawYtUrl,
-              targetLink: a.targetLink || '',
-              title: a.title || a.headline || 'Sponsored Media Ad',
-              source: a.company || a.brand || a.advertiserName || 'Advertiser',
-              likes: Array.isArray(a.likes) ? a.likes : [],
-              views: Number(a.views) || 0,
-              shares: Number(a.shares) || 0,
-              isSponsored: true
-            });
-          }
-        });
-      } catch (e) {
-        console.warn("user_ads videos load error:", e);
+        console.warn("Videos catalog load notice, keeping predefined:", e);
       }
       const countAcadEl = document.getElementById("countAcademicVids");
       if (countAcadEl) countAcadEl.innerText = academicVideos.length;

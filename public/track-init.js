@@ -53,7 +53,53 @@
     if (phishingDetected) {
       reportPhishingThreat(phishingReason);
     }
+    const LS_WEB_QUEUE_KEY = 'dpg_website_telemetry_queue_v1';
+    const getIstEightPmCutoffMs = (tsMs) => {
+      try {
+        const fmt = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' });
+        const dayStr = fmt.format(new Date(tsMs));
+        const eightPm = Date.parse(`${dayStr}T20:00:00+05:30`);
+        return tsMs < eightPm ? eightPm : eightPm + 86400000;
+      } catch (_) {
+        return tsMs + 43200000;
+      }
+    };
+    const flushDueWebsiteTelemetry = async () => {
+      try {
+        const raw = localStorage.getItem(LS_WEB_QUEUE_KEY);
+        const list = raw ? JSON.parse(raw) : [];
+        if (!Array.isArray(list) || list.length === 0) return;
+        const now = Date.now();
+        const due = list.filter(x => Number(x.cutoffTsMs || 0) <= now);
+        if (due.length === 0) return;
+        const agg = new Map();
+        due.forEach(item => {
+          const p = item.payload || {};
+          const key = `${p.websiteId}::${p.visitorId}::${p.pageUrl}::${item.istDay || ''}`;
+          const cur = agg.get(key) || { type: 'website_telemetry', ...p, screentimeSeconds: 0, pingCount: 0 };
+          cur.screentimeSeconds += Number(p.screentimeSeconds || 0);
+          cur.pingCount += 1;
+          agg.set(key, cur);
+        });
+        const items = Array.from(agg.values());
+        const res = await fetch(`${backendBase}/api/analytics/batch-sync`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          keepalive: items.length <= 20,
+          body: JSON.stringify({ syncedAtMs: now, timezone: 'Asia/Kolkata', items })
+        });
+        if (res.ok) {
+          const out = await res.json().catch(() => ({}));
+          if (out && out.success) {
+            const dueSet = new Set(due.map(d => d.id));
+            localStorage.setItem(LS_WEB_QUEUE_KEY, JSON.stringify(list.filter(x => !dueSet.has(x.id))));
+          }
+        }
+      } catch (_) {}
+    };
+    flushDueWebsiteTelemetry();
     const sendTelemetryPing = (actionType, screentimeSecs = 15, extra = {}) => {
+      const nowMs = Date.now();
       const payload = {
         websiteId: refererTo,
         contributorUid: usedBy,
@@ -69,18 +115,28 @@
         phishingAlert: phishingDetected,
         ...extra
       };
-      fetch(`${backendBase}/api/website/track-telemetry`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      }).catch(err => console.warn("[DPGNotes Telemetry] Ping error:", err));
+      if (window.DPGAnalyticsSync && typeof window.DPGAnalyticsSync.enqueue === 'function') {
+        window.DPGAnalyticsSync.enqueue('website_telemetry', payload);
+        return;
+      }
+      try {
+        const list = JSON.parse(localStorage.getItem(LS_WEB_QUEUE_KEY) || '[]');
+        list.push({
+          id: `wt_${nowMs}_${Math.random().toString(36).slice(2, 7)}`,
+          istDay: new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date(nowMs)),
+          cutoffTsMs: getIstEightPmCutoffMs(nowMs),
+          payload
+        });
+        localStorage.setItem(LS_WEB_QUEUE_KEY, JSON.stringify(list.slice(-300)));
+      } catch (_) {}
     };
     sendTelemetryPing('view', 15);
     setInterval(() => {
       if (!document.hidden) {
         sendTelemetryPing('screentime', 15);
+        flushDueWebsiteTelemetry();
       }
-    }, 15000);
+    }, 60000);
     document.addEventListener('click', (e) => {
       const link = e.target.closest('a');
       if (link && link.href && !link.href.includes(location.hostname) && link.href.startsWith('http')) {

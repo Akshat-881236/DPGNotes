@@ -670,7 +670,7 @@ Planned Upload System Upgrades:
 
 ---
 
-## ❤️ DPGNotes Contribution Philosophy
+# ❤️ DPGNotes Contribution Philosophy
 
 DPGNotes is designed to become a collaborative educational ecosystem where students can:
 
@@ -807,6 +807,13 @@ If you like this project:
 - 🍴 Fork the Project
 - 📢 Share with Students
 - 🚀 Contribute Resources
+
+---
+
+# 🚀 Future Optimization & Live Storage Architecture
+
+- **IndexedDB-First Analytics & 08:00 PM IST Batch Sync (`dpg-analytics-sync.js`):** Automatic page-load Resource, Video, Solution, Search CTR, Visitor, Navigation, Website, and Native Ad telemetry queue locally in IndexedDB (`dpgnotes_analytics_batch_db`), coalesce redundant pings, sync once at **08:00 PM IST** (with post-`00:00:00 IST` catch-up flush), and purge locally upon confirmed Firestore batch commit.
+- **Direct Publishing Architecture:** PDF Resource uploads, Quiz publishing, Assignment/Practical Solution publishing/editing, and manual votes/deletes operate directly against Firestore and invalidate local `read_cache`.
 
 ---
 

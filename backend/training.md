@@ -237,3 +237,19 @@ This module describes platform guidelines regarding Google AdSense integrations 
 3. 12-Hour Gap Anomaly Protection & Flagging:
    - Interactions with less than a 12-hour gap on the same ad URL trigger an anomaly purge: all charging logs for that ad are deleted and the visitor identity is flagged for 15 days.
 
+---
+
+### MODULE 5.5: NATIVE ADS SCHEMA V2, INDEXEDDB ANALYTICS BATCHING & 08:00 PM IST SYNC ARCHITECTURE
+1. **Direct Publish & Manual Operations (Immediate Firestore):**
+   - PDF Resource Uploads, Quiz Publishing, Assignment Solutions & Practical Solutions Publishing/Editing, Manual Likes/Shares, Authentication/DPGCoins transactions, and Ad Submissions always execute directly against Firestore in real time and immediately invalidate local IndexedDB catalog read caches.
+2. **Automatic Page-Load Analytics & Telemetry (`dpg-analytics-sync.js` / `dpgnotes_analytics_batch_db`):**
+   - Resource Analytics, Video View counters, Solution Views & Screentime, Visitor Metrics, Navigation History, Search CTR telemetry, Website Telemetry (`track-init.js`), and Native Ad lifecycle impressions (`ad_rendered`, `ad_viewable`) are buffered locally in browser **IndexedDB** instead of calling Firestore on every page load.
+   - Redundant session events (e.g., repeated 60-second screentime pings or repeat video/solution increments) are coalesced client-side before sync.
+3. **08:00 PM IST Daily Sync & Post-`00:00:00` Catch-Up:**
+   - Every buffered IndexedDB record created before `20:00:00 IST` (`Asia/Kolkata`) waits for the **08:00 PM IST** daily sync window and is pushed together to Firestore via `POST /api/analytics/batch-sync` (`db.batch()`).
+   - If the visitor does not visit at 08:00 PM IST, the very next page load after `00:00:00 IST` automatically detects all pre-8 PM records whose cutoff timestamp has passed, flushes them together to Firestore, and deletes flushed records from IndexedDB only after confirmed Firestore persistence.
+4. **IndexedDB Read Caching & Backend Lease Protection:**
+   - Public catalogs (`documents`, `solutions`, `quizDirectory`, `videos`, `user_ads`, `global_ratings`) read through IndexedDB `read_cache` (2-12 hour TTL).
+   - Backend startup and maintenance sweeps are gated by persistent `system_cron_leases` (12h/24h intervals) and bounded `.limit()` queries with short-TTL memory caching so Render container restarts never trigger repeated full-collection Firestore read storms.
+
+

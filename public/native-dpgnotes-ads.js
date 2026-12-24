@@ -179,6 +179,11 @@
 
   function sendV2Event(payload, useBeacon = false) {
     if (!window.DPG_ADS_V2_ENABLED) return Promise.resolve(false);
+    // Queue automatic card lifecycle impressions (ad_rendered, ad_viewable) in IndexedDB for 08:00 PM IST batch sync;
+    // keep explicit user click/conversion actions immediate so attribution never drops on navigation.
+    if (payload && (payload.event_type === "ad_rendered" || payload.event_type === "ad_viewable") && window.DPGAnalyticsSync && typeof window.DPGAnalyticsSync.enqueue === "function") {
+      return window.DPGAnalyticsSync.enqueue("ad_v2_event", payload);
+    }
     try {
       const endpoint = `${getApiBaseUrl()}/api/ads/v2/event`;
       const bodyStr = JSON.stringify(payload);
@@ -257,8 +262,9 @@
     if (isFetching) return [];
     isFetching = true;
     try {
-      const fb = await getOrInitFirestore();
-      if (fb) {
+      const loader = async () => {
+        const fb = await getOrInitFirestore();
+        if (!fb) return null;
         const snap = await fb.getDocs(fb.collection(fb.db, "user_ads"));
         const ads = [];
         snap.forEach(docSnap => {
@@ -267,6 +273,12 @@
             ads.push({ id: docSnap.id, ...data });
           }
         });
+        return ads;
+      };
+      const ads = (window.DPGAnalyticsSync && typeof window.DPGAnalyticsSync.fetchWithCache === "function")
+        ? await window.DPGAnalyticsSync.fetchWithCache("user_ads_approved_v2", 4 * 60 * 60 * 1000, loader)
+        : await loader();
+      if (Array.isArray(ads) && ads.length > 0) {
         window.DPG_APPROVED_ADS = ads;
         return ads;
       }

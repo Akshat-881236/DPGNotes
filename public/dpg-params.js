@@ -342,6 +342,23 @@
     } catch(e) {}
     return geo;
   }
+  function ensureAnalyticsSyncReady() {
+    if (window.DPGAnalyticsSync) return Promise.resolve(window.DPGAnalyticsSync);
+    return new Promise((resolve) => {
+      const existing = document.querySelector('script[src*="dpg-analytics-sync.js"]');
+      if (existing) {
+        existing.addEventListener('load', () => resolve(window.DPGAnalyticsSync || null), { once: true });
+        setTimeout(() => resolve(window.DPGAnalyticsSync || null), 1200);
+        return;
+      }
+      const s = document.createElement('script');
+      s.src = '/dpg-analytics-sync.js';
+      s.async = true;
+      s.onload = () => resolve(window.DPGAnalyticsSync || null);
+      s.onerror = () => resolve(null);
+      (document.head || document.documentElement).appendChild(s);
+    });
+  }
   async function logTelemetryVisit() {
     if (isCrawler) return;
     const pageKey = 'dpg_metric_logged_' + window.location.pathname;
@@ -350,7 +367,8 @@
       sessionStorage.setItem(pageKey, 'true');
     } catch(e) {}
     try {
-      const [isIncognito, geo] = await Promise.all([
+      const [syncEngine, isIncognito, geo] = await Promise.all([
+        ensureAnalyticsSyncReady(),
         detectIncognito(),
         resolveGeoLocation()
       ]);
@@ -363,18 +381,6 @@
         userUid = localStorage.getItem('dpgActiveUserUid') || (window.dpgAuth && window.dpgAuth.currentUser ? window.dpgAuth.currentUser.uid : '');
       } catch(e) {}
       const userMode = userUid ? 'Contributor' : 'Guest';
-      const { initializeApp, getApps } = await import('https://www.gstatic.com/firebasejs/12.3.0/firebase-app.js');
-      const { getFirestore, collection, addDoc, serverTimestamp } = await import('https://www.gstatic.com/firebasejs/12.3.0/firebase-firestore.js');
-      const firebaseConfig = {
-        apiKey: "AIzaSyClhxuoGf7ELHD0srUBUPyQM6_CvYNafIE",
-        authDomain: "dpgnotes.firebaseapp.com",
-        projectId: "dpgnotes",
-        storageBucket: "dpgnotes.firebasestorage.app",
-        messagingSenderId: "910494426039",
-        appId: "1:910494426039:web:adeae5315caaf846c43e32"
-      };
-      const app = getApps().find(a => a.name === "dpgnotes") || (!getApps().length ? initializeApp(firebaseConfig, "dpgnotes") : getApps()[0]);
-      const db = getFirestore(app);
       const metricPayload = {
         activePageUrl: window.location.href,
         pathname: window.location.pathname,
@@ -399,9 +405,11 @@
         screenResolution: `${window.screen.width}x${window.screen.height}`,
         viewport: `${window.innerWidth}x${window.innerHeight}`,
         userAgent: navigator.userAgent,
-        timestamp: serverTimestamp()
+        createdAtMs: Date.now()
       };
-      await addDoc(collection(db, "visitor_metrics"), metricPayload);
+      if (syncEngine && typeof syncEngine.enqueue === 'function') {
+        await syncEngine.enqueue('visitor_metric', metricPayload);
+      }
     } catch(telemetryErr) {
       console.warn('[dpg-params] Telemetry log notice:', telemetryErr.message || telemetryErr);
     }
@@ -1080,45 +1088,55 @@
       }
     }
     try {
-      const { initializeApp, getApps } = await import('https://www.gstatic.com/firebasejs/12.3.0/firebase-app.js');
-      const { getFirestore, collection, query, limit, getDocs } = await import('https://www.gstatic.com/firebasejs/12.3.0/firebase-firestore.js');
-      const cfg = {
-        apiKey: "AIzaSyClhxuoGf7ELHD0srUBUPyQM6_CvYNafIE",
-        authDomain: "dpgnotes.firebaseapp.com",
-        projectId: "dpgnotes",
-        storageBucket: "dpgnotes.firebasestorage.app",
-        messagingSenderId: "910494426039",
-        appId: "1:910494426039:web:adeae5315caaf846c43e32"
+      const syncEngine = await ensureAnalyticsSyncReady();
+      const fetchRatingsSummary = async () => {
+        const { initializeApp, getApps } = await import('https://www.gstatic.com/firebasejs/12.3.0/firebase-app.js');
+        const { getFirestore, collection, query, limit, getDocs } = await import('https://www.gstatic.com/firebasejs/12.3.0/firebase-firestore.js');
+        const cfg = {
+          apiKey: "AIzaSyClhxuoGf7ELHD0srUBUPyQM6_CvYNafIE",
+          authDomain: "dpgnotes.firebaseapp.com",
+          projectId: "dpgnotes",
+          storageBucket: "dpgnotes.firebasestorage.app",
+          messagingSenderId: "910494426039",
+          appId: "1:910494426039:web:adeae5315caaf846c43e32"
+        };
+        const app = getApps().find(a => a.name === "dpgnotes") || (!getApps().length ? initializeApp(cfg, "dpgnotes") : getApps()[0]);
+        const db = getFirestore(app);
+        const [rSnap, pSnap] = await Promise.all([
+          getDocs(query(collection(db, "responsiveness_feedback"), limit(35))).catch(() => ({ empty: true, forEach: () => {} })),
+          getDocs(query(collection(db, "dpgnotes_ratings"), limit(35))).catch(() => ({ empty: true, forEach: () => {} }))
+        ]);
+        let rSum = 0, rCount = 0, rReviews = 0, rSat = 0;
+        rSnap.forEach(doc => {
+          const d = doc.data();
+          const r = parseFloat(d.rating);
+          if (r >= 1 && r <= 5) {
+            rSum += r;
+            rCount++;
+            if (r >= 3) rSat++;
+          }
+          if (d.feedback && typeof d.feedback === 'string' && d.feedback.trim().length > 0) rReviews++;
+        });
+        let pSum = 0, pCount = 0, pReviews = 0;
+        pSnap.forEach(doc => {
+          const d = doc.data();
+          const r = parseFloat(d.rating);
+          if (r >= 1 && r <= 5) {
+            pSum += r;
+            pCount++;
+          }
+          if (d.opinion && typeof d.opinion === 'string' && d.opinion.trim().length > 0) pReviews++;
+        });
+        return {
+          respState: { count: rCount, sum: rSum, reviews: rReviews, satisfactory: rSat },
+          expState: { count: pCount, sum: pSum, reviews: pReviews }
+        };
       };
-      const app = getApps().find(a => a.name === "dpgnotes") || (!getApps().length ? initializeApp(cfg, "dpgnotes") : getApps()[0]);
-      const db = getFirestore(app);
-      const [rSnap, pSnap] = await Promise.all([
-        getDocs(query(collection(db, "responsiveness_feedback"), limit(35))).catch(() => ({ empty: true, forEach: () => {} })),
-        getDocs(query(collection(db, "dpgnotes_ratings"), limit(35))).catch(() => ({ empty: true, forEach: () => {} }))
-      ]);
-      let rSum = 0, rCount = 0, rReviews = 0, rSat = 0;
-      rSnap.forEach(doc => {
-        const d = doc.data();
-        const r = parseFloat(d.rating);
-        if (r >= 1 && r <= 5) {
-          rSum += r;
-          rCount++;
-          if (r >= 3) rSat++;
-        }
-        if (d.feedback && typeof d.feedback === 'string' && d.feedback.trim().length > 0) rReviews++;
-      });
-      respState = { count: rCount, sum: rSum, reviews: rReviews, satisfactory: rSat };
-      let pSum = 0, pCount = 0, pReviews = 0;
-      pSnap.forEach(doc => {
-        const d = doc.data();
-        const r = parseFloat(d.rating);
-        if (r >= 1 && r <= 5) {
-          pSum += r;
-          pCount++;
-        }
-        if (d.opinion && typeof d.opinion === 'string' && d.opinion.trim().length > 0) pReviews++;
-      });
-      expState = { count: pCount, sum: pSum, reviews: pReviews };
+      const summary = (syncEngine && typeof syncEngine.fetchWithCache === 'function')
+        ? await syncEngine.fetchWithCache('global_ratings_cache_v1', TWELVE_HOURS, fetchRatingsSummary)
+        : await fetchRatingsSummary();
+      if (summary && summary.respState) respState = summary.respState;
+      if (summary && summary.expState) expState = summary.expState;
       calculateAndPublish();
     } catch(err) {
       console.warn('[dpg-params] Rating schema hydration notice, using local fallbacks:', err);

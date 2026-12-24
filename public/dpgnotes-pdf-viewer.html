@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <script src="/dpg-analytics-sync.js"></script>
   <script src="/site-map-nav.js"></script>
   <script src="dpg-loader.js"></script>
   <script src="/auth-guard.js"></script>
@@ -1014,14 +1015,17 @@ const searchToken = P.get('search-token');
 const trackingDocId = P.get('docid') || P.get('resourceID') || P.get('resourceId') || P.get('id');
 const trackingDocTitle = P.get('title') || 'Untitled Document';
 if (searchToken && trackingDocId) {
-  addDoc(collection(db, "search_ctr_telemetry"), {
+  const ctrPayload = {
     searchToken,
     documentId: trackingDocId,
     title: trackingDocTitle,
-    clickedAt: serverTimestamp(),
     pageUrl: location.href,
-    userAgent: navigator.userAgent
-  }).catch(err => console.warn("CTR telemetry log failed:", err));
+    userAgent: navigator.userAgent,
+    createdAtMs: Date.now()
+  };
+  if (window.DPGAnalyticsSync && typeof window.DPGAnalyticsSync.enqueue === 'function') {
+    window.DPGAnalyticsSync.enqueue('search_ctr', ctrPayload);
+  }
 }
 function updateViewerUserInfo(user) {
   const el = document.getElementById('userInfo');
@@ -2785,63 +2789,27 @@ async function resolveAndRender() {
         action: 'view',
         screentimeSeconds: 15
       };
-      const writeDirectFirestoreTelemetry = (payload) => {
+      const queueResourceTelemetry = (payload, includeAnalytics) => {
         try {
-          if (window.dpgDb && window.doc && window.setDoc && window.collection && window.addDoc) {
-            const trackDocRef = window.doc(window.dpgDb, "resource_tracking", `${payload.trackId}_${payload.visitorUid}`);
-            window.setDoc(trackDocRef, {
-              resourceId: payload.resourceId,
-              trackId: payload.trackId,
-              title: payload.title,
-              category: payload.category,
-              discipline: payload.discipline,
-              visitorUid: payload.visitorUid,
-              visitorEmail: payload.visitorEmail,
-              userType: payload.userType,
-              action: payload.action,
-              screentimeSeconds: payload.screentimeSeconds,
-              timestamp: window.serverTimestamp ? window.serverTimestamp() : new Date(),
-              updatedAt: window.serverTimestamp ? window.serverTimestamp() : new Date()
-            }, { merge: true }).catch(err => console.warn("Direct resource_tracking write error:", err));
-            if (payload.action === 'view') {
-              window.addDoc(window.collection(window.dpgDb, "resource_analytics"), {
-                resourceId: payload.resourceId,
-                trackId: payload.trackId,
-                title: payload.title,
-                category: payload.category,
-                discipline: payload.discipline,
-                visitorUid: payload.visitorUid,
-                visitorEmail: payload.visitorEmail,
-                userType: payload.userType,
-                action: payload.action,
-                screentimeSeconds: payload.screentimeSeconds,
-                timestamp: window.serverTimestamp ? window.serverTimestamp() : new Date()
-              }).catch(err => console.warn("Direct resource_analytics write error:", err));
+          if (window.DPGAnalyticsSync && typeof window.DPGAnalyticsSync.enqueue === 'function') {
+            window.DPGAnalyticsSync.enqueue('resource_tracking', { ...payload });
+            if (includeAnalytics) {
+              window.DPGAnalyticsSync.enqueue('resource_analytics', { ...payload, viewsDelta: 1 });
             }
           }
         } catch(fErr) {
-          console.warn("Direct Firestore telemetry log error:", fErr);
+          console.warn("IndexedDB resource telemetry queue notice:", fErr);
         }
       };
-      writeDirectFirestoreTelemetry(telemetryPayload);
-      const backendBase = (typeof window.API_BASE_URL === 'string' && window.API_BASE_URL && window.API_BASE_URL !== 'undefined') ? window.API_BASE_URL.replace(/\/+$/, '') : (window.RENDER_BACKEND_URL || 'https://dpgnotes.onrender.com').replace(/\/+$/, '');
-      fetch(`${backendBase}/api/resource/track-view`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(telemetryPayload)
-      }).catch(e => console.warn("PDF Viewer view ping error:", e));
+      queueResourceTelemetry(telemetryPayload, true);
 
       let totalScreenSec = 0;
       setInterval(() => {
+        if (document.visibilityState === 'hidden') return;
         totalScreenSec += 60;
         telemetryPayload.action = 'screentime';
         telemetryPayload.screentimeSeconds = totalScreenSec;
-        writeDirectFirestoreTelemetry(telemetryPayload);
-        fetch(`${backendBase}/api/resource/track-view`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(telemetryPayload)
-        }).catch(() => {});
+        queueResourceTelemetry(telemetryPayload, false);
       }, 60000);
     };
     if (window.__dpgViewerTelemetryActive) return;

@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <script src="/dpg-analytics-sync.js"></script>
   <script src="/site-map-nav.js"></script>
   <script src="/dpg-loader.js"></script>
   <script src="/auth-guard.js"></script>
@@ -1415,12 +1416,15 @@
           window.history.replaceState(null, '', newUrl.toString());
         }
         checkUserRoleAndSmartAccess();
-        try {
-          await window.solUpdateDoc(docRef, {
-            views: window.solIncrement(1),
+        if (window.DPGAnalyticsSync && typeof window.DPGAnalyticsSync.enqueue === 'function') {
+          window.DPGAnalyticsSync.enqueue('solution_view', {
+            solType: 'assignment',
+            contributorUid: contributorUid || '',
+            solutionId: solutionId,
+            delta: 1,
             lastViewedAt: new Date().toISOString()
           });
-        } catch (e) {}
+        }
         const shareToken = params.get('share_token');
         if (shareToken) {
           (async () => {
@@ -1841,12 +1845,16 @@
       if (!currentSolutionDocRef || pendingSecondsToSync <= 0) return;
       const secondsToAdd = pendingSecondsToSync;
       pendingSecondsToSync = 0;
-      try {
-        await window.solUpdateDoc(currentSolutionDocRef, {
-          totalScreentimeSec: window.solIncrement(secondsToAdd)
+      const pathParts = (currentSolutionDocRef.path || '').split('/');
+      const cUid = pathParts[1] || '';
+      const solId = pathParts[3] || '';
+      if (solId && window.DPGAnalyticsSync && typeof window.DPGAnalyticsSync.enqueue === 'function') {
+        await window.DPGAnalyticsSync.enqueue('solution_screentime', {
+          solType: 'assignment',
+          contributorUid: cUid,
+          solutionId: solId,
+          seconds: secondsToAdd
         });
-      } catch (e) {
-        pendingSecondsToSync += secondsToAdd;
       }
     }
     window.handleLikeSolution = async function() {

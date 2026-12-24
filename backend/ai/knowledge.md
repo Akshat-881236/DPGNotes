@@ -15,3 +15,9 @@ This document maps out DPGNotes' database architectures, advanced ranking formul
 - Documents are sorted by a composite engagement score:
   $$\text{Engagement Score} = (\text{Likes} \times 3.0) + (\text{Shares} \times 2.0) + (\text{Link Clicks} \times 1.0)$$
 - The search engine uses this score to rank documents for user queries.
+
+## 4. Quota-Safe IndexedDB Batching & 08:00 PM IST Sync
+- **Direct vs. Automatic Operations:** Manual actions (PDF Upload, Quiz Publish, Assignment/Practical Solution Publish/Edit, Deletes, Likes/Shares) always execute directly against Firestore and invalidate local `read_cache`.
+- **Automatic Page-Load Analytics (`dpg-analytics-sync.js`):** Resource Analytics, Video Views, Solution Screentime/Views, Visitor Metrics, Navigation History, Search CTR, Website Telemetry, and Native Ad Impressions (`ad_rendered`, `ad_viewable`) buffer locally in browser IndexedDB (`dpgnotes_analytics_batch_db`).
+- **08:00 PM IST Batch Schedule & Catch-Up:** Buffered events created before `20:00:00 IST` coalesce client-side and flush together to Firestore via `POST /api/analytics/batch-sync` (`db.batch()`) at or after 08:00 PM IST — or immediately on the next page load after `00:00:00 IST` if the user did not visit at 8 PM — and are deleted from IndexedDB once Firestore confirms commit.
+- **Backend Lease Gating (`system_cron_leases`):** Heavy backend startup scans and purge daemons are lease-gated (12h/24h cooldowns) and bounded (`.limit()`) so Render cold starts never exceed Firestore's free usage limits.

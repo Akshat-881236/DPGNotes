@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <script src="/dpg-analytics-sync.js"></script>
   <script src="/site-map-nav.js"></script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
@@ -2013,12 +2014,16 @@
     async function loadQuizDirectory() {
       const grid = document.getElementById('quizzesDirectoryGrid');
       try {
-        const qSnap = await getDocs(query(collection(db, "quizDirectory"), where("status", "==", "published")));
-        allDirectoryQuizzes = [];
-        qSnap.forEach(d => {
-          allDirectoryQuizzes.push(d.data());
-        });
-        renderDirectoryCards(allDirectoryQuizzes);
+        const fetchQuizzes = async () => {
+          const qSnap = await getDocs(query(collection(db, "quizDirectory"), where("status", "==", "published")));
+          const list = [];
+          qSnap.forEach(d => list.push(d.data()));
+          return list;
+        };
+        allDirectoryQuizzes = (window.DPGAnalyticsSync && typeof window.DPGAnalyticsSync.fetchWithCache === 'function')
+          ? await window.DPGAnalyticsSync.fetchWithCache('quiz_directory_published_v1', 2 * 60 * 60 * 1000, fetchQuizzes)
+          : await fetchQuizzes();
+        renderDirectoryCards(allDirectoryQuizzes || []);
       } catch (err) {
         console.error("Directory fetch error:", err);
         grid.innerHTML = `<div style="grid-column: 1 / -1; color:#fca5a5; text-align:center;">Error loading directory: ${err.message}</div>`;
@@ -2333,11 +2338,12 @@
       if (quizData.liveCameraProctoring !== false) {
         startLiveProctorInspection();
       }
-      try {
-        updateDoc(doc(db, "quizAnalytics", quizData.quizId), {
-          totalStarts: increment(1)
+      if (window.DPGAnalyticsSync && typeof window.DPGAnalyticsSync.enqueue === 'function') {
+        window.DPGAnalyticsSync.enqueue('quiz_analytics', {
+          quizId: quizData.quizId,
+          startsDelta: 1
         });
-      } catch(e) {}
+      }
     };
     function startExamTimer() {
       updateTimerDisplay();

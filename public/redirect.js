@@ -852,18 +852,26 @@
         platform: navigator.platform,
         touchSupport: ('ontouchstart' in window)
       } : null;
-      const _apiBaseFallback = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') ? 'http://localhost:5000' : 'https://dpgnotes.onrender.com';
-      fetch((window.API_BASE_URL || _apiBaseFallback) + '/api/device-log', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          userType,
-          userId,
-          email,
-          permissionGranted: perm,
-          hardwareInfo: hwInfo
-        })
-      }).catch(err => console.warn('Device log tracking error:', err));
+      const devicePayload = {
+        userType,
+        userId,
+        email,
+        permissionGranted: perm,
+        hardwareInfo: hwInfo
+      };
+      if (window.DPGAnalyticsSync && typeof window.DPGAnalyticsSync.enqueue === 'function') {
+        window.DPGAnalyticsSync.enqueue('device_log', devicePayload);
+      } else {
+        const s = document.createElement('script');
+        s.src = '/dpg-analytics-sync.js';
+        s.async = true;
+        s.onload = () => {
+          if (window.DPGAnalyticsSync && typeof window.DPGAnalyticsSync.enqueue === 'function') {
+            window.DPGAnalyticsSync.enqueue('device_log', devicePayload);
+          }
+        };
+        (document.head || document.documentElement).appendChild(s);
+      }
     })();
     (function initAdTrackTelemetry() {
       const params = new URLSearchParams(window.location.search);
@@ -906,15 +914,8 @@
             timestamp: new Date().toISOString(),
             lastActiveAt: new Date().toISOString()
           };
-          if (window.dpgDb && window.doc && window.setDoc) {
-            await window.setDoc(window.doc(window.dpgDb, "ad_trackings", `${trackId}_${visitorUid}`), trackingData, { merge: true }).catch(console.warn);
-          } else {
-            const _apiBaseFallback = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') ? 'http://localhost:5000' : 'https://dpgnotes.onrender.com';
-            fetch((window.API_BASE_URL || _apiBaseFallback) + '/api/ad-track-telemetry', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify(trackingData)
-            }).catch(console.warn);
+          if (window.DPGAnalyticsSync && typeof window.DPGAnalyticsSync.enqueue === 'function') {
+            await window.DPGAnalyticsSync.enqueue('ad_track_telemetry', trackingData);
           }
         } catch(e) {
           console.warn("Sync ad track session error:", e);

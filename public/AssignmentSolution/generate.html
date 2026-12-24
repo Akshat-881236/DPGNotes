@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <script src="/dpg-analytics-sync.js"></script>
   <script src="/dpg-loader.js"></script>
   <script src="/auth-guard.js"></script>
   <script src="/dpgcoins-policy-handler.js"></script>
@@ -1432,6 +1433,10 @@
         }
         const docRef = window.solDoc(window.solDb, "assignment_solutions", contribUid, "solutions", solutionId);
         await window.solSetDoc(docRef, payloadToStore);
+        if (window.DPGAnalyticsSync && typeof window.DPGAnalyticsSync.invalidateCache === 'function') {
+          window.DPGAnalyticsSync.invalidateCache('serp_full_catalog_v1');
+          window.DPGAnalyticsSync.invalidateCache('home_academic_catalog_v1');
+        }
         try {
           const codeGroupsMap = new Map();
           questionsList.forEach(q => {

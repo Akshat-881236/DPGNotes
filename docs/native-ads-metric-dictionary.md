@@ -67,8 +67,17 @@ Allowed `campaign_kind`: `house` (non-billed `Recommended`, ₹0), `contributor_
 
 ## 5. Known Limitations & Rollback Steps
 
-- **Limitation:** Client ad-blockers may block `/api/ads/v2/event` beacons; card rendering and destination navigation remain unaffected and fail silently.
+- **Limitation:** Client ad-blockers may block `/api/ads/v2/event` or `/api/analytics/batch-sync` beacons; card rendering and destination navigation remain unaffected and fail silently.
 - **Rollback:**
   1. Set `DPG_ADS_V2_ENABLED = false` in `public/native-dpgnotes-ads.js` to pause V2 client beacons while leaving cards functional.
   2. Existing Schema V1 endpoint (`/api/admin/ads-analytics`) and legacy Firestore collections (`ad_trackings`) remain untouched and reversible without deleting any collection.
   3. Redeploy hosting (`firebase deploy --only hosting`).
+
+---
+
+## 6. IndexedDB-First Batching, 08:00 PM IST Sync & Firestore Quota Protection
+
+- **Automatic Lifecycle Queuing:** Automatic card impression events (`ad_rendered`, `ad_viewable`) alongside Resource Analytics, Video Views, Solution Views/Screentime, Search CTR, Visitor Metrics, Navigation History, and Website Telemetry are buffered locally in browser IndexedDB (`dpgnotes_analytics_batch_db`).
+- **08:00 PM IST Daily Flush & Post-Midnight Catch-Up:** Records created before `20:00:00 Asia/Kolkata` are scheduled for unified batch commit at `08:00 PM IST`. If the user does not visit at 08:00 PM IST, any subsequent page load after `00:00:00 IST` automatically flushes all pre-8 PM records via `POST /api/analytics/batch-sync` (`db.batch()`), and deletes flushed rows from IndexedDB only after Firestore confirms commit.
+- **Direct Operations Unchanged:** Explicit manual writes (PDF Resource Upload, Quiz Publish, Assignment/Practical Solution Publish/Edit, Explicit Clicks/Conversions, Manual Votes/Shares) continue writing directly to Firestore and invalidate affected IndexedDB catalog caches (`read_cache`).
+- **Backend Lease Gating:** Heavy backend startup/cron scans (`system_cron_leases`) and Admin API caches (`120s` TTL) prevent Render container restarts from triggering repeated full-collection Firestore read storms.

@@ -1404,8 +1404,8 @@ async function loadDeviceLogsAdmin() {
   tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--admin-muted);">Loading Device Logs...</td></tr>`;
   try {
     const [logsSnap, quotaSnap] = await Promise.all([
-      getDocs(query(collection(db, "device_login_history"), orderBy("timestamp", "desc"))),
-      getDocs(query(collection(db, "guest_quotas"), orderBy("updatedAt", "desc")))
+      getDocs(query(collection(db, "device_login_history"), orderBy("timestamp", "desc"), limit(150))),
+      getDocs(query(collection(db, "guest_quotas"), orderBy("updatedAt", "desc"), limit(150)))
     ]);
     const rawLogsList = [];
     logsSnap.forEach(dSnap => {

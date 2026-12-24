@@ -206,6 +206,12 @@
                   <td>Immediate delisting and storage bucket deletion upon author removal request.</td>
                 </tr>
                 <tr>
+                  <td><strong>Local IndexedDB Telemetry Queue (<code>dpgnotes_analytics_batch_db</code>)</strong></td>
+                  <td>Until 08:00 PM IST Daily Sync (or next load after 00:00:00 IST)</td>
+                  <td>Creation timestamp relative to <code>20:00:00 Asia/Kolkata</code></td>
+                  <td>Coalesced batch upload to Firestore followed by immediate deletion of flushed records from IndexedDB.</td>
+                </tr>
+                <tr>
                   <td><strong>Cybersecurity Audit Logs</strong></td>
                   <td>180 Days</td>
                   <td>Event recording timestamp</td>

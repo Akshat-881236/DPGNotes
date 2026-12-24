@@ -1419,6 +1419,11 @@ if(uploadForm) {
         likes: []
       };
       await addDoc(collection(db, "documents"), docData);
+      if (window.DPGAnalyticsSync && typeof window.DPGAnalyticsSync.invalidateCache === "function") {
+        window.DPGAnalyticsSync.invalidateCache("home_academic_catalog_v1");
+        window.DPGAnalyticsSync.invalidateCache("serp_full_catalog_v1");
+        window.DPGAnalyticsSync.invalidateCache("search_engine_suggestions_v1");
+      }
 
       // Reward DPGCoins based on PDF page count
       try {
@@ -4476,15 +4481,23 @@ async function loadYtVideosData() {
   if (!tbody) return;
   tbody.innerHTML = `<tr><td colspan="6" style="padding:2rem; text-align:center; color:var(--text-muted);">Loading your submitted videos...</td></tr>`;
   try {
+    const snap = await getDocs(query(collection(db, "videos"), limit(150)));
     if (idInput) {
-      const nextId = await getNextYtVideoId();
-      idInput.value = nextId;
+      let maxNum = 0;
+      snap.forEach(d => {
+        const vidId = d.id || d.data().id || "";
+        const m = vidId.match(/^yt-(\d+)$/i);
+        if (m) {
+          const num = parseInt(m[1], 10);
+          if (num > maxNum) maxNum = num;
+        }
+      });
+      idInput.value = `yt-${String(maxNum + 1).padStart(3, '0')}`;
     }
     if (!currentUser) {
       tbody.innerHTML = `<tr><td colspan="6" style="padding:2rem; text-align:center; color:var(--text-muted);">Please sign in to view your video submissions.</td></tr>`;
       return;
     }
-    const snap = await getDocs(collection(db, "videos"));
     const myVideos = [];
     snap.forEach(d => {
       const data = d.data();
@@ -4641,6 +4654,10 @@ window.handleYtVideoSubmit = async function(e) {
     };
     await setDoc(doc(db, "videos", nextId), videoDoc);
     await setDoc(doc(db, "Video", nextId), videoDoc);
+    if (window.DPGAnalyticsSync && typeof window.DPGAnalyticsSync.invalidateCache === "function") {
+      window.DPGAnalyticsSync.invalidateCache("videos_player_catalog_v1");
+      window.DPGAnalyticsSync.invalidateCache("serp_videos_catalog_v1");
+    }
     try {
       await addDoc(collection(db, "activity_logs"), {
         userId: currentUser.uid,

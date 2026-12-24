@@ -241,9 +241,14 @@
             </article>
             <article id="updatesSection" class="policy-section">
               <h1>Recent Policy & Legal Revisions</h1>
-              <p class="subtitle">Last Updated: December 23, 2026</p>
+              <p class="subtitle">Last Updated: December 24, 2026</p>
               <p>DPGNotes periodically reviews and adjusts its policies to match compliance amendments (like the Indian Digital Personal Data Protection (DPDP) Act 2023) and new feature integrations.</p>
               <div class="update-timeline">
+                <div class="timeline-item">
+                  <span class="timeline-date">December 24, 2026</span>
+                  <h4>Version 2.7 - IndexedDB-First Analytics &amp; 08:00 PM IST Daily Batch Sync</h4>
+                  <p>Moved automatic page-load Resource, Video, Solution, Search CTR, Visitor, Navigation, Website, and Ad impression telemetry to local browser <strong>IndexedDB</strong> (<code>dpgnotes_analytics_batch_db</code>) with coalesced daily Firestore batch sync at <strong>08:00 PM IST</strong> (plus automatic catch-up on next page load after <code>00:00:00 IST</code> when missed) and automatic deletion from IndexedDB after commit. Manual PDF Upload, Quiz Publish, and Solution Publish/Edit actions remain direct Firestore operations.</p>
+                </div>
                 <div class="timeline-item">
                   <span class="timeline-date">December 23, 2026</span>
                   <h4>Version 2.6 - Native Ads Schema Version 2, Disclosures &amp; IST Standard</h4>
@@ -420,6 +425,13 @@
               </p>
               <h2>3. Schema V2 Matched Ad Telemetry &amp; IST Reporting</h2>
               <p>Native ad performance uses lifecycle-matched events (<code>ad_rendered</code>, <code>ad_viewable</code> &ge;50%/1s, <code>ad_click</code>, <code>ad_conversion</code>) tied via <code>impression_id</code> in fixed <code>Asia/Kolkata (IST)</code> intervals, strips raw IP/PII/fingerprints, and excludes automated bots and internal test clicks from public CTR metrics. Legacy Schema V1 click records remain preserved read-only as CTR-incomplete.</p>
+              <h2>4. IndexedDB Local Buffering &amp; 08:00 PM IST Daily Batch Sync</h2>
+              <p>To prevent redundant per-visit cloud reads/writes, automatic page-load Resource Analytics, Video Views, Solution Screentime, Visitor Metrics, Navigation History, Search CTR, and Native Ad impression events are buffered in browser <strong>IndexedDB</strong> (<code>dpgnotes_analytics_batch_db</code>) alongside TTL-cached public catalogs (<code>read_cache</code>):</p>
+              <ul>
+                <li><strong>Daily 08:00 PM IST Batch Push:</strong> Buffered entries created before <code>20:00:00 IST</code> are coalesced and synced together to Firestore at or after 08:00 PM IST via <code>/api/analytics/batch-sync</code>.</li>
+                <li><strong>Post-Midnight Catch-Up:</strong> If a user does not visit at 08:00 PM IST, the next page load after <code>00:00:00 IST</code> automatically flushes all pending pre-8 PM IST IndexedDB data to Firestore.</li>
+                <li><strong>Immediate Local Removal Post-Commit &amp; Direct Publishing:</strong> Synced records are deleted from IndexedDB once Firestore confirms commit. Direct actions (PDF Resource Upload, Quiz Publish, Assignment/Practical Solution Publish, Manual Votes/Edits/Deletes) always write directly to Firestore.</li>
+              </ul>
             </article>
             <article id="securitySection" class="policy-section">
               <h1>Security Policy</h1>
@@ -456,8 +468,8 @@
               <p>We only retain collected personal data and document records for as long as necessary to fulfill academic usage and compliance mandates.</p>
               <h2>1. Contributor Deletion</h2>
               <p>When a contributor deletes their account, all associated documents, user logs, and database profiles are permanently and immediately removed from our cloud records.</p>
-              <h2>2. Activity and Traffic Logs</h2>
-              <p>Click engagements, telemetry logs, and activity entries are archived or scrubbed after 180 days to minimize data footprint.</p>
+              <h2>2. Activity, Local IndexedDB Queue &amp; Traffic Logs</h2>
+              <p>Automatic page-load analytics buffered locally in browser IndexedDB (<code>dpgnotes_analytics_batch_db</code>) are flushed in coalesced batches to Firestore at <strong>08:00 PM IST</strong> daily (or on the next load after <code>00:00:00 IST</code> if missed) and <strong>immediately deleted from IndexedDB</strong> after confirmed cloud persistence. Aggregated server analytics and activity entries are scrubbed per automated 15–60 day and 180 day schedules.</p>
             </article>
             <article id="drasaSection" class="policy-section">
               <h1>DPGNotes Regulations & Suspension Act (DRASA)</h1>

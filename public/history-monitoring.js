@@ -354,20 +354,37 @@
       console.warn('[HistoryMonitoring] Runtime JSON-LD synthesis warning:', err);
     }
   }
+  function ensureAnalyticsSyncForHistory() {
+    if (window.DPGAnalyticsSync) return Promise.resolve(window.DPGAnalyticsSync);
+    return new Promise((resolve) => {
+      const existing = document.querySelector('script[src*="dpg-analytics-sync.js"]');
+      if (existing) {
+        existing.addEventListener('load', () => resolve(window.DPGAnalyticsSync || null), { once: true });
+        setTimeout(() => resolve(window.DPGAnalyticsSync || null), 1200);
+        return;
+      }
+      const s = document.createElement('script');
+      s.src = '/dpg-analytics-sync.js';
+      s.async = true;
+      s.onload = () => resolve(window.DPGAnalyticsSync || null);
+      s.onerror = () => resolve(null);
+      (document.head || document.documentElement).appendChild(s);
+    });
+  }
   async function syncVisitToFirestore(user, visitData) {
     try {
-      const db = window.db || (typeof firebase !== 'undefined' && firebase.firestore ? firebase.firestore() : null);
-      if (!db || typeof db.collection !== 'function') return;
+      const syncEngine = await ensureAnalyticsSyncForHistory();
+      if (!syncEngine || typeof syncEngine.enqueue !== 'function') return;
       const now = new Date();
-      const expiresAt = new Date(now.getTime() + (35 * 24 * 60 * 60 * 1000)); // 35 days TTL
-      await db.collection("user_navigation_history").add({
+      const expiresAtMs = now.getTime() + (35 * 24 * 60 * 60 * 1000); // 35 days TTL
+      await syncEngine.enqueue('navigation_history', {
         userKey: user.userKey,
         userType: user.userType,
         pageTitle: visitData.title,
         pageUrl: visitData.url,
         pathname: visitData.pathname,
-        timestamp: firebase.firestore.FieldValue ? firebase.firestore.FieldValue.serverTimestamp() : now,
-        expiresAt: expiresAt,
+        createdAtMs: now.getTime(),
+        expiresAtMs: expiresAtMs,
         isBot: isSearchBot,
         deviceSpecs: {
           screenWidth: window.innerWidth,
@@ -376,14 +393,13 @@
           isMobile: window.innerWidth < 768
         }
       });
-      const todayKey = new Date().toISOString().slice(0, 10);
+      const istDay = syncEngine.getIstParts ? syncEngine.getIstParts(now.getTime()).dateStr : now.toISOString().slice(0, 10);
       const lastSyncKey = localStorage.getItem('dpg_ai_trainee_sync_day');
-      if (lastSyncKey !== todayKey) {
-        localStorage.setItem('dpg_ai_trainee_sync_day', todayKey);
+      if (lastSyncKey !== istDay) {
+        localStorage.setItem('dpg_ai_trainee_sync_day', istDay);
         const currentLiveRating = getLiveAggregateRating();
-        await db.collection("seo_ai_daily_summaries").doc(`summary_${todayKey}`).set({
-          date: todayKey,
-          lastUpdated: firebase.firestore.FieldValue ? firebase.firestore.FieldValue.serverTimestamp() : now,
+        await syncEngine.enqueue('seo_daily_summary', {
+          date: istDay,
           aggregatedRating: parseFloat(currentLiveRating.ratingValue),
           ratingCount: parseInt(currentLiveRating.ratingCount, 10),
           reviewCount: parseInt(currentLiveRating.reviewCount, 10),
@@ -391,10 +407,10 @@
           mobileOptimizationScore: parseInt(currentLiveRating.mobileResponsivenessScore, 10),
           traineeStatus: "summarized",
           retentionPolicy: "35_days_ttl"
-        }, { merge: true });
+        });
       }
     } catch(err) {
-      console.warn('[HistoryMonitoring] Firestore sync notice:', err);
+      console.warn('[HistoryMonitoring] IndexedDB sync notice:', err);
     }
   }
   document.addEventListener('DOMContentLoaded', async () => {

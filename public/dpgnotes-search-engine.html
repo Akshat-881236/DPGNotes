@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <script src="/dpg-analytics-sync.js"></script>
   <script src="/site-map-nav.js"></script>
   <script src="/dpg-loader.js"></script>
   <script src="/auth-guard.js"></script>
@@ -967,6 +968,15 @@
     let cachedDocs = [];
     async function loadDocumentsCache() {
       const cacheKey = "dpg_search_suggest_cache_v3";
+      if (window.DPGAnalyticsSync && typeof window.DPGAnalyticsSync.getCached === 'function') {
+        try {
+          const idbDocs = await window.DPGAnalyticsSync.getCached('search_engine_suggestions_v1');
+          if (Array.isArray(idbDocs) && idbDocs.length > 0) {
+            cachedDocs = idbDocs;
+            return;
+          }
+        } catch(_) {}
+      }
       const cached = sessionStorage.getItem(cacheKey);
       if (cached) {
         try {
@@ -1047,6 +1057,9 @@
         try {
           sessionStorage.setItem(cacheKey, JSON.stringify({ docs: cachedDocs, timestamp: Date.now() }));
         } catch(e) {}
+        if (window.DPGAnalyticsSync && typeof window.DPGAnalyticsSync.setCached === 'function') {
+          window.DPGAnalyticsSync.setCached('search_engine_suggestions_v1', cachedDocs, 2 * 60 * 60 * 1000);
+        }
       } catch (err) {
         console.warn("Failed caching documents for suggestions:", err.message);
       }

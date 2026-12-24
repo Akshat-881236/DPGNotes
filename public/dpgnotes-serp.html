@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <script src="/dpg-analytics-sync.js"></script>
   <script src="/site-map-nav.js"></script>
   <!-- Universal DPGNotes Pre-loader (Loads before other scripts/styles) -->
   <script src="/dpg-loader.js"></script>
@@ -2060,6 +2061,20 @@
     async function loadDocuments() {
       showLoadingStage();
       try {
+        const cachedPayload = (window.DPGAnalyticsSync && typeof window.DPGAnalyticsSync.getCached === "function")
+          ? await window.DPGAnalyticsSync.getCached("serp_full_catalog_v1")
+          : null;
+        if (cachedPayload && Array.isArray(cachedPayload.allDocs) && Array.isArray(cachedPayload.allContributors)) {
+          allDocs = cachedPayload.allDocs;
+          allContributors = cachedPayload.allContributors;
+          if (cachedPayload.userCache) {
+            window.__dpgUserCache = Object.assign(window.__dpgUserCache || {}, cachedPayload.userCache);
+          }
+          populateDynamicFilters();
+          applyFilters();
+          if (window.activeSerpTab) window.switchSerpTab(window.activeSerpTab);
+          return;
+        }
         const snap = await getDocs(collection(db, "documents"));
         allDocs = [];
         snap.forEach(d => {
@@ -2229,6 +2244,14 @@
           allContributors = Array.from(usersMap.values()).filter(c => c.docsCount > 0 || c.uid).sort((a, b) => b.docsCount - a.docsCount);
         } catch(uErr) {
           console.warn("Users collection load warning:", uErr);
+        }
+
+        if (window.DPGAnalyticsSync && typeof window.DPGAnalyticsSync.setCached === "function") {
+          window.DPGAnalyticsSync.setCached("serp_full_catalog_v1", {
+            allDocs,
+            allContributors,
+            userCache: window.__dpgUserCache || {}
+          }, 2 * 60 * 60 * 1000);
         }
 
         populateDynamicFilters();
@@ -3136,29 +3159,30 @@
       `;
 
       try {
-        // 1. Fetch academic videos from 'videos' collection (and fallback to 'Video')
-        let academicVideos = [];
-        try {
-          const vSnap = await getDocs(collection(db, "videos"));
-          vSnap.forEach(d => {
-            const v = d.data();
-            if (v.status === 'approved' || !v.status) {
-              academicVideos.push({ id: d.id, ...v, isSponsored: false });
-            }
-          });
-        } catch(e) { console.warn("Failed reading videos collection:", e); }
-
-        if (academicVideos.length === 0) {
+        const fetchSerpVideos = async () => {
+          let list = [];
           try {
-            const vSnap2 = await getDocs(collection(db, "Video"));
-            vSnap2.forEach(d => {
+            const vSnap = await getDocs(collection(db, "videos"));
+            vSnap.forEach(d => {
               const v = d.data();
-              if (v.status === 'approved' || !v.status) {
-                academicVideos.push({ id: d.id, ...v, isSponsored: false });
-              }
+              if (v.status === 'approved' || !v.status) list.push({ id: d.id, ...v, isSponsored: false });
             });
-          } catch(e) {}
-        }
+          } catch(e) { console.warn("Failed reading videos collection:", e); }
+          if (list.length === 0) {
+            try {
+              const vSnap2 = await getDocs(collection(db, "Video"));
+              vSnap2.forEach(d => {
+                const v = d.data();
+                if (v.status === 'approved' || !v.status) list.push({ id: d.id, ...v, isSponsored: false });
+              });
+            } catch(e) {}
+          }
+          return list;
+        };
+        let academicVideos = (window.DPGAnalyticsSync && typeof window.DPGAnalyticsSync.fetchWithCache === "function")
+          ? await window.DPGAnalyticsSync.fetchWithCache("serp_videos_catalog_v1", 4 * 60 * 60 * 1000, fetchSerpVideos)
+          : await fetchSerpVideos();
+        academicVideos = Array.isArray(academicVideos) ? [...academicVideos] : [];
 
         // Fallback predefined if collection is momentarily unreachable
         if (academicVideos.length === 0) {

@@ -1245,20 +1245,36 @@ async function loadAcademicResources() {
   const statusEl = document.getElementById("resourceLoadingStatus");
   if (statusEl) statusEl.innerText = "Fetching academic resources...";
   try {
-    const [snap, solutionsSnap, usersSnap, quizzesSnap] = await Promise.all([
-      getDocs(query(collection(db, "documents"), limit(120))),
-      getDocs(query(collectionGroup(db, "solutions"), limit(80))).catch(err => {
-        console.warn("Solutions fetch warning:", err);
-        return { forEach: () => {} };
-      }),
-      getDocs(query(collection(db, "users"), limit(40))).catch(err => {
-        return { forEach: () => {} };
-      }),
-      getDocs(query(collection(db, "quizDirectory"), limit(30))).catch(err => {
-        console.warn("Quiz directory fetch warning:", err);
-        return { forEach: () => {} };
-      })
-    ]);
+    const fetchRawCatalog = async () => {
+      const [snap, solutionsSnap, usersSnap, quizzesSnap] = await Promise.all([
+        getDocs(query(collection(db, "documents"), limit(120))),
+        getDocs(query(collectionGroup(db, "solutions"), limit(80))).catch(err => {
+          console.warn("Solutions fetch warning:", err);
+          return { forEach: () => {} };
+        }),
+        getDocs(query(collection(db, "users"), limit(40))).catch(err => {
+          return { forEach: () => {} };
+        }),
+        getDocs(query(collection(db, "quizDirectory"), limit(30))).catch(err => {
+          console.warn("Quiz directory fetch warning:", err);
+          return { forEach: () => {} };
+        })
+      ]);
+      const docsArr = [], solsArr = [], usersArr = [], quizzesArr = [];
+      snap.forEach(d => docsArr.push({ id: d.id, ...d.data() }));
+      solutionsSnap.forEach(s => solsArr.push({ id: s.id, path: s.ref?.path || '', data: s.data() }));
+      usersSnap.forEach(u => usersArr.push({ id: u.id, data: u.data() }));
+      quizzesSnap.forEach(q => quizzesArr.push({ id: q.id, data: q.data() }));
+      return { docsArr, solsArr, usersArr, quizzesArr };
+    };
+    const cat = (window.DPGAnalyticsSync && typeof window.DPGAnalyticsSync.fetchWithCache === "function")
+      ? await window.DPGAnalyticsSync.fetchWithCache("home_academic_catalog_v1", 2 * 60 * 60 * 1000, fetchRawCatalog)
+      : await fetchRawCatalog();
+    const wrapArr = (arr) => ({ forEach: (cb) => (arr || []).forEach(item => cb({ id: item.id, ref: { path: item.path || '' }, data: () => item.data || item })) });
+    const snap = wrapArr(cat.docsArr);
+    const solutionsSnap = wrapArr(cat.solsArr);
+    const usersSnap = wrapArr(cat.usersArr);
+    const quizzesSnap = wrapArr(cat.quizzesArr);
     const usersMap = {};
     usersSnap.forEach(u => {
       const uData = u.data();
