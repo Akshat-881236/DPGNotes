@@ -459,7 +459,7 @@
             <i class="ri-shield-keyhole-line"></i>
           </div>
           <h2 style="font-size:1.25rem; font-weight:700; color:#fff; margin-bottom:0.35rem;">Two-Factor Verification</h2>
-          <p style="color:var(--text-muted); font-size:0.84rem; margin-bottom:1rem;">
+          <p id="layer2faSubtitle" style="color:var(--text-muted); font-size:0.84rem; margin-bottom:1rem;">
             Enter the 6-digit code sent to <strong id="layer2faEmail" style="color:#fff;"></strong> or verify via ANH Dashboard.
           </p>
           <form id="layer2faForm" onsubmit="handleLayer2faSubmit(event)">
@@ -1023,8 +1023,12 @@
         if (requires2fa) {
           const cleanEmail = (user.email || emailToUse).toLowerCase();
           const appName = ssoApp === 'anh-dashboard' ? 'ANH Dashboard' : (ssoApp === 'ai-url-analyzer' ? 'AI URL Analyzer' : 'DPGNotes');
+          let otpDispatchResult = null;
           if (emailOtpEnabled) {
-            sendDpg2FAOtp(cleanEmail, appName, anh2faEnabled).catch(() => {});
+            otpDispatchResult = await sendDpg2FAOtp(cleanEmail, appName, anh2faEnabled).catch((otpErr) => ({
+              success: false,
+              error: otpErr?.message || "Could not dispatch Email OTP."
+            }));
           }
           let challenge = null;
           if (anh2faEnabled) {
@@ -1042,8 +1046,31 @@
           document.getElementById("signInForm").style.display = "none";
           const panel = document.getElementById("layer2faPanel");
           if (panel) panel.style.display = "block";
-          const emEl = document.getElementById("layer2faEmail");
-          if (emEl) emEl.textContent = cleanEmail;
+          const subEl = document.getElementById("layer2faSubtitle");
+          const safeLayerEmail = cleanEmail.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+          if (subEl) {
+            if (emailOtpEnabled && anh2faEnabled) {
+              subEl.innerHTML = `Enter the 6-digit code sent to <strong id="layer2faEmail" style="color:#fff;">${safeLayerEmail}</strong> or verify via ANH Dashboard.`;
+            } else if (!emailOtpEnabled && anh2faEnabled) {
+              subEl.innerHTML = `ANH Dashboard is configured as your Two-Factor Verification method for <strong id="layer2faEmail" style="color:#fff;">${safeLayerEmail}</strong>. Approve your sign-in below:`;
+            } else {
+              subEl.innerHTML = `Enter the 6-digit code sent to <strong id="layer2faEmail" style="color:#fff;">${safeLayerEmail}</strong> to complete sign in.`;
+            }
+          } else {
+            const emEl = document.getElementById("layer2faEmail");
+            if (emEl) emEl.textContent = cleanEmail;
+          }
+          const stEl = document.getElementById("layerAnh2faStatus");
+          if (stEl) {
+            if (otpDispatchResult && otpDispatchResult.success === false) {
+              stEl.style.display = "block";
+              stEl.style.color = "#fca5a5";
+              stEl.textContent = otpDispatchResult.error || "Could not dispatch Email OTP. Click Resend Code or use ANH Dashboard.";
+            } else {
+              stEl.style.display = "none";
+              stEl.textContent = "";
+            }
+          }
           const otpForm = document.getElementById("layer2faForm");
           if (otpForm) otpForm.style.display = emailOtpEnabled ? "block" : "none";
           const resendLink = panel?.querySelector('[onclick*="resendLayer2fa"]');

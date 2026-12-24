@@ -284,7 +284,7 @@ function injectAuthDOM() {
           <i class="ri-shield-keyhole-line"></i>
         </div>
         <h3 class="dpg-auth-title" style="font-size:1.4rem;">Two-Factor Verification</h3>
-        <p class="dpg-auth-subtitle">
+        <p id="dpg2faSubtitle" class="dpg-auth-subtitle">
           We sent a 6-digit security verification code to <strong id="dpg2faEmailTarget" class="dpg-auth-highlight-text"></strong>. Enter it below or verify via ANH Dashboard:
         </p>
 
@@ -1287,19 +1287,33 @@ window.dpgHandleSignIn = async function(e) {
     }
     const step1 = document.getElementById("dpgSignInStep1");
     const step2 = document.getElementById("dpgSignInStep2");
+    const subtitleEl = document.getElementById("dpg2faSubtitle");
     const emailTarget = document.getElementById("dpg2faEmailTarget");
     const anhBtn = document.getElementById("dpgBtnAnh2faVerify");
     const stEl = document.getElementById("dpgAnh2faStatus");
     const otpForm = step2?.querySelector("form");
     const resendLink = step2?.querySelector('[onclick*="dpgResend2FA"]');
+    const otpOn = result.emailOtpEnabled !== false;
+    const anhOn = Boolean(result.anh2faEnabled);
     if (step1) step1.style.display = "none";
     if (step2) step2.style.display = "block";
-    if (emailTarget) emailTarget.textContent = result.email;
-    if (otpForm) otpForm.style.display = result.emailOtpEnabled !== false ? "block" : "none";
-    if (resendLink) resendLink.style.display = result.emailOtpEnabled !== false ? "inline" : "none";
+    if (subtitleEl) {
+      const safeEmail = escapeHtml(result.email || "");
+      if (otpOn && anhOn) {
+        subtitleEl.innerHTML = `We sent a 6-digit security verification code to <strong id="dpg2faEmailTarget" class="dpg-auth-highlight-text">${safeEmail}</strong>. Enter it below or verify via ANH Dashboard:`;
+      } else if (!otpOn && anhOn) {
+        subtitleEl.innerHTML = `ANH Dashboard is configured as your Two-Factor Verification method for <strong id="dpg2faEmailTarget" class="dpg-auth-highlight-text">${safeEmail}</strong>. Approve your sign-in below:`;
+      } else {
+        subtitleEl.innerHTML = `We sent a 6-digit security verification code to <strong id="dpg2faEmailTarget" class="dpg-auth-highlight-text">${safeEmail}</strong>. Enter it below to complete sign in:`;
+      }
+    } else if (emailTarget) {
+      emailTarget.textContent = result.email;
+    }
+    if (otpForm) otpForm.style.display = otpOn ? "block" : "none";
+    if (resendLink) resendLink.style.display = otpOn ? "inline" : "none";
     const divider = step2?.querySelector(".dpg-auth-divider");
-    if (divider) divider.style.display = (result.emailOtpEnabled !== false && result.anh2faEnabled) ? "flex" : "none";
-    if (anhBtn) anhBtn.style.display = result.anh2faEnabled ? "flex" : "none";
+    if (divider) divider.style.display = (otpOn && anhOn) ? "flex" : "none";
+    if (anhBtn) anhBtn.style.display = anhOn ? "flex" : "none";
     if (stEl) {
       stEl.classList.remove("is-error");
       if (result.otpDispatch && result.otpDispatch.success === false) {
