@@ -1243,7 +1243,7 @@
       <div class="exam-header-bar">
         <div>
           <span style="font-size:0.8rem; color:var(--qz-text-muted); display:block;">EXAMINATION IN PROGRESS</span>
-          <strong id="examHeaderTitle" style="font-size:1.05rem; color:var(--qz-text);">DSA Mid-Term</strong>
+          <strong id="examHeaderTitle" style="font-size:1.05rem; color:var(--qz-text);">Academic Assessment</strong>
         </div>
         <div style="display:flex; align-items:center; gap:16px;">
           <div id="examTimerBadge" class="timer-badge safe">
@@ -2157,6 +2157,9 @@
         }
         document.getElementById('examSubjectBadge').textContent = `${quizData.subjectCode} • ${quizData.subjectName}`;
         document.getElementById('examRegTitle').textContent = quizData.title;
+        if (document.getElementById('examHeaderTitle')) {
+          document.getElementById('examHeaderTitle').textContent = quizData.title || quizData.subjectName || 'Academic Assessment';
+        }
         document.getElementById('examRegDesc').textContent = quizData.description;
         document.getElementById('ruleTotalQ').textContent = questionsList.length;
         document.getElementById('ruleDuration').textContent = `${quizData.timeMinutes} Mins`;
@@ -2326,6 +2329,9 @@
       bindAntiCheatSensors();
       document.getElementById('viewCandidateReg').style.display = 'none';
       document.getElementById('viewExamEngine').style.display = 'block';
+      if (document.getElementById('examHeaderTitle') && quizData) {
+        document.getElementById('examHeaderTitle').textContent = quizData.title || quizData.subjectName || 'Academic Assessment';
+      }
       examStartTime = Date.now();
       remainingSeconds = (quizData.timeMinutes || 20) * 60;
       startExamTimer();
