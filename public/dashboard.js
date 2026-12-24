@@ -181,6 +181,8 @@ tabBtns.forEach(btn => {
       loadManageCoinsData();
     } else if (btn.dataset.target === "auditHistoryTab") {
       if (typeof window.loadAuditHistoryData === "function") window.loadAuditHistoryData();
+    } else if (btn.dataset.target === "readingProgressTab") {
+      if (typeof window.loadReadingProgressData === "function") window.loadReadingProgressData();
     } else if (btn.dataset.target === "ytVideosTab") {
       loadYtVideosData();
     } else if (btn.dataset.target === "uploadAdsTab") {
@@ -5041,4 +5043,113 @@ window.clearCloudAuditHistory = async function() {
   } catch (err) {
     alert("Could not clear audits: " + err.message);
   }
+};
+
+// ============================================================================
+// READING PROGRESS (Site Pool: MDU BCA Lab Manual & Future ANH/DPGNotes Sites)
+// ============================================================================
+const READING_SITE_POOL_DEFAULTS = [
+  {
+    siteId: "mdu-bca-lab",
+    siteName: "MDU BCA Lab Manual",
+    siteUrl: "https://mdu-bca-web-application-development.vercel.app"
+  }
+];
+let _cachedReadingSites = {};
+
+function formatReadingDuration(totalSec) {
+  const s = Math.max(0, Math.floor(Number(totalSec) || 0));
+  const hrs = Math.floor(s / 3600);
+  const mins = Math.floor((s % 3600) / 60);
+  const secs = s % 60;
+  if (hrs > 0) return `${hrs}h ${mins}m ${secs}s`;
+  return `${mins}m ${secs}s`;
+}
+
+window.renderSelectedReadingSite = function() {
+  const sel = document.getElementById("readingProgressSiteSelect");
+  const tbody = document.getElementById("rpProgramsTableBody");
+  const openLink = document.getElementById("readingProgressOpenSiteLink");
+  if (!sel || !tbody) return;
+
+  const siteId = sel.value || "mdu-bca-lab";
+  const siteData = _cachedReadingSites[siteId] || READING_SITE_POOL_DEFAULTS.find(s => s.siteId === siteId) || READING_SITE_POOL_DEFAULTS[0];
+  if (openLink && siteData.siteUrl) openLink.href = siteData.siteUrl;
+
+  document.getElementById("rpTotalTime").textContent = formatReadingDuration(siteData.totalSeconds || 0);
+  document.getElementById("rpProgramsCount").textContent = String(siteData.programsCount || 0);
+  document.getElementById("rpCompletedCount").textContent = String(siteData.completedCount || 0);
+  document.getElementById("rpLastProg").textContent = siteData.lastProgTitle || siteData.lastProgId || "None yet";
+  document.getElementById("rpLastTab").textContent = siteData.lastTab ? `Tab: ${siteData.lastTab}${siteData.lastFile ? " • " + siteData.lastFile : ""}` : "-";
+  document.getElementById("rpLastUpdated").textContent = siteData.updatedAt ? `Last synced: ${new Date(siteData.updatedAt).toLocaleString()}` : "No reading activity synced yet";
+
+  const programsMap = siteData.programs && typeof siteData.programs === "object" ? siteData.programs : {};
+  const entries = Object.values(programsMap).sort((a, b) => Number(b.lastVisitedAt || 0) - Number(a.lastVisitedAt || 0));
+
+  if (entries.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="5" style="padding:1.5rem; text-align:center; color:var(--text-muted);">No reading activity recorded for <strong>${siteData.siteName || siteId}</strong> yet. Visit the site while signed in with DPGNotes to sync your progress!</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = entries.map(p => {
+    const sortLabel = p.title || p.progId || "Program";
+    const baseUrl = (siteData.siteUrl || "https://mdu-bca-web-application-development.vercel.app").replace(/\/$/, "");
+    const resumeUrl = `${baseUrl}/?prog=${encodeURIComponent(p.progId)}&tab=${encodeURIComponent(p.lastTab || "readme")}${p.lastFile ? "&file=" + encodeURIComponent(p.lastFile) : ""}`;
+    const statusBadge = p.completed
+      ? '<span style="padding:3px 9px; border-radius:999px; background:rgba(16,185,129,0.16); color:#34d399; font-weight:700; font-size:0.75rem;">Completed</span>'
+      : '<span style="padding:3px 9px; border-radius:999px; background:rgba(56,189,248,0.16); color:#38bdf8; font-weight:700; font-size:0.75rem;">In Progress</span>';
+    return `
+      <tr style="border-bottom:1px solid rgba(255,255,255,0.06);">
+        <td style="padding:12px 16px; font-weight:600; color:#f8fafc;">
+          <div>${sortLabel}</div>
+          <div style="font-size:0.75rem; color:#94a3b8;">${p.progId}</div>
+        </td>
+        <td style="padding:12px 16px; font-family:monospace; color:#38bdf8; font-weight:700;">${formatReadingDuration(p.secondsSpent || 0)}</td>
+        <td style="padding:12px 16px; color:#cbd5e1;">${p.lastTab || "readme"}${p.lastFile ? " / " + p.lastFile : ""}</td>
+        <td style="padding:12px 16px;">${statusBadge}</td>
+        <td style="padding:12px 16px;">
+          <a href="${resumeUrl}" target="_blank" rel="noopener noreferrer" style="padding:5px 10px; border-radius:7px; background:rgba(56,189,248,0.15); color:#7dd3fc; text-decoration:none; font-weight:600; font-size:0.78rem;">Continue &rarr;</a>
+        </td>
+      </tr>
+    `;
+  }).join("");
+};
+
+window.loadReadingProgressData = async function() {
+  const sel = document.getElementById("readingProgressSiteSelect");
+  const tbody = document.getElementById("rpProgramsTableBody");
+  const poolCountEl = document.getElementById("rpSitePoolCount");
+  if (!sel || !tbody) return;
+
+  const uid = getUaCurrentUid();
+  if (!uid) {
+    tbody.innerHTML = '<tr><td colspan="5" style="padding:1.5rem; text-align:center; color:#f87171;">Please sign in to view your reading progress.</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = '<tr><td colspan="5" style="padding:1.5rem; text-align:center; color:var(--text-muted);"><i class="ri-loader-4-line ri-spin"></i> Loading reading metrics...</td></tr>';
+
+  _cachedReadingSites = {};
+  READING_SITE_POOL_DEFAULTS.forEach(d => { _cachedReadingSites[d.siteId] = { ...d }; });
+
+  try {
+    if (db) {
+      const snap = await getDocs(collection(db, "users", uid, "reading_progress"));
+      snap.forEach(d => {
+        const data = d.data() || {};
+        const sid = data.siteId || d.id;
+        _cachedReadingSites[sid] = { siteId: sid, ...data };
+      });
+    }
+  } catch (err) {
+    console.warn("Firestore reading_progress fetch error:", err);
+  }
+
+  const siteList = Object.values(_cachedReadingSites);
+  const currentVal = sel.value || "mdu-bca-lab";
+  sel.innerHTML = siteList.map(s => `<option value="${s.siteId}">${s.siteName || s.siteId}</option>`).join("");
+  if (_cachedReadingSites[currentVal]) sel.value = currentVal;
+  if (poolCountEl) poolCountEl.textContent = `${siteList.length} site${siteList.length === 1 ? "" : "s"} in pool`;
+
+  window.renderSelectedReadingSite();
 };

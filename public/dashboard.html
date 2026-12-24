@@ -776,6 +776,7 @@
         <button class="tab-btn" data-target="manageDevicesTab"><i class="ri-device-line" style="margin-right:6px;"></i> Manage Devices</button>
         <button class="tab-btn" data-target="manageCoinsTab"><i class="ri-copper-coin-line" style="margin-right:6px; color:#f59e0b;"></i> Manage DPGCoins</button>
         <button class="tab-btn" data-target="auditHistoryTab"><i class="ri-radar-line" style="margin-right:6px; color:#818cf8;"></i> Audit History &amp; Plans</button>
+        <button class="tab-btn" data-target="readingProgressTab"><i class="ri-book-open-line" style="margin-right:6px; color:#38bdf8;"></i> Reading Progress</button>
         <button class="tab-btn" data-target="ytVideosTab"><i class="ri-youtube-line" style="margin-right:6px; color:#ef4444;"></i> YT Videos</button>
         <button class="tab-btn" data-target="uploadAdsTab">Promote & Upload Ads</button>
         <button class="tab-btn" data-target="websiteTab">Website</button>
@@ -1266,6 +1267,80 @@
                 </tr>
               </tbody>
             </table>
+          </div>
+        </section>
+
+        <section id="readingProgressTab" class="dashboard-tab">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:1rem; margin-bottom:1.5rem;">
+            <div>
+              <h2 style="margin:0 0 0.35rem 0; font-family:'Outfit',sans-serif; display:flex; align-items:center; gap:10px;">
+                <i class="ri-book-open-line" style="color:#38bdf8;"></i> Reading Progress
+              </h2>
+              <p style="margin:0; color:var(--text-muted); font-size:0.88rem;">
+                Track your per-program reading time, completion, and synced study progress across connected Akshat Network Hub &amp; DPGNotes sites.
+              </p>
+            </div>
+            <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+              <select id="readingProgressSiteSelect" onchange="window.renderSelectedReadingSite && window.renderSelectedReadingSite()" style="padding:0.6rem 0.9rem; border-radius:10px; border:1px solid var(--border); background:rgba(15,23,42,0.85); color:var(--text); font-weight:600; font-size:0.85rem;">
+                <option value="mdu-bca-lab">MDU BCA Lab Manual</option>
+              </select>
+              <a id="readingProgressOpenSiteLink" href="https://mdu-bca-web-application-development.vercel.app/" target="_blank" rel="noopener noreferrer" style="padding:0.6rem 1.05rem; border-radius:10px; background:linear-gradient(135deg,#0284c7,#2563eb); color:white; font-weight:700; font-size:0.85rem; text-decoration:none; display:inline-flex; align-items:center; gap:6px;">
+                <i class="ri-external-link-line"></i> Open Site
+              </a>
+              <button type="button" onclick="window.loadReadingProgressData && window.loadReadingProgressData()" style="padding:0.6rem 0.95rem; border-radius:10px; border:1px solid var(--border); background:rgba(255,255,255,0.05); color:var(--text); font-weight:600; font-size:0.85rem; cursor:pointer;">
+                <i class="ri-refresh-line"></i> Refresh
+              </button>
+            </div>
+          </div>
+
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:1rem; margin-bottom:1.5rem;">
+            <div style="background:linear-gradient(135deg, rgba(56,189,248,0.16), rgba(30,41,59,0.8)); border:1px solid rgba(56,189,248,0.35); border-radius:14px; padding:1.1rem;">
+              <div style="font-size:0.75rem; text-transform:uppercase; color:#7dd3fc; font-weight:700;">Total Reading Time</div>
+              <div id="rpTotalTime" style="font-size:1.45rem; font-weight:800; color:white; margin:6px 0;">0m 0s</div>
+              <div id="rpLastUpdated" style="font-size:0.78rem; color:#94a3b8;">Waiting for sync</div>
+            </div>
+            <div style="background:rgba(15,23,42,0.75); border:1px solid var(--border); border-radius:14px; padding:1.1rem;">
+              <div style="font-size:0.75rem; text-transform:uppercase; color:#94a3b8; font-weight:700;">Programs Explored</div>
+              <div id="rpProgramsCount" style="font-size:1.4rem; font-weight:800; color:#34d399; margin:6px 0;">0</div>
+              <div style="font-size:0.78rem; color:var(--text-muted);">Tracked practicals / articles</div>
+            </div>
+            <div style="background:rgba(15,23,42,0.75); border:1px solid var(--border); border-radius:14px; padding:1.1rem;">
+              <div style="font-size:0.75rem; text-transform:uppercase; color:#94a3b8; font-weight:700;">Completed Modules</div>
+              <div id="rpCompletedCount" style="font-size:1.4rem; font-weight:800; color:#a78bfa; margin:6px 0;">0</div>
+              <div style="font-size:0.78rem; color:var(--text-muted);">Verified reading milestones</div>
+            </div>
+            <div style="background:rgba(15,23,42,0.75); border:1px solid var(--border); border-radius:14px; padding:1.1rem;">
+              <div style="font-size:0.75rem; text-transform:uppercase; color:#94a3b8; font-weight:700;">Last Active Session</div>
+              <div id="rpLastProg" style="font-size:1.05rem; font-weight:700; color:#fbbf24; margin:6px 0; word-break:break-word;">None yet</div>
+              <div id="rpLastTab" style="font-size:0.78rem; color:var(--text-muted);">-</div>
+            </div>
+          </div>
+
+          <div style="background:rgba(15,23,42,0.75); border:1px solid var(--border); border-radius:14px; overflow:hidden;">
+            <div style="padding:1rem 1.2rem; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+              <h3 style="margin:0; font-size:1rem; color:white;">Per-Program Reading Breakdown</h3>
+              <span id="rpSitePoolCount" style="font-size:0.78rem; color:#94a3b8;">1 site in pool</span>
+            </div>
+            <div style="overflow-x:auto;">
+              <table style="width:100%; border-collapse:collapse; font-size:0.86rem; text-align:left;">
+                <thead>
+                  <tr style="background:rgba(255,255,255,0.03); border-bottom:1px solid var(--border); color:#94a3b8;">
+                    <th style="padding:12px 16px;">Program / Topic</th>
+                    <th style="padding:12px 16px;">Time Spent</th>
+                    <th style="padding:12px 16px;">Last Tab / File</th>
+                    <th style="padding:12px 16px;">Status</th>
+                    <th style="padding:12px 16px;">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="rpProgramsTableBody">
+                  <tr>
+                    <td colspan="5" style="padding:1.5rem; text-align:center; color:var(--text-muted);">
+                      Select a site from the pool above to inspect your reading metrics.
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
           </div>
         </section>
 

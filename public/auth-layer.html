@@ -657,8 +657,17 @@
     }
     const ssoApp = (new URLSearchParams(window.location.search).get('sso_app') || '').trim();
     const ssoOriginRaw = (new URLSearchParams(window.location.search).get('sso_origin') || '').trim();
+    const SSO_APP_LABELS = {
+      'anh-dashboard': 'ANH Dashboard',
+      'ai-url-analyzer': 'AI URL Analyzer',
+      'digiindia': 'DigiIndia',
+      'mdu-bca-lab': 'MDU BCA Lab Manual'
+    };
+    function getSsoAppLabel(appId) {
+      return SSO_APP_LABELS[appId] || 'DPGNotes';
+    }
     function getSafeSsoOrigin() {
-      if (!['ai-url-analyzer', 'anh-dashboard', 'digiindia'].includes(ssoApp) || !ssoOriginRaw) return null;
+      if (!['ai-url-analyzer', 'anh-dashboard', 'digiindia', 'mdu-bca-lab'].includes(ssoApp) || !ssoOriginRaw) return null;
       try {
         const u = new URL(ssoOriginRaw);
         const host = u.hostname.toLowerCase();
@@ -666,6 +675,7 @@
           host === 'localhost' ||
           host === '127.0.0.1' ||
           host === 'ai-advance-url-analyzer.vercel.app' ||
+          host === 'mdu-bca-web-application-development.vercel.app' ||
           host.endsWith('.vercel.app') ||
           host === 'anh-dashboard-881238.web.app' ||
           host === 'anh-dashboard-881238.firebaseapp.com' ||
@@ -690,9 +700,7 @@
             ? uData.dpgCoins
             : (localStorage.getItem('dpg_user_coins_balance') || 0)
         );
-        const appLabel = ssoApp === 'anh-dashboard'
-          ? 'ANH Dashboard'
-          : (ssoApp === 'digiindia' ? 'DigiIndia' : 'AI URL Analyzer');
+        const appLabel = getSsoAppLabel(ssoApp);
         if (window.opener && !window.opener.closed) {
           window.opener.postMessage({
             type: 'DPGNOTES_SSO_TOKEN',
@@ -734,7 +742,7 @@
       const destText = document.getElementById('destPathText');
       if (badge && destText) {
         badge.style.display = 'inline-flex';
-        const appLabel = ssoApp === 'anh-dashboard' ? 'ANH Dashboard SSO' : 'AI URL Analyzer SSO';
+        const appLabel = getSsoAppLabel(ssoApp) + ' SSO';
         destText.textContent = appLabel + ' (' + safeSsoOrigin + ')';
       }
     } else if (safeTarget && safeTarget !== '/dashboard.html') {
@@ -1022,7 +1030,7 @@
         const requires2fa = emailOtpEnabled || anh2faEnabled;
         if (requires2fa) {
           const cleanEmail = (user.email || emailToUse).toLowerCase();
-          const appName = ssoApp === 'anh-dashboard' ? 'ANH Dashboard' : (ssoApp === 'ai-url-analyzer' ? 'AI URL Analyzer' : 'DPGNotes');
+          const appName = getSsoAppLabel(ssoApp);
           let otpDispatchResult = null;
           if (emailOtpEnabled) {
             otpDispatchResult = await sendDpg2FAOtp(cleanEmail, appName, anh2faEnabled).catch((otpErr) => ({
@@ -1154,7 +1162,7 @@
           _layer2faState.challenge = await createAnh2faChallenge({
             dpgUid: _layer2faState.user.uid,
             email: _layer2faState.email,
-            appName: ssoApp === 'anh-dashboard' ? 'ANH Dashboard' : (ssoApp === 'ai-url-analyzer' ? 'AI URL Analyzer' : 'DPGNotes'),
+            appName: getSsoAppLabel(ssoApp),
             idToken
           });
         } catch (err) {
@@ -1168,7 +1176,7 @@
         challengeSecret: ch.challengeSecret,
         email: _layer2faState.email,
         dpgUid: _layer2faState.user.uid,
-        appName: ssoApp === 'anh-dashboard' ? 'ANH Dashboard' : (ssoApp === 'ai-url-analyzer' ? 'AI URL Analyzer' : 'DPGNotes')
+        appName: getSsoAppLabel(ssoApp)
       });
       if (stEl) {
         stEl.style.display = "block";
