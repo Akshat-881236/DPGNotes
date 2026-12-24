@@ -3,9 +3,12 @@
   .legal-content,
   .legal-content.has-toc,
   .legal-main {
+    margin-left: 0 !important;
     margin-right: 0 !important;
-    padding: 2rem;
-    width: calc(100% - var(--sidebar-width)) !important;
+    padding: 2rem 1.5rem;
+    flex: 1 1 0% !important;
+    min-width: 0;
+    width: auto !important;
   }
   .legal-toc {
     display: none !important;

@@ -1,5 +1,5 @@
 /** DPGNotes Service Worker */
-const CACHE_NAME = "dpgnotes-core-v1.0.3";
+const CACHE_NAME = "dpgnotes-core-v1.0.4";
 const PRECACHE_ASSETS = [
   "/",
   "/index.html",
