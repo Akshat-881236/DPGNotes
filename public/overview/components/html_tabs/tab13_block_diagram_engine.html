@@ -70,55 +70,58 @@
           <tr><td><code>noa-count</code></td><td>Non-negative Integer</td><td>Total number of incoming + outgoing arrows linked to the block (displayed &amp; audited in the Specs inspector).</td></tr>
           <tr><td><code>top-arrow-in-id</code>, <code>top-arrow-out-id</code>, <code>inline-arrow-in-id</code>, <code>inline-arrow-out-id</code>, <code>bottom-arrow-in-id</code>, <code>bottom-arrow-out-id</code></td><td>Unique port token strings</td><td>Explicit port binding IDs allowing shapes and arrows to snap deterministically onto top, left/right inline, or bottom ports.</td></tr>
           <tr><td><code>bg</code> / <code>fill</code> / <code>color</code> / <code>border-color</code></td><td>Hex/CSS colors (e.g. <code>#fbd8bf</code>)</td><td>Controls background shape fill, label typography color (auto-contrasted via YIQ luminance when omitted), and border stroke color.</td></tr>
+          <tr><td><code>area</code> / <code>width</code> / <code>height</code> / <code>scale</code> / <code>size</code></td><td>Number (px&sup2; / px) or <code>xs|sm|md|lg|xl</code></td><td>Computes exact geometric shape area (preserving aspect ratio via <code>&radic;(area &times; aspect)</code>) while automatically expanding if text length exceeds inner padding.</td></tr>
+          <tr><td><code>arrow-length</code> / <code>gap</code> / <code>col-gap</code></td><td>Pixels (e.g. <code>175</code>)</td><td>Overrides minimum column/track arrow length; engine also measures edge label lines so text never collides with slanted Hexagon or curved Oval boundaries.</td></tr>
+          <tr><td><code>responsive</code> / <code>direction</code></td><td><code>auto</code> | <code>horizontal</code> | <code>LR</code> | <code>TD</code></td><td>Desktop (<code>&ge;768px</code>) &amp; Tablet (<code>520-767px</code>) render scaled horizontal flows; Mobile (<code>&lt;520px</code>) automatically reflows multi-column graphs into a readable top-down vertical flow.</td></tr>
         </tbody>
       </table>
     </div>
 
     <h2 id="sec-3-13">3. Live Interactive Demonstration: Custom Block Diagram (`ctx` Canvas)</h2>
-    <p>Below is a live <code>&lt;dpg-diagram&gt;</code> compiled at runtime by the HTML5 2D Canvas engine (<code>ctx</code>), modeling the Intelligent Agent Architecture with custom fills (<code>#fbd8bf</code>, <code>#bfe4ee</code>, <code>#cee6b8</code>, <code>#93b9e6</code>, <code>#cfc6e3</code>), orthogonal <code>ArrToDown</code> / <code>ArrToUp</code> connectors, and dual-track labeled horizontal arrows:</p>
+    <p>Below is a live <code>&lt;dpg-diagram&gt;</code> compiled at runtime by the HTML5 2D Canvas engine (<code>ctx</code>), demonstrating area-driven shapes (<code>area="7600"</code>, <code>area="15000"</code>, <code>area="16500"</code>), explicit arrow-length control (<code>arrow-length="175"</code>), analytical Oval/Hexagon boundary attachment, and clean distraction-free presentation without unnecessary metadata tables:</p>
 
-    <dpg-diagram id="demo_agent_env_docs" title="Live Render: Intelligent Agent &amp; Environment Block Diagram" bg="#f4efe0">
-      <Rectangle id="doc_r1" element-id="blk_knowledge" destination-block-id="blk_agent" noa-count="1" inline-arrow-out-id="p_know_out" arrow-type="orthogonal-down" bg="#fbd8bf" color="#0f172a">Knowledge</Rectangle>
-      <Rectangle id="doc_r2" element-id="blk_algorithms" destination-block-id="blk_agent" noa-count="1" inline-arrow-out-id="p_algo_out" arrow-type="straight" bg="#bfe4ee" color="#0f172a">Algorithms</Rectangle>
-      <Rectangle id="doc_r3" element-id="blk_goals" destination-block-id="blk_agent" noa-count="1" inline-arrow-out-id="p_goal_out" arrow-type="orthogonal-up" bg="#cee6b8" color="#0f172a">Goals</Rectangle>
-      <Oval id="doc_ov1" element-id="blk_agent" destination-block-id="blk_env" noa-count="5" top-arrow-in-id="p_know_out" inline-arrow-in-id="p_algo_out" bottom-arrow-in-id="p_goal_out" inline-arrow-out-id="p_act_out" bg="#93b9e6" color="#0f172a">Agent</Oval>
-      <Hexagon id="doc_hx1" element-id="blk_env" noa-count="2" inline-arrow-in-id="p_act_out" inline-arrow-out-id="p_obs_out" bg="#cfc6e3" color="#0f172a">Environment</Hexagon>
-      <ArrToDown id="doc_ad1" element-id="blk_knowledge" destination-block-id="blk_agent" arrow-type="orthogonal-down" inline-arrow-out-id="p_know_out" top-arrow-in-id="p_know_out" noa-count="1" />
-      <Arrow id="doc_act" element-id="blk_agent" destination-block-id="blk_env" arrow-type="straight" inline-arrow-out-id="p_act_out" inline-arrow-in-id="p_act_out" noa-count="1">Actions</Arrow>
-      <Arrow id="doc_obs" element-id="blk_env" destination-block-id="blk_agent" arrow-type="straight" inline-arrow-out-id="p_obs_out" inline-arrow-in-id="p_obs_in" noa-count="1">Observations and Experiences</Arrow>
-      <ArrToUp id="doc_au1" element-id="blk_goals" destination-block-id="blk_agent" arrow-type="orthogonal-up" inline-arrow-out-id="p_goal_out" bottom-arrow-in-id="p_goal_out" noa-count="1" />
+    <dpg-diagram id="demo_agent_env_docs" title="Live Render: Intelligent Agent &amp; Environment Block Diagram" bg="#f4efe0" responsive="auto">
+      <Rectangle id="doc_r1" element-id="blk_knowledge" destination-block-id="blk_agent" noa-count="1" inline-arrow-out-id="p_know_out" arrow-type="orthogonal-down" area="7600" bg="#fbd8bf" color="#0f172a">Knowledge</Rectangle>
+      <Rectangle id="doc_r2" element-id="blk_algorithms" destination-block-id="blk_agent" noa-count="1" inline-arrow-out-id="p_algo_out" arrow-type="straight" area="7600" bg="#bfe4ee" color="#0f172a">Algorithms</Rectangle>
+      <Rectangle id="doc_r3" element-id="blk_goals" destination-block-id="blk_agent" noa-count="1" inline-arrow-out-id="p_goal_out" arrow-type="orthogonal-up" area="7600" bg="#cee6b8" color="#0f172a">Goals</Rectangle>
+      <Oval id="doc_ov1" element-id="blk_agent" destination-block-id="blk_env" noa-count="5" top-arrow-in-id="p_know_out" inline-arrow-in-id="p_algo_out" bottom-arrow-in-id="p_goal_out" inline-arrow-out-id="p_act_out" area="15000" bg="#93b9e6" color="#0f172a">Agent</Oval>
+      <Hexagon id="doc_hx1" element-id="blk_env" noa-count="2" inline-arrow-in-id="p_act_out" inline-arrow-out-id="p_obs_out" area="16500" bg="#cfc6e3" color="#0f172a">Environment</Hexagon>
+      <ArrToDown id="doc_ad1" element-id="blk_knowledge" destination-block-id="blk_agent" arrow-type="orthogonal-down" arrow-length="105" inline-arrow-out-id="p_know_out" top-arrow-in-id="p_know_out" noa-count="1" />
+      <Arrow id="doc_act" element-id="blk_agent" destination-block-id="blk_env" arrow-type="straight" arrow-length="175" inline-arrow-out-id="p_act_out" inline-arrow-in-id="p_act_out" noa-count="1">Actions</Arrow>
+      <Arrow id="doc_obs" element-id="blk_env" destination-block-id="blk_agent" arrow-type="straight" arrow-length="175" inline-arrow-out-id="p_obs_out" inline-arrow-in-id="p_obs_in" noa-count="1">Observations and Experiences</Arrow>
+      <ArrToUp id="doc_au1" element-id="blk_goals" destination-block-id="blk_agent" arrow-type="orthogonal-up" arrow-length="105" inline-arrow-out-id="p_goal_out" bottom-arrow-in-id="p_goal_out" noa-count="1" />
     </dpg-diagram>
 
     <h3 id="sec-3-1-13">Source Code for the Diagram Above</h3>
     <div class="code-container">
       <div class="code-header"><span>Markup</span><span>Block Diagram HTML Syntax</span></div>
-      <pre><code>&lt;dpg-diagram id="diag_agent" title="Intelligent Agent Architecture" bg="#f4efe0" action-token-id="dpgdt_verified_id"&gt;
+      <pre><code>&lt;dpg-diagram id="diag_agent" title="Intelligent Agent Architecture" bg="#f4efe0" responsive="auto" action-token-id="dpgdt_verified_id"&gt;
   &lt;Rectangle id="tag_know" element-id="blk_knowledge" destination-block-id="blk_agent"
              action-token-id="dpgdt_verified_id" noa-count="1" inline-arrow-out-id="p_know_out"
-             arrow-type="orthogonal-down" bg="#fbd8bf" color="#0f172a"&gt;Knowledge&lt;/Rectangle&gt;
+             arrow-type="orthogonal-down" area="7600" bg="#fbd8bf" color="#0f172a"&gt;Knowledge&lt;/Rectangle&gt;
 
   &lt;Rectangle id="tag_algo" element-id="blk_algorithms" destination-block-id="blk_agent"
              action-token-id="dpgdt_verified_id" noa-count="1" inline-arrow-out-id="p_algo_out"
-             arrow-type="straight" bg="#bfe4ee" color="#0f172a"&gt;Algorithms&lt;/Rectangle&gt;
+             arrow-type="straight" area="7600" bg="#bfe4ee" color="#0f172a"&gt;Algorithms&lt;/Rectangle&gt;
 
   &lt;Rectangle id="tag_goal" element-id="blk_goals" destination-block-id="blk_agent"
              action-token-id="dpgdt_verified_id" noa-count="1" inline-arrow-out-id="p_goal_out"
-             arrow-type="orthogonal-up" bg="#cee6b8" color="#0f172a"&gt;Goals&lt;/Rectangle&gt;
+             arrow-type="orthogonal-up" area="7600" bg="#cee6b8" color="#0f172a"&gt;Goals&lt;/Rectangle&gt;
 
   &lt;Oval id="tag_agent" element-id="blk_agent" destination-block-id="blk_env"
-        action-token-id="dpgdt_verified_id" noa-count="5"
+        action-token-id="dpgdt_verified_id" noa-count="5" area="15000"
         top-arrow-in-id="p_know_out" inline-arrow-in-id="p_algo_out"
         bottom-arrow-in-id="p_goal_out" inline-arrow-out-id="p_act_out"
         bg="#93b9e6" color="#0f172a"&gt;Agent&lt;/Oval&gt;
 
   &lt;Hexagon id="tag_env" element-id="blk_env" action-token-id="dpgdt_verified_id" noa-count="2"
-           inline-arrow-in-id="p_act_out" inline-arrow-out-id="p_obs_out"
+           area="16500" inline-arrow-in-id="p_act_out" inline-arrow-out-id="p_obs_out"
            bg="#cfc6e3" color="#0f172a"&gt;Environment&lt;/Hexagon&gt;
 
-  &lt;ArrToDown id="tag_ad" element-id="blk_knowledge" destination-block-id="blk_agent" arrow-type="orthogonal-down" top-arrow-in-id="p_know_out" noa-count="1" /&gt;
-  &lt;Arrow id="tag_act" element-id="blk_agent" destination-block-id="blk_env" arrow-type="straight" noa-count="1"&gt;Actions&lt;/Arrow&gt;
-  &lt;Arrow id="tag_obs" element-id="blk_env" destination-block-id="blk_agent" arrow-type="straight" noa-count="1"&gt;Observations and Experiences&lt;/Arrow&gt;
-  &lt;ArrToUp id="tag_au" element-id="blk_goals" destination-block-id="blk_agent" arrow-type="orthogonal-up" bottom-arrow-in-id="p_goal_out" noa-count="1" /&gt;
+  &lt;ArrToDown id="tag_ad" element-id="blk_knowledge" destination-block-id="blk_agent" arrow-type="orthogonal-down" arrow-length="105" top-arrow-in-id="p_know_out" noa-count="1" /&gt;
+  &lt;Arrow id="tag_act" element-id="blk_agent" destination-block-id="blk_env" arrow-type="straight" arrow-length="175" noa-count="1"&gt;Actions&lt;/Arrow&gt;
+  &lt;Arrow id="tag_obs" element-id="blk_env" destination-block-id="blk_agent" arrow-type="straight" arrow-length="175" noa-count="1"&gt;Observations and Experiences&lt;/Arrow&gt;
+  &lt;ArrToUp id="tag_au" element-id="blk_goals" destination-block-id="blk_agent" arrow-type="orthogonal-up" arrow-length="105" bottom-arrow-in-id="p_goal_out" noa-count="1" /&gt;
 &lt;/dpg-diagram&gt;</code></pre>
     </div>
 
@@ -137,14 +140,15 @@
     H -- Yes --> J[Display Success Notification]
     J --> K[Reset Form Fields]</code></pre>
 
-    <h2 id="sec-5-13">5. Computer Graphics 2D (`ctx`) Rendering Pipeline &amp; Math</h2>
-    <p>Inside <code>renderDiagramToCanvas(canvas, spec, hostWidth)</code>, the Computer Graphics renderer performs five deterministic stages:</p>
+    <h2 id="sec-5-13">5. Computer Graphics 2D (`ctx`) Rendering Pipeline, Area Math &amp; Responsive Media Rules</h2>
+    <p>Inside <code>renderDiagramToCanvas(canvas, spec, hostWidth)</code>, the Computer Graphics engine executes six precision stages:</p>
     <ol>
-      <li><strong>Topological Level Assignment:</strong> Directed BFS over <code>destination-block-id</code> and explicit arrow ports assigns column indices (<code>col</code>) and vertical lane rows (<code>row</code>) while handling bidirectional cycles (<code>Agent &harr; Environment</code>) safely.</li>
-      <li><strong>HiDPI Coordinate Scaling:</strong> Backing pixels are scaled by <code>dpr = Math.min(3, window.devicePixelRatio || 1)</code> while logical CSS width shrinks proportionally inside mobile/tablet containers via <code>ResizeObserver</code>.</li>
-      <li><strong>Parallel Track Offsetting:</strong> Edges sharing an unordered node pair receive symmetric perpendicular offsets (<code>&plusmn;12px</code>) so bidirectional labels (<code>Actions</code> vs <code>Observations and Experiences</code>) never collide.</li>
-      <li><strong>Geometric Vector Primitives:</strong> Ellipses use <code>ctx.ellipse()</code>; Hexagons compute 6 symmetric boundary vertices; Diamonds &amp; Parallelograms plot closed linear paths with soft elevation shadows; orthogonal elbows trace <code>moveTo &rarr; lineTo &rarr; lineTo</code> with rotated triangular arrowheads.</li>
-      <li><strong>Firestore &amp; Backend Verification:</strong> <code>verifyActionTokens()</code> batch-checks all embedded <code>action-token-id</code> values against <code>diagram_tag_tokens</code> in Firestore and falls back to <code>POST /api/diagram-tags/verify</code>.</li>
+      <li><strong>Cycle-Breaking Topological Assignment:</strong> DFS back-edge detection isolates bidirectional feedback edges (<code>Environment &rarr; Agent</code>) so forward DAG layering always produces clean left-to-right (or top-to-bottom on Mobile) columns.</li>
+      <li><strong>Area-Proportionate &amp; Content-Aware Sizing:</strong> When contributors specify <code>area</code> (or <code>size</code>/<code>scale</code>), dimensions derive via <code>w = &radic;(area &times; aspect)</code> and <code>h = &radic;(area / aspect)</code>, expanding dynamically if wrapped label metrics exceed inner padding.</li>
+      <li><strong>Edge-Label Clearance &amp; User Arrow Length:</strong> Gap width between column <code>c</code> and <code>c+1</code> satisfies <code>max(arrow-length, measuredLabelWidth + 56)</code>, ensuring labels like <em>Observations and Experiences</em> sit centered between blocks without touching slanted Hexagon or curved Oval boundaries.</li>
+      <li><strong>Device Layout Media Responsiveness:</strong> Desktop (<code>&ge;768px</code>) uses horizontal flow; Tablet (<code>520&ndash;767px</code>) applies smooth proportional scaling; Mobile (<code>&lt;520px</code>) switches multi-column diagrams to a clean vertical flow (<code>orientation: 'vertical'</code>) unless overridden with <code>responsive="horizontal"</code>.</li>
+      <li><strong>Analytical Perimeter Port Intersection:</strong> Connectors resolve exact edge intersections via ellipse equations <code>dx = rx&radic;(1 - (dy/ry)&sup2;)</code> and polygon slope geometry <code>dx = hw - (|dy|/hh)&middot;inset</code> for sub-pixel flush attachment.</li>
+      <li><strong>Clean Presentation &amp; HiDPI Export:</strong> Renders onto <code>devicePixelRatio</code>-scaled <code>&lt;canvas&gt;</code> without cluttering formatted diagrams with unnecessary technical specification tables underneath.</li>
     </ol>
   </div>
 </article>

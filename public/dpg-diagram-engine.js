@@ -196,35 +196,6 @@
         max-width: 100% !important;
         height: auto !important;
       }
-      .dpg-topology-drawer {
-        display: none;
-        padding: 10px 14px;
-        background: #0b1120;
-        color: #cbd5e1;
-        border-top: 1px solid rgba(148, 163, 184, 0.2);
-        font-size: 0.74rem;
-        max-width: 100%;
-        box-sizing: border-box;
-        overflow-x: auto;
-      }
-      .dpg-topology-drawer.open {
-        display: block;
-      }
-      .dpg-topology-table {
-        width: 100%;
-        border-collapse: collapse;
-        font-family: 'Fira Code', monospace;
-        font-size: 0.72rem;
-      }
-      .dpg-topology-table th, .dpg-topology-table td {
-        padding: 5px 8px;
-        border-bottom: 1px solid rgba(148, 163, 184, 0.14);
-        text-align: left;
-      }
-      .dpg-topology-table th {
-        color: #93c5fd;
-        font-weight: 700;
-      }
       .dpg-palette-divider {
         width: 100%;
         margin: 4px 0 2px 0;
@@ -396,7 +367,12 @@
         x: attrs.x !== undefined ? Number(attrs.x) : null,
         y: attrs.y !== undefined ? Number(attrs.y) : null,
         width: attrs.width !== undefined ? Number(attrs.width) : null,
-        height: attrs.height !== undefined ? Number(attrs.height) : null
+        height: attrs.height !== undefined ? Number(attrs.height) : null,
+        area: attrs.area !== undefined ? Number(attrs.area) : null,
+        scale: attrs.scale !== undefined ? Number(attrs.scale) : null,
+        size: attrs.size ? String(attrs.size).toLowerCase().trim() : '',
+        arrowLength: attrs['arrow-length'] !== undefined ? Number(attrs['arrow-length']) : (attrs.length !== undefined ? Number(attrs.length) : null),
+        gap: attrs.gap !== undefined ? Number(attrs.gap) : null
       };
 
       if (ARROW_TAGS.has(tagLower)) {
@@ -492,6 +468,8 @@
       bg: containerAttrs.bg || containerAttrs['background-color'] || '#f4efe0',
       fontColor: containerAttrs.color || containerAttrs['font-color'] || '#0f172a',
       direction: (containerAttrs.direction || containerAttrs.dir || 'LR').toUpperCase(),
+      colGap: containerAttrs['col-gap'] !== undefined ? Number(containerAttrs['col-gap']) : (containerAttrs.gap !== undefined ? Number(containerAttrs.gap) : null),
+      responsive: containerAttrs.responsive ? String(containerAttrs.responsive).toLowerCase() : 'auto',
       actionTokenId: containerAttrs['action-token-id'] || '',
       nodes,
       edges: dedupedEdges
@@ -565,10 +543,106 @@
     return yiq >= 135 ? '#0f172a' : '#f8fafc';
   }
 
+  function estimateTextWidthPx(str, fontSize = 14) {
+    return String(str || '').length * fontSize * 0.56;
+  }
+
+  function wrapLabelLines(text, maxLineW, fontSize = 14, ctx = null) {
+    const words = String(text || '').trim().split(/\s+/).filter(Boolean);
+    if (!words.length) return [];
+    const lines = [];
+    let cur = '';
+    const measure = (s) => {
+      if (ctx) {
+        ctx.save();
+        ctx.font = `600 ${fontSize}px 'Outfit', 'Georgia', serif`;
+        const w = ctx.measureText(s).width;
+        ctx.restore();
+        return w;
+      }
+      return estimateTextWidthPx(s, fontSize);
+    };
+    for (const word of words) {
+      const test = cur ? cur + ' ' + word : word;
+      if (measure(test) > maxLineW && cur) {
+        lines.push(cur);
+        cur = word;
+      } else {
+        cur = test;
+      }
+    }
+    if (cur) lines.push(cur);
+    return lines;
+  }
+
+  function computeNodeDimensions(n, fontSize = 14, ctx = null) {
+    const defaultAspect = {
+      Rectangle: 2.55,
+      Oval: 1.92,
+      Hexagon: 2.02,
+      Diamond: 1.75,
+      Circle: 1.0,
+      Parallelogram: 2.35,
+      Cylinder: 1.65
+    };
+    const baseAreas = {
+      Rectangle: 7400,
+      Oval: 14600,
+      Hexagon: 16200,
+      Diamond: 12200,
+      Circle: 8400,
+      Parallelogram: 9000,
+      Cylinder: 9600
+    };
+    const sizeMultMap = { xs: 0.76, sm: 0.88, md: 1.0, lg: 1.24, xl: 1.48 };
+    const sizeMult = (n.scale && isFinite(n.scale) && n.scale > 0)
+      ? n.scale
+      : (sizeMultMap[n.size] || 1.0);
+
+    const aspect = defaultAspect[n.shape] || 2.1;
+    let targetW, targetH;
+    if (n.width && n.height) {
+      targetW = n.width;
+      targetH = n.height;
+    } else if (n.area && isFinite(n.area) && n.area > 400) {
+      targetW = Math.sqrt(n.area * aspect);
+      targetH = Math.sqrt(n.area / aspect);
+    } else if (n.width) {
+      targetW = n.width;
+      targetH = Math.max(46, Math.round(n.width / aspect));
+    } else if (n.height) {
+      targetH = n.height;
+      targetW = Math.max(88, Math.round(n.height * aspect));
+    } else {
+      const area = (baseAreas[n.shape] || 8200) * sizeMult;
+      targetW = Math.sqrt(area * aspect);
+      targetH = Math.sqrt(area / aspect);
+    }
+
+    // Content-aware expansion: guarantee text fits comfortably inside shape area
+    const lines = wrapLabelLines(n.label, Math.max(120, targetW - 28), fontSize, ctx);
+    const maxLineW = lines.reduce((mx, ln) => {
+      const lw = ctx ? (() => {
+        ctx.save();
+        ctx.font = `600 ${fontSize}px 'Outfit', 'Georgia', serif`;
+        const w = ctx.measureText(ln).width;
+        ctx.restore();
+        return w;
+      })() : estimateTextWidthPx(ln, fontSize);
+      return Math.max(mx, lw);
+    }, 0);
+    const insetPad = (n.shape === 'Hexagon' || n.shape === 'Oval' || n.shape === 'Diamond') ? 48 : 32;
+    const minContentH = Math.max(44, lines.length * (fontSize + 5) + ((n.shape === 'Oval' || n.shape === 'Hexagon' || n.shape === 'Diamond') ? 38 : 22));
+
+    const w = Math.round(Math.max(targetW, maxLineW + insetPad));
+    const h = Math.round(Math.max(targetH, minContentH));
+    return { w, h };
+  }
+
   /**
-   * Auto-layout solver calculating grid columns & rows for nodes when explicit x/y are omitted.
+   * Auto-layout solver calculating area-proportionate shapes, gap clearances, and Desktop/Tablet/Mobile responsive layout.
    */
-  function computeDiagramLayout(spec, logicalW) {
+  function computeDiagramLayout(spec, hostWidth, ctx = null) {
     const nodes = spec.nodes || [];
     const edges = spec.edges || [];
     const nodeMap = new Map();
@@ -592,8 +666,7 @@
         }
       });
 
-      // Break cycles via DFS back-edge detection so bidirectional feedback edges (e.g. Environment -> Agent) never collapse columns
-      const dfsState = new Map(); // 0=unvisited, 1=visiting, 2=done
+      const dfsState = new Map();
       const backEdges = new Set();
       const roots = nodes.filter((n) => (inDegree.get(n.elementId) || 0) === 0).map((n) => n.elementId);
       const startOrder = roots.length ? [...roots, ...nodes.map((n) => n.elementId)] : nodes.map((n) => n.elementId);
@@ -658,65 +731,194 @@
       });
     }
 
+    const availW = Math.max(290, Number(hostWidth) || 720);
+    const isMobileViewport = availW < 520;
+    const isTabletViewport = availW >= 520 && availW < 768;
+    const baseFontSize = isMobileViewport ? 12.5 : isTabletViewport ? 13.5 : 14.5;
+    const edgeFontSize = isMobileViewport ? 11.5 : 13;
+
+    const sizedDims = new Map();
+    nodes.forEach((n) => sizedDims.set(n.elementId, computeNodeDimensions(n, baseFontSize, ctx)));
+
     const numCols = Math.max(1, ...Array.from(colMap.values(), (v) => v + 1));
-    const maxRowsInAnyCol = Math.max(1, ...Array.from(colBucketsCount(nodes, colMap, rowMap)));
-    const padX = 48;
-    const padY = 48;
-    const minRowStep = 94;
-    const logicalH = hasExplicitCoords
-      ? Math.max(320, ...nodes.map((n) => (n.y <= 100 ? (n.y / 100) * 420 : n.y) + 80))
-      : Math.max(240, padY * 2 + maxRowsInAnyCol * minRowStep);
+    const useVerticalMobileReflow = !hasExplicitCoords && spec.responsive !== 'horizontal' && (
+      spec.direction === 'TD' || (isMobileViewport && numCols >= 2)
+    );
 
-    const usableW = Math.max(320, logicalW - padX * 2);
-    const colStep = numCols > 1 ? usableW / numCols : usableW;
-
+    const padX = isMobileViewport ? 22 : 38;
+    const padY = isMobileViewport ? 28 : 38;
     const placed = new Map();
+    let logicalW, logicalH, layoutScale = 1;
+
+    const defaultBgMap = {
+      Rectangle: '#fbd8bf',
+      Oval: '#93b9e6',
+      Hexagon: '#cfc6e3',
+      Diamond: '#fde68a',
+      Circle: '#bfe4ee',
+      Parallelogram: '#cee6b8',
+      Cylinder: '#e2e8f0'
+    };
+
+    if (hasExplicitCoords) {
+      logicalW = Math.max(320, Math.min(880, availW));
+      logicalH = Math.max(320, ...nodes.map((n) => (n.y <= 100 ? (n.y / 100) * 420 : n.y) + 80));
+      nodes.forEach((n, idx) => {
+        const dim = sizedDims.get(n.elementId);
+        const cx = n.x <= 100 ? (n.x / 100) * logicalW : n.x;
+        const cy = n.y <= 100 ? (n.y / 100) * logicalH : n.y;
+        const fill = n.bg || defaultBgMap[n.shape] || '#e2e8f0';
+        placed.set(n.elementId, { ...n, cx, cy, w: dim.w, h: dim.h, fill, fontColor: n.fontColor || pickContrastTextColor(fill), stroke: n.borderColor || '#6b7280', fontSize: baseFontSize, index: idx });
+      });
+      return { placed, logicalW, logicalH, orientation: 'explicit', edgeFontSize, layoutScale: 1 };
+    }
+
+    if (useVerticalMobileReflow) {
+      // Responsive Vertical Flow (bands = topological columns) for mobile phones
+      const bandNodes = Array.from({ length: numCols }, (_, c) => nodes.filter((n) => (colMap.get(n.elementId) || 0) === c));
+      const bandHeights = bandNodes.map((list) => Math.max(54, ...list.map((n) => sizedDims.get(n.elementId).h)));
+      const bandGaps = Array.from({ length: Math.max(0, numCols - 1) }, (_, c) => {
+        let reqGap = spec.colGap && isFinite(spec.colGap) ? spec.colGap : 66;
+        edges.forEach((e) => {
+          const fc = colMap.get(e.fromId);
+          const tc = colMap.get(e.toId);
+          if ((fc === c && tc === c + 1) || (fc === c + 1 && tc === c)) {
+            if (e.arrowLength && isFinite(e.arrowLength)) reqGap = Math.max(reqGap, e.arrowLength);
+            if (e.label) {
+              const lines = wrapLabelLines(e.label, 140, edgeFontSize, ctx);
+              reqGap = Math.max(reqGap, lines.length * (edgeFontSize + 5) + 46);
+            }
+          }
+        });
+        return reqGap;
+      });
+
+      const innerW = Math.max(260, availW - padX * 2);
+      const bandReqWidths = bandNodes.map((list) => {
+        const gapBetween = 12;
+        return list.reduce((s, n) => s + sizedDims.get(n.elementId).w, 0) + Math.max(0, list.length - 1) * gapBetween;
+      });
+      const maxBandW = Math.max(innerW, ...bandReqWidths);
+      layoutScale = maxBandW > innerW ? Math.max(0.68, innerW / maxBandW) : 1;
+
+      logicalW = Math.round(availW);
+      let curY = padY;
+      bandNodes.forEach((list, c) => {
+        const bh = bandHeights[c] * layoutScale;
+        const cy = curY + bh / 2;
+        const gapBetween = 10;
+        const totalRowW = list.reduce((s, n) => s + sizedDims.get(n.elementId).w * layoutScale, 0) + Math.max(0, list.length - 1) * gapBetween;
+        let curX = (logicalW - totalRowW) / 2;
+        list.forEach((n) => {
+          const dim = sizedDims.get(n.elementId);
+          const nw = Math.round(dim.w * layoutScale);
+          const nh = Math.round(dim.h * layoutScale);
+          const fill = n.bg || defaultBgMap[n.shape] || '#e2e8f0';
+          placed.set(n.elementId, {
+            ...n,
+            cx: curX + nw / 2,
+            cy,
+            w: nw,
+            h: nh,
+            fill,
+            fontColor: n.fontColor || pickContrastTextColor(fill),
+            stroke: n.borderColor || '#6b7280',
+            fontSize: Math.max(10.5, Number((baseFontSize * layoutScale).toFixed(1))),
+            index: nodes.indexOf(n)
+          });
+          curX += nw + gapBetween;
+        });
+        curY += bh + (c < bandGaps.length ? bandGaps[c] * layoutScale : 0);
+      });
+      logicalH = Math.round(curY + padY);
+      return { placed, logicalW, logicalH, orientation: 'vertical', edgeFontSize: Math.max(10.5, Number((edgeFontSize * layoutScale).toFixed(1))), layoutScale };
+    }
+
+    // Desktop & Tablet Horizontal Layout with Dynamic Label-Clearance & User Arrow-Length Control
+    const colWidths = Array.from({ length: numCols }, (_, c) => {
+      const peers = nodes.filter((n) => (colMap.get(n.elementId) || 0) === c);
+      return Math.max(100, ...peers.map((n) => sizedDims.get(n.elementId).w));
+    });
+
+    const gapWidths = Array.from({ length: Math.max(0, numCols - 1) }, (_, c) => {
+      let minGap = spec.colGap && isFinite(spec.colGap) ? spec.colGap : 96;
+      edges.forEach((e) => {
+        const fc = colMap.get(e.fromId);
+        const tc = colMap.get(e.toId);
+        if (fc === undefined || tc === undefined) return;
+        const leftCol = Math.min(fc, tc);
+        const rightCol = Math.max(fc, tc);
+        if (leftCol <= c && rightCol > c) {
+          const spanCols = Math.max(1, rightCol - leftCol);
+          if (e.arrowLength && isFinite(e.arrowLength)) {
+            minGap = Math.max(minGap, e.arrowLength / spanCols);
+          }
+          if (e.label) {
+            const lines = wrapLabelLines(e.label, 126, edgeFontSize, ctx);
+            const widestLine = lines.reduce((mx, ln) => {
+              const lw = ctx ? (() => {
+                ctx.save();
+                ctx.font = `600 ${edgeFontSize}px 'Outfit', 'Georgia', serif`;
+                const w = ctx.measureText(ln).width;
+                ctx.restore();
+                return w;
+              })() : estimateTextWidthPx(ln, edgeFontSize);
+              return Math.max(mx, lw);
+            }, 0);
+            // Extra clearance so curved ovals & slanted hexagons never clip edge labels
+            minGap = Math.max(minGap, (widestLine + 56) / spanCols);
+          }
+        }
+      });
+      return Math.round(minGap);
+    });
+
+    const rawTotalW = padX * 2 + colWidths.reduce((a, b) => a + b, 0) + gapWidths.reduce((a, b) => a + b, 0);
+    const maxStageW = Math.min(880, availW);
+    layoutScale = rawTotalW > maxStageW ? Math.max(0.68, maxStageW / rawTotalW) : 1;
+
+    const scaledTotalW = rawTotalW * layoutScale;
+    const extraSpread = scaledTotalW < maxStageW ? Math.min(90, maxStageW - scaledTotalW) : 0;
+    logicalW = Math.round(Math.max(maxStageW, scaledTotalW));
+
+    const maxRowsInAnyCol = Math.max(1, ...Array.from(colBucketsCount(nodes, colMap, rowMap)));
+    const maxRowHeight = Math.max(70, ...nodes.map((n) => sizedDims.get(n.elementId).h));
+    const verticalRowSpacing = Math.round((maxRowHeight + 36) * layoutScale);
+    logicalH = Math.round(Math.max(240, padY * 2 + maxRowsInAnyCol * verticalRowSpacing));
+
+    const colCenters = [];
+    let cursorX = (logicalW - (scaledTotalW + extraSpread)) / 2 + padX * layoutScale;
+    const gapExtraPer = gapWidths.length > 0 ? extraSpread / gapWidths.length : 0;
+    for (let c = 0; c < numCols; c++) {
+      const cw = colWidths[c] * layoutScale;
+      colCenters.push(cursorX + cw / 2);
+      cursorX += cw + (c < gapWidths.length ? gapWidths[c] * layoutScale + gapExtraPer : 0);
+    }
+
     nodes.forEach((n, idx) => {
-      const defW = n.shape === 'Oval' ? 168 : n.shape === 'Hexagon' ? 178 : n.shape === 'Circle' ? 92 : n.shape === 'Diamond' ? 148 : 138;
-      const defH = n.shape === 'Oval' ? 88 : n.shape === 'Hexagon' ? 90 : n.shape === 'Circle' ? 92 : n.shape === 'Diamond' ? 84 : 52;
-      const w = Math.min(n.width || defW, Math.max(96, colStep * 0.72));
-      const h = n.height || defH;
-
-      let cx, cy;
-      if (hasExplicitCoords && n.x !== null && n.y !== null) {
-        cx = n.x <= 100 ? (n.x / 100) * logicalW : n.x;
-        cy = n.y <= 100 ? (n.y / 100) * logicalH : n.y;
-      } else {
-        const c = colMap.get(n.elementId) || 0;
-        const peers = nodes.filter((p) => (colMap.get(p.elementId) || 0) === c);
-        const r = Math.max(0, peers.indexOf(n));
-        cx = padX + colStep * (c + 0.5);
-        const bandH = (logicalH - padY * 2) / Math.max(1, peers.length);
-        cy = padY + bandH * (r + 0.5);
-      }
-
-      const defaultBgMap = {
-        Rectangle: '#fbd8bf',
-        Oval: '#93b9e6',
-        Hexagon: '#cfc6e3',
-        Diamond: '#fde68a',
-        Circle: '#bfe4ee',
-        Parallelogram: '#cee6b8',
-        Cylinder: '#e2e8f0'
-      };
+      const c = colMap.get(n.elementId) || 0;
+      const peers = nodes.filter((p) => (colMap.get(p.elementId) || 0) === c);
+      const r = Math.max(0, peers.indexOf(n));
+      const dim = sizedDims.get(n.elementId);
+      const bandH = (logicalH - padY * 2) / Math.max(1, peers.length);
+      const cy = padY + bandH * (r + 0.5);
       const fill = n.bg || defaultBgMap[n.shape] || '#e2e8f0';
-      const fontColor = n.fontColor || pickContrastTextColor(fill);
-      const stroke = n.borderColor || '#6b7280';
 
       placed.set(n.elementId, {
         ...n,
-        cx,
+        cx: colCenters[c],
         cy,
-        w,
-        h,
+        w: Math.round(dim.w * layoutScale),
+        h: Math.round(dim.h * layoutScale),
         fill,
-        fontColor,
-        stroke,
+        fontColor: n.fontColor || pickContrastTextColor(fill),
+        stroke: n.borderColor || '#6b7280',
+        fontSize: Math.max(11, Number((baseFontSize * layoutScale).toFixed(1))),
         index: idx
       });
     });
 
-    return { placed, logicalW, logicalH };
+    return { placed, logicalW, logicalH, orientation: 'horizontal', edgeFontSize: Math.max(10.5, Number((edgeFontSize * layoutScale).toFixed(1))), layoutScale };
   }
 
   function colBucketsCount(nodes, colMap, rowMap) {
@@ -728,14 +930,40 @@
     return counts.size ? counts.values() : [1];
   }
 
+  /**
+   * Exact analytical perimeter intersection for Oval, Circle, Hexagon, Diamond, and Rectangle ports.
+   */
   function getShapePortPoint(node, side, offset = 0) {
     const hw = node.w / 2;
     const hh = node.h / 2;
-    if (side === 'top') return { x: node.cx + offset, y: node.cy - hh };
-    if (side === 'bottom') return { x: node.cx + offset, y: node.cy + hh };
-    if (side === 'left') return { x: node.cx - hw, y: node.cy + offset };
-    if (side === 'right') return { x: node.cx + hw, y: node.cy + offset };
-    return { x: node.cx, y: node.cy };
+    if (side === 'left' || side === 'right') {
+      const dy = Math.max(-hh * 0.85, Math.min(hh * 0.85, offset));
+      let dx = hw;
+      if (node.shape === 'Oval') {
+        dx = hw * Math.sqrt(Math.max(0.05, 1 - Math.pow(dy / hh, 2)));
+      } else if (node.shape === 'Circle') {
+        const r = Math.min(hw, hh);
+        dx = r * Math.sqrt(Math.max(0.05, 1 - Math.pow(dy / r, 2)));
+      } else if (node.shape === 'Hexagon') {
+        const inset = Math.min(26, node.w * 0.16);
+        dx = hw - (Math.abs(dy) / Math.max(1, hh)) * inset;
+      } else if (node.shape === 'Diamond') {
+        dx = hw * (1 - Math.abs(dy) / Math.max(1, hh));
+      }
+      return { x: side === 'left' ? node.cx - dx : node.cx + dx, y: node.cy + dy };
+    }
+
+    const dx = Math.max(-hw * 0.85, Math.min(hw * 0.85, offset));
+    let dy = hh;
+    if (node.shape === 'Oval') {
+      dy = hh * Math.sqrt(Math.max(0.05, 1 - Math.pow(dx / hw, 2)));
+    } else if (node.shape === 'Circle') {
+      const r = Math.min(hw, hh);
+      dy = r * Math.sqrt(Math.max(0.05, 1 - Math.pow(dx / r, 2)));
+    } else if (node.shape === 'Diamond') {
+      dy = hh * (1 - Math.abs(dx) / Math.max(1, hw));
+    }
+    return { x: node.cx + dx, y: side === 'top' ? node.cy - dy : node.cy + dy };
   }
 
   function drawWrappedLabel(ctx, text, cx, cy, maxW, color, fontSize = 14) {
@@ -839,7 +1067,7 @@
     }
     ctx.restore();
 
-    drawWrappedLabel(ctx, node.label, cx, cy, w, node.fontColor, w < 115 ? 12 : 14);
+    drawWrappedLabel(ctx, node.label, cx, cy, w, node.fontColor, node.fontSize || (w < 115 ? 12 : 14));
   }
 
   function drawArrowHead(ctx, tipX, tipY, angleRad, color, size = 10) {
@@ -859,15 +1087,40 @@
     ctx.restore();
   }
 
-  function drawConnectorEdge(ctx, edge, fromNode, toNode, siblingIndex = 0, siblingCount = 1, diagramFontColor = '#0f172a') {
+  function drawConnectorEdge(ctx, edge, fromNode, toNode, siblingIndex = 0, siblingCount = 1, diagramFontColor = '#0f172a', layoutMeta = {}) {
     if (!fromNode || !toNode) return;
     const strokeColor = edge.borderColor || '#6b7280';
     const type = String(edge.arrowType || 'straight').toLowerCase();
+    const isVerticalOrientation = layoutMeta.orientation === 'vertical';
+    const edgeFontSize = layoutMeta.edgeFontSize || 13;
 
-    let pStart, pEnd, midPoints = [], endAngle = 0, labelPos = null;
-    const trackOffset = siblingCount > 1 ? (siblingIndex === 0 ? -12 : 12) : 0;
+    let pStart, pEnd, midPoints = [], endAngle = 0, labelPos = null, labelMaxW = 128;
+    const trackOffset = siblingCount > 1 ? (siblingIndex === 0 ? -13 : 13) : 0;
 
-    if (type === 'orthogonal-down' || edge.tagName === 'ArrToDown') {
+    if (isVerticalOrientation) {
+      const goingDown = toNode.cy >= fromNode.cy;
+      if (Math.abs(fromNode.cy - toNode.cy) < 12) {
+        const goingRight = toNode.cx >= fromNode.cx;
+        pStart = getShapePortPoint(fromNode, goingRight ? 'right' : 'left', trackOffset);
+        pEnd = getShapePortPoint(toNode, goingRight ? 'left' : 'right', trackOffset);
+        endAngle = goingRight ? 0 : Math.PI;
+        labelPos = { x: (pStart.x + pEnd.x) / 2, y: pStart.y + (trackOffset < 0 ? -18 : 22) };
+      } else {
+        const horizSpread = siblingCount > 1 ? (siblingIndex === 0 ? -18 : 18) : 0;
+        pStart = getShapePortPoint(fromNode, goingDown ? 'bottom' : 'top', horizSpread);
+        pEnd = getShapePortPoint(toNode, goingDown ? 'top' : 'bottom', horizSpread);
+        if (Math.abs(pStart.x - pEnd.x) > 10 && (type === 'orthogonal-down' || type === 'orthogonal-up')) {
+          const midY = (pStart.y + pEnd.y) / 2;
+          midPoints = [{ x: pStart.x, y: midY }, { x: pEnd.x, y: midY }];
+        }
+        endAngle = goingDown ? Math.PI / 2 : -Math.PI / 2;
+        if (edge.label) {
+          const sideX = siblingCount > 1 ? (siblingIndex === 0 ? pStart.x - 62 : pStart.x + 64) : ((pStart.x + pEnd.x) / 2 + 54);
+          labelPos = { x: sideX, y: (pStart.y + pEnd.y) / 2 };
+          labelMaxW = 112;
+        }
+      }
+    } else if (type === 'orthogonal-down' || edge.tagName === 'ArrToDown') {
       pStart = getShapePortPoint(fromNode, 'right', 0);
       pEnd = getShapePortPoint(toNode, 'top', 0);
       midPoints = [{ x: pEnd.x, y: pStart.y }];
@@ -884,16 +1137,19 @@
       pStart = getShapePortPoint(fromNode, goingRight ? 'right' : 'left', trackOffset);
       pEnd = getShapePortPoint(toNode, goingRight ? 'left' : 'right', trackOffset);
       endAngle = goingRight ? 0 : Math.PI;
+      const lines = edge.label ? wrapLabelLines(edge.label, 126, edgeFontSize, ctx) : [];
+      const lineOffset = lines.length > 1 ? 30 : 22;
+      labelMaxW = Math.max(110, Math.abs(pEnd.x - pStart.x) - 18);
       labelPos = {
         x: (pStart.x + pEnd.x) / 2,
-        y: trackOffset < 0 ? pStart.y - 26 : trackOffset > 0 ? pStart.y + 34 : pStart.y - 16
+        y: trackOffset < 0 ? pStart.y - 22 : trackOffset > 0 ? pStart.y + lineOffset : pStart.y - 16
       };
     } else {
       const goingDown = toNode.cy >= fromNode.cy;
       pStart = getShapePortPoint(fromNode, goingDown ? 'bottom' : 'top', trackOffset);
       pEnd = getShapePortPoint(toNode, goingDown ? 'top' : 'bottom', trackOffset);
       endAngle = goingDown ? Math.PI / 2 : -Math.PI / 2;
-      labelPos = { x: pStart.x + (trackOffset < 0 ? -42 : 48), y: (pStart.y + pEnd.y) / 2 };
+      labelPos = { x: pStart.x + (trackOffset < 0 ? -48 : 54), y: (pStart.y + pEnd.y) / 2 };
     }
 
     ctx.save();
@@ -923,7 +1179,7 @@
     }
 
     if (edge.label && labelPos) {
-      drawWrappedLabel(ctx, edge.label, labelPos.x, labelPos.y, 136, edge.fontColor || diagramFontColor || '#0f172a', 13);
+      drawWrappedLabel(ctx, edge.label, labelPos.x, labelPos.y, Math.min(132, labelMaxW), edge.fontColor || diagramFontColor || '#0f172a', edgeFontSize);
     }
   }
 
@@ -931,8 +1187,8 @@
    * Renders a full parsed diagram spec onto a <canvas> element via 2D `ctx`.
    */
   function renderDiagramToCanvas(canvas, spec, hostWidth) {
-    const logicalW = Math.max(320, Math.min(860, hostWidth - 34));
-    const layout = computeDiagramLayout(spec, logicalW);
+    const tmpCtx = canvas.getContext('2d');
+    const layout = computeDiagramLayout(spec, Math.max(290, Number(hostWidth || 720) - 28), tmpCtx);
     const dpr = Math.max(1, Math.min(3, global.devicePixelRatio || 1));
 
     canvas.width = Math.round(layout.logicalW * dpr);
@@ -960,11 +1216,11 @@
 
     pairGroups.forEach((groupEdges) => {
       groupEdges.forEach((e, idx) => {
-        drawConnectorEdge(ctx, e, layout.placed.get(e.fromId), layout.placed.get(e.toId), idx, groupEdges.length, spec.fontColor);
+        drawConnectorEdge(ctx, e, layout.placed.get(e.fromId), layout.placed.get(e.toId), idx, groupEdges.length, spec.fontColor, layout);
       });
     });
 
-    // Draw shapes on top
+    // Draw shapes cleanly over edge terminals
     layout.placed.forEach((node) => {
       drawShapePrimitive(ctx, node);
     });
@@ -1090,24 +1346,6 @@
       ...(spec.edges || []).map((e) => e.actionTokenId)
     ].filter(Boolean);
 
-    const topoRows = spec.nodes.map((n) => {
-      const actualEdges = (spec.edges || []).filter((e) => e.fromId === n.elementId || e.toId === n.elementId).length;
-      const portsSummary = Object.entries(n.ports || {})
-        .filter(([, v]) => v)
-        .map(([k, v]) => `${k}=${v}`)
-        .join(', ') || '—';
-      return `
-        <tr>
-          <td>${escapeHtml(n.shape)}</td>
-          <td>${escapeHtml(n.elementId)}</td>
-          <td>${escapeHtml(n.destinationBlockId || '—')}</td>
-          <td>${n.noaCount || actualEdges} (live: ${actualEdges})</td>
-          <td>${escapeHtml(portsSummary)}</td>
-          <td>${escapeHtml(n.actionTokenId || '—')}</td>
-        </tr>
-      `;
-    }).join('');
-
     const badgeId = `dpgTokBadge_${Math.random().toString(36).slice(2, 8)}`;
     card.innerHTML = `
       <div class="dpg-diagram-toolbar">
@@ -1117,27 +1355,11 @@
           <span id="${badgeId}" class="dpg-token-badge">${tokens.length ? 'Verifying Tag...' : 'Draft Block'}</span>
         </div>
         <div class="dpg-diagram-actions">
-          <button type="button" class="dpg-diag-btn" data-action="topology"><i class="ri-node-tree"></i> Specs (${spec.nodes.length})</button>
           <button type="button" class="dpg-diag-btn" data-action="png"><i class="ri-download-2-line"></i> PNG</button>
         </div>
       </div>
       <div class="dpg-diagram-stage">
         <canvas></canvas>
-      </div>
-      <div class="dpg-topology-drawer">
-        <table class="dpg-topology-table">
-          <thead>
-            <tr>
-              <th>Tag</th>
-              <th>element-id</th>
-              <th>destination-block-id</th>
-              <th>noa-count</th>
-              <th>Arrow Ports</th>
-              <th>action-token-id</th>
-            </tr>
-          </thead>
-          <tbody>${topoRows || '<tr><td colspan="6">No nodes parsed.</td></tr>'}</tbody>
-        </table>
       </div>
     `;
 
@@ -1146,7 +1368,6 @@
 
     const stage = card.querySelector('.dpg-diagram-stage');
     const canvas = card.querySelector('canvas');
-    const drawer = card.querySelector('.dpg-topology-drawer');
 
     const redraw = () => {
       const w = stage.clientWidth || card.clientWidth || 720;
@@ -1159,9 +1380,6 @@
       ro.observe(stage);
     }
 
-    card.querySelector('[data-action="topology"]').addEventListener('click', () => {
-      drawer.classList.toggle('open');
-    });
     card.querySelector('[data-action="png"]').addEventListener('click', () => {
       const a = document.createElement('a');
       a.download = `${(spec.id || 'dpg-diagram').replace(/[^a-z0-9_-]/gi, '_')}.png`;
@@ -1301,37 +1519,37 @@
       snippet = `\n\`\`\`mermaid\nflowchart TD\n    A([User Enters Data]) --> B[Form Submit Triggered]\n    B --> C{Validate Input?}\n    C -- No --> D[Display Validation Error]\n    C -- Yes --> E[Process & Save Record]\n\`\`\`\n`;
     } else if (kind === 'BlockPreset') {
       const tokA = tokenId;
-      snippet = `\n<dpg-diagram id="diag_${uniq}" title="Intelligent Agent Architecture" bg="#f4efe0" action-token-id="${tokA}">\n` +
-        `  <Rectangle id="tag_know_${uniq}" element-id="blk_knowledge" destination-block-id="blk_agent" action-token-id="${tokA}" noa-count="1" inline-arrow-out-id="arr_know_out" arrow-type="orthogonal-down" bg="#fbd8bf" color="#0f172a">Knowledge</Rectangle>\n` +
-        `  <Rectangle id="tag_algo_${uniq}" element-id="blk_algorithms" destination-block-id="blk_agent" action-token-id="${tokA}" noa-count="1" inline-arrow-out-id="arr_algo_out" arrow-type="straight" bg="#bfe4ee" color="#0f172a">Algorithms</Rectangle>\n` +
-        `  <Rectangle id="tag_goal_${uniq}" element-id="blk_goals" destination-block-id="blk_agent" action-token-id="${tokA}" noa-count="1" inline-arrow-out-id="arr_goal_out" arrow-type="orthogonal-up" bg="#cee6b8" color="#0f172a">Goals</Rectangle>\n` +
-        `  <Oval id="tag_agent_${uniq}" element-id="blk_agent" destination-block-id="blk_env" action-token-id="${tokA}" noa-count="5" top-arrow-in-id="arr_know_out" inline-arrow-in-id="arr_algo_out" bottom-arrow-in-id="arr_goal_out" inline-arrow-out-id="arr_actions_out" bg="#93b9e6" color="#0f172a">Agent</Oval>\n` +
-        `  <Hexagon id="tag_env_${uniq}" element-id="blk_env" action-token-id="${tokA}" noa-count="2" inline-arrow-in-id="arr_actions_out" inline-arrow-out-id="arr_obs_out" bg="#cfc6e3" color="#0f172a">Environment</Hexagon>\n` +
-        `  <ArrToDown id="tag_ad_${uniq}" element-id="blk_knowledge" destination-block-id="blk_agent" action-token-id="${tokA}" arrow-type="orthogonal-down" top-arrow-in-id="arr_know_out" inline-arrow-out-id="arr_know_out" noa-count="1" />\n` +
-        `  <Arrow id="tag_act_${uniq}" element-id="blk_agent" destination-block-id="blk_env" action-token-id="${tokA}" arrow-type="straight" inline-arrow-out-id="arr_actions_out" inline-arrow-in-id="arr_actions_out" noa-count="1">Actions</Arrow>\n` +
-        `  <Arrow id="tag_obs_${uniq}" element-id="blk_env" destination-block-id="blk_agent" action-token-id="${tokA}" arrow-type="straight" inline-arrow-out-id="arr_obs_out" inline-arrow-in-id="arr_obs_in" noa-count="1">Observations and Experiences</Arrow>\n` +
-        `  <ArrToUp id="tag_au_${uniq}" element-id="blk_goals" destination-block-id="blk_agent" action-token-id="${tokA}" arrow-type="orthogonal-up" bottom-arrow-in-id="arr_goal_out" inline-arrow-out-id="arr_goal_out" noa-count="1" />\n` +
+      snippet = `\n<dpg-diagram id="diag_${uniq}" title="Intelligent Agent Architecture" bg="#f4efe0" responsive="auto" action-token-id="${tokA}">\n` +
+        `  <Rectangle id="tag_know_${uniq}" element-id="blk_knowledge" destination-block-id="blk_agent" action-token-id="${tokA}" noa-count="1" inline-arrow-out-id="arr_know_out" arrow-type="orthogonal-down" area="7600" bg="#fbd8bf" color="#0f172a">Knowledge</Rectangle>\n` +
+        `  <Rectangle id="tag_algo_${uniq}" element-id="blk_algorithms" destination-block-id="blk_agent" action-token-id="${tokA}" noa-count="1" inline-arrow-out-id="arr_algo_out" arrow-type="straight" area="7600" bg="#bfe4ee" color="#0f172a">Algorithms</Rectangle>\n` +
+        `  <Rectangle id="tag_goal_${uniq}" element-id="blk_goals" destination-block-id="blk_agent" action-token-id="${tokA}" noa-count="1" inline-arrow-out-id="arr_goal_out" arrow-type="orthogonal-up" area="7600" bg="#cee6b8" color="#0f172a">Goals</Rectangle>\n` +
+        `  <Oval id="tag_agent_${uniq}" element-id="blk_agent" destination-block-id="blk_env" action-token-id="${tokA}" noa-count="5" top-arrow-in-id="arr_know_out" inline-arrow-in-id="arr_algo_out" bottom-arrow-in-id="arr_goal_out" inline-arrow-out-id="arr_actions_out" area="15000" bg="#93b9e6" color="#0f172a">Agent</Oval>\n` +
+        `  <Hexagon id="tag_env_${uniq}" element-id="blk_env" action-token-id="${tokA}" noa-count="2" inline-arrow-in-id="arr_actions_out" inline-arrow-out-id="arr_obs_out" area="16500" bg="#cfc6e3" color="#0f172a">Environment</Hexagon>\n` +
+        `  <ArrToDown id="tag_ad_${uniq}" element-id="blk_knowledge" destination-block-id="blk_agent" action-token-id="${tokA}" arrow-type="orthogonal-down" arrow-length="105" top-arrow-in-id="arr_know_out" inline-arrow-out-id="arr_know_out" noa-count="1" />\n` +
+        `  <Arrow id="tag_act_${uniq}" element-id="blk_agent" destination-block-id="blk_env" action-token-id="${tokA}" arrow-type="straight" arrow-length="175" inline-arrow-out-id="arr_actions_out" inline-arrow-in-id="arr_actions_out" noa-count="1">Actions</Arrow>\n` +
+        `  <Arrow id="tag_obs_${uniq}" element-id="blk_env" destination-block-id="blk_agent" action-token-id="${tokA}" arrow-type="straight" arrow-length="175" inline-arrow-out-id="arr_obs_out" inline-arrow-in-id="arr_obs_in" noa-count="1">Observations and Experiences</Arrow>\n` +
+        `  <ArrToUp id="tag_au_${uniq}" element-id="blk_goals" destination-block-id="blk_agent" action-token-id="${tokA}" arrow-type="orthogonal-up" arrow-length="105" bottom-arrow-in-id="arr_goal_out" inline-arrow-out-id="arr_goal_out" noa-count="1" />\n` +
         `</dpg-diagram>\n`;
     } else if (kind === 'Arrow') {
-      snippet = `<Arrow id="tag_${uniq}" element-id="${prevBlockId}" destination-block-id="${elementId}" action-token-id="${tokenId}" arrow-type="straight" inline-arrow-out-id="${arrowId}_out" inline-arrow-in-id="${arrowId}_in" noa-count="1">Flow Label</Arrow>`;
+      snippet = `<Arrow id="tag_${uniq}" element-id="${prevBlockId}" destination-block-id="${elementId}" action-token-id="${tokenId}" arrow-type="straight" arrow-length="130" inline-arrow-out-id="${arrowId}_out" inline-arrow-in-id="${arrowId}_in" noa-count="1">Flow Label</Arrow>`;
     } else if (kind === 'ArrToDown') {
-      snippet = `<ArrToDown id="tag_${uniq}" element-id="${prevBlockId}" destination-block-id="${elementId}" action-token-id="${tokenId}" arrow-type="orthogonal-down" inline-arrow-out-id="${arrowId}_out" top-arrow-in-id="${arrowId}_top_in" noa-count="1" />`;
+      snippet = `<ArrToDown id="tag_${uniq}" element-id="${prevBlockId}" destination-block-id="${elementId}" action-token-id="${tokenId}" arrow-type="orthogonal-down" arrow-length="110" inline-arrow-out-id="${arrowId}_out" top-arrow-in-id="${arrowId}_top_in" noa-count="1" />`;
     } else if (kind === 'ArrToUp') {
-      snippet = `<ArrToUp id="tag_${uniq}" element-id="${prevBlockId}" destination-block-id="${elementId}" action-token-id="${tokenId}" arrow-type="orthogonal-up" inline-arrow-out-id="${arrowId}_out" bottom-arrow-in-id="${arrowId}_bot_in" noa-count="1" />`;
+      snippet = `<ArrToUp id="tag_${uniq}" element-id="${prevBlockId}" destination-block-id="${elementId}" action-token-id="${tokenId}" arrow-type="orthogonal-up" arrow-length="110" inline-arrow-out-id="${arrowId}_out" bottom-arrow-in-id="${arrowId}_bot_in" noa-count="1" />`;
     } else {
       const defaults = {
-        Rectangle: { bg: '#fbd8bf', color: '#0f172a', label: 'Block Title' },
-        Oval: { bg: '#93b9e6', color: '#0f172a', label: 'Process / Agent' },
-        Hexagon: { bg: '#cfc6e3', color: '#0f172a', label: 'Environment / Module' },
-        Diamond: { bg: '#fde68a', color: '#0f172a', label: 'Condition?' },
-        Circle: { bg: '#bfe4ee', color: '#0f172a', label: 'Node' }
+        Rectangle: { bg: '#fbd8bf', color: '#0f172a', label: 'Block Title', area: 7600 },
+        Oval: { bg: '#93b9e6', color: '#0f172a', label: 'Process / Agent', area: 14600 },
+        Hexagon: { bg: '#cfc6e3', color: '#0f172a', label: 'Environment / Module', area: 16200 },
+        Diamond: { bg: '#fde68a', color: '#0f172a', label: 'Condition?', area: 12200 },
+        Circle: { bg: '#bfe4ee', color: '#0f172a', label: 'Node', area: 8400 }
       };
       const d = defaults[kind] || defaults.Rectangle;
       const openContainerIfEmpty = !/<dpg-diagram/i.test(val)
-        ? `\n<dpg-diagram id="diag_${uniq}" title="Block Diagram" bg="#f4efe0" action-token-id="${tokenId}">\n  `
+        ? `\n<dpg-diagram id="diag_${uniq}" title="Block Diagram" bg="#f4efe0" responsive="auto" action-token-id="${tokenId}">\n  `
         : `\n  `;
       const closeContainerIfEmpty = !/<dpg-diagram/i.test(val) ? `\n</dpg-diagram>\n` : `\n`;
-      snippet = `${openContainerIfEmpty}<${kind} id="tag_${uniq}" element-id="${elementId}" destination-block-id="" action-token-id="${tokenId}" arrow-type="straight" noa-count="1" inline-arrow-out-id="${arrowId}_out" inline-arrow-in-id="${arrowId}_in" bg="${d.bg}" color="${d.color}">${d.label}</${kind}>${closeContainerIfEmpty}`;
+      snippet = `${openContainerIfEmpty}<${kind} id="tag_${uniq}" element-id="${elementId}" destination-block-id="" action-token-id="${tokenId}" arrow-type="straight" noa-count="1" area="${d.area}" inline-arrow-out-id="${arrowId}_out" inline-arrow-in-id="${arrowId}_in" bg="${d.bg}" color="${d.color}">${d.label}</${kind}>${closeContainerIfEmpty}`;
     }
 
     const start = el.selectionStart || 0;

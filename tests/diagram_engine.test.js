@@ -55,11 +55,40 @@ test('parseCustomDiagramMarkup parses shapes, directional arrows, ports, colors,
   assert.strictEqual(env.shape, 'Hexagon');
   assert.strictEqual(env.bg, '#cfc6e3');
 
-  const layout = engine.computeDiagramLayout(spec, 760);
+  const layout = engine.computeDiagramLayout(spec, 820);
   assert.strictEqual(layout.placed.size, 5);
+  assert.strictEqual(layout.orientation, 'horizontal');
   assert.ok(layout.placed.get('blk_env').cx > layout.placed.get('blk_agent').cx, 'Environment should be placed right of Agent even with Agent <-> Environment feedback edge');
   assert.ok(layout.placed.get('blk_agent').cx > layout.placed.get('blk_algorithms').cx, 'Agent should be placed right of Algorithms');
   assert.strictEqual(layout.placed.get('blk_env').cy, layout.placed.get('blk_agent').cy, 'Agent and Environment should align horizontally');
+
+  const edgeGap = (layout.placed.get('blk_env').cx - layout.placed.get('blk_env').w / 2) - (layout.placed.get('blk_agent').cx + layout.placed.get('blk_agent').w / 2);
+  assert.ok(edgeGap >= 115, `Agent <-> Environment horizontal clearance (${edgeGap}px) must avoid label clipping`);
+
+  const mobileLayout = engine.computeDiagramLayout(spec, 360);
+  assert.strictEqual(mobileLayout.orientation, 'vertical', 'Mobile viewport (<520px) must reflow multi-column diagram vertically');
+  assert.ok(mobileLayout.placed.get('blk_env').cy > mobileLayout.placed.get('blk_agent').cy, 'Mobile vertical layout stacks Environment below Agent');
+});
+
+test('User area and arrow-length attributes scale node dimensions & spacing proportionally', () => {
+  const custom = `
+    <Rectangle id="c1" element-id="n1" destination-block-id="n2" area="20000" bg="#fbd8bf">Input Layer</Rectangle>
+    <Oval id="c2" element-id="n2" area="10000" bg="#93b9e6">Core</Oval>
+    <Arrow id="e1" element-id="n1" destination-block-id="n2" arrow-length="210">Weighted Flow</Arrow>
+  `;
+  const spec = engine.parseCustomDiagramMarkup(custom, { title: 'Area Sizing' });
+  const layout = engine.computeDiagramLayout(spec, 860);
+  const n1 = layout.placed.get('n1');
+  const n2 = layout.placed.get('n2');
+  assert.ok(n1.w * n1.h > n2.w * n2.h, 'Higher area="20000" node should have larger canvas area than area="10000"');
+  const gap = (n2.cx - n2.w / 2) - (n1.cx + n1.w / 2);
+  assert.ok(gap >= 190, `Explicit arrow-length=210 should produce spacious gap (${gap}px)`);
+});
+
+test('Diagram cards omit unnecessary technical spec tables below rendered canvas', () => {
+  const jsSrc = fs.readFileSync(path.join(__dirname, '..', 'public', 'dpg-diagram-engine.js'), 'utf8');
+  assert.ok(!jsSrc.includes('dpg-topology-table'), 'Should not render unnecessary technical table below diagram');
+  assert.ok(!jsSrc.includes('data-action="topology"'), 'Should not show Specs table toggle button');
 });
 
 test('All generators, viewers, quiz engine, and overview docs wire dpg-diagram-engine.js & Mermaid', () => {
