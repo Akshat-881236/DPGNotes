@@ -37,11 +37,13 @@ test('parseCustomDiagramMarkup parses shapes, directional arrows, ports, colors,
     <Hexagon id="hx1" element-id="blk_env" noa-count="2" bg="#cfc6e3">Environment</Hexagon>
     <ArrToDown id="ad1" element-id="blk_knowledge" destination-block-id="blk_agent" arrow-type="orthogonal-down" top-arrow-in-id="arr_k" />
     <Arrow id="ar1" element-id="blk_agent" destination-block-id="blk_env" arrow-type="straight">Actions</Arrow>
+    <Arrow id="ar2" element-id="blk_env" destination-block-id="blk_agent" arrow-type="straight">Observations and Experiences</Arrow>
     <ArrToUp id="au1" element-id="blk_goals" destination-block-id="blk_agent" arrow-type="orthogonal-up" bottom-arrow-in-id="arr_g" />
   `;
 
   const spec = engine.parseCustomDiagramMarkup(markup, { title: 'Agent-Env' });
   assert.strictEqual(spec.nodes.length, 5);
+  assert.strictEqual(spec.edges.length, 5, 'Should deduplicate shape destination-block-id when explicit arrow exists');
   const agent = spec.nodes.find((n) => n.elementId === 'blk_agent');
   assert.strictEqual(agent.shape, 'Oval');
   assert.strictEqual(agent.noaCount, 5);
@@ -55,8 +57,9 @@ test('parseCustomDiagramMarkup parses shapes, directional arrows, ports, colors,
 
   const layout = engine.computeDiagramLayout(spec, 760);
   assert.strictEqual(layout.placed.size, 5);
-  assert.ok(layout.placed.get('blk_env').cx > layout.placed.get('blk_agent').cx, 'Environment should be placed right of Agent');
+  assert.ok(layout.placed.get('blk_env').cx > layout.placed.get('blk_agent').cx, 'Environment should be placed right of Agent even with Agent <-> Environment feedback edge');
   assert.ok(layout.placed.get('blk_agent').cx > layout.placed.get('blk_algorithms').cx, 'Agent should be placed right of Algorithms');
+  assert.strictEqual(layout.placed.get('blk_env').cy, layout.placed.get('blk_agent').cy, 'Agent and Environment should align horizontally');
 });
 
 test('All generators, viewers, quiz engine, and overview docs wire dpg-diagram-engine.js & Mermaid', () => {

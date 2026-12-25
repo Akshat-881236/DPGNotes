@@ -203,6 +203,8 @@
         color: #cbd5e1;
         border-top: 1px solid rgba(148, 163, 184, 0.2);
         font-size: 0.74rem;
+        max-width: 100%;
+        box-sizing: border-box;
         overflow-x: auto;
       }
       .dpg-topology-drawer.open {
@@ -480,6 +482,10 @@
       }
     });
 
+    // Deduplicate: explicit <Arrow>/<ArrToDown>/<ArrToUp> overrides auto-edges from the same shape -> target pair
+    const explicitPairs = new Set(edges.filter((e) => e.explicitEdge).map((e) => `${e.fromId}->${e.toId}`));
+    const dedupedEdges = edges.filter((e) => e.explicitEdge || !explicitPairs.has(`${e.fromId}->${e.toId}`));
+
     return {
       id: containerAttrs.id || `dpg_diag_${Math.random().toString(36).slice(2, 8)}`,
       title: containerAttrs.title || 'DPGNotes Block Diagram',
@@ -488,7 +494,7 @@
       direction: (containerAttrs.direction || containerAttrs.dir || 'LR').toUpperCase(),
       actionTokenId: containerAttrs['action-token-id'] || '',
       nodes,
-      edges
+      edges: dedupedEdges
     };
   }
 
@@ -586,6 +592,28 @@
         }
       });
 
+      // Break cycles via DFS back-edge detection so bidirectional feedback edges (e.g. Environment -> Agent) never collapse columns
+      const dfsState = new Map(); // 0=unvisited, 1=visiting, 2=done
+      const backEdges = new Set();
+      const roots = nodes.filter((n) => (inDegree.get(n.elementId) || 0) === 0).map((n) => n.elementId);
+      const startOrder = roots.length ? [...roots, ...nodes.map((n) => n.elementId)] : nodes.map((n) => n.elementId);
+
+      function dfsCycleBreak(u) {
+        dfsState.set(u, 1);
+        for (const v of adj.get(u) || []) {
+          const st = dfsState.get(v) || 0;
+          if (st === 1) {
+            backEdges.add(`${u}->${v}`);
+          } else if (st === 0) {
+            dfsCycleBreak(v);
+          }
+        }
+        dfsState.set(u, 2);
+      }
+      startOrder.forEach((id) => {
+        if ((dfsState.get(id) || 0) === 0) dfsCycleBreak(id);
+      });
+
       const queue = [];
       nodes.forEach((n) => {
         if (n.col !== null && isFinite(n.col)) {
@@ -600,17 +628,14 @@
         queue.push(nodes[0].elementId);
       }
 
-      const visitedSteps = new Map();
       while (queue.length > 0) {
         const cur = queue.shift();
         const curCol = colMap.get(cur) || 0;
         for (const nxt of adj.get(cur) || []) {
-          const steps = (visitedSteps.get(nxt) || 0) + 1;
-          if (steps > nodes.length * 2) continue; // cycle guard (e.g. Agent <-> Environment)
-          visitedSteps.set(nxt, steps);
+          if (backEdges.has(`${cur}->${nxt}`)) continue;
           const candidate = curCol + 1;
           if (nodeMap.get(nxt).col === null && (!colMap.has(nxt) || candidate > colMap.get(nxt))) {
-            colMap.set(nxt, Math.min(candidate, nodes.length - 1));
+            colMap.set(nxt, candidate);
             queue.push(nxt);
           }
         }
@@ -736,7 +761,8 @@
     if (current) lines.push(current);
 
     const lineH = fontSize + 4;
-    const startY = cy - ((lines.length - 1) * lineH) / 2;
+    const totalH = (lines.length - 1) * lineH;
+    const startY = cy - totalH / 2;
     lines.forEach((ln, i) => ctx.fillText(ln, cx, startY + i * lineH));
     ctx.restore();
   }
@@ -860,14 +886,14 @@
       endAngle = goingRight ? 0 : Math.PI;
       labelPos = {
         x: (pStart.x + pEnd.x) / 2,
-        y: trackOffset < 0 ? pStart.y - 26 : trackOffset > 0 ? pStart.y + 28 : pStart.y - 14
+        y: trackOffset < 0 ? pStart.y - 26 : trackOffset > 0 ? pStart.y + 34 : pStart.y - 16
       };
     } else {
       const goingDown = toNode.cy >= fromNode.cy;
       pStart = getShapePortPoint(fromNode, goingDown ? 'bottom' : 'top', trackOffset);
       pEnd = getShapePortPoint(toNode, goingDown ? 'top' : 'bottom', trackOffset);
       endAngle = goingDown ? Math.PI / 2 : -Math.PI / 2;
-      labelPos = { x: pStart.x + 14, y: (pStart.y + pEnd.y) / 2 };
+      labelPos = { x: pStart.x + (trackOffset < 0 ? -42 : 48), y: (pStart.y + pEnd.y) / 2 };
     }
 
     ctx.save();
@@ -1007,7 +1033,7 @@
     return results;
   }
 
-  async function issueDiagramTagToken(meta = {}) {
+  function issueDiagramTagToken(meta = {}) {
     const uid = (typeof localStorage !== 'undefined' && localStorage.getItem('dpgActiveUserUid')) || 'guest';
     const uidPrefix = String(uid).replace(/[^a-zA-Z0-9]/g, '').slice(0, 8) || 'anon';
     const tokenId = `dpgdt_${uidPrefix}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
@@ -1026,11 +1052,10 @@
       createdAtIso: new Date().toISOString()
     };
 
-    // Persist directly to Firestore (if authenticated SDK handles are available) + Backend API asynchronously
     const db = global.solDb || global.dpgDb || null;
     if (db && typeof global.solDoc === 'function' && typeof global.solSetDoc === 'function' && uid !== 'guest') {
       try {
-        await global.solSetDoc(global.solDoc(db, 'diagram_tag_tokens', tokenId), payload, { merge: true });
+        Promise.resolve(global.solSetDoc(global.solDoc(db, 'diagram_tag_tokens', tokenId), payload, { merge: true })).catch(() => {});
       } catch (_) {}
     }
 
@@ -1251,7 +1276,7 @@
   /**
    * Quick Action Tag Generator for Generators (Assignment, Practical, Quiz)
    */
-  async function insertQuickDiagramTag(textareaId, tagKind, contextId) {
+  function insertQuickDiagramTag(textareaId, tagKind, contextId) {
     const el = document.getElementById(textareaId);
     if (!el) return;
     const val = el.value || '';
@@ -1263,7 +1288,7 @@
     const elementId = `blk_${slug}_${uniq}`;
     const arrowId = `arr_${uniq}`;
 
-    const tokenId = await issueDiagramTagToken({
+    const tokenId = issueDiagramTagToken({
       tagType: kind,
       elementId,
       destinationBlockId: prevBlockId,
