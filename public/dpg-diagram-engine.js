@@ -207,6 +207,14 @@
         }
         .dpg-diagram-toolbar {
           padding: 7px 10px;
+          gap: 6px;
+        }
+        .dpg-diagram-title {
+          flex: 1 1 100%;
+        }
+        .dpg-diagram-actions {
+          width: 100%;
+          justify-content: space-between;
         }
       }
       .dpg-token-badge.verified {
@@ -893,7 +901,7 @@
         curY += bh + (c < bandGaps.length ? bandGaps[c] : 0);
       });
       logicalH = Math.round(curY + padY);
-      if (logicalH > 420) isPannable = true;
+      if (logicalH > 540) isPannable = true;
       return { placed, logicalW, logicalH, orientation: 'vertical', edgeFontSize, layoutScale: 1, isPannable };
     }
 
@@ -957,7 +965,7 @@
     const maxRowHeight = Math.max(70, ...nodes.map((n) => sizedDims.get(n.elementId).h));
     const verticalRowSpacing = Math.round((maxRowHeight + 38) * layoutScale);
     logicalH = Math.round(Math.max(250, padY * 2 + maxRowsInAnyCol * verticalRowSpacing));
-    if (logicalH > 430) isPannable = true;
+    if (logicalH > (availW < 640 ? 430 : 680)) isPannable = true;
 
     const colCenters = [];
     let cursorX = (logicalW - (scaledTotalW + extraSpread)) / 2 + padX * layoutScale;
