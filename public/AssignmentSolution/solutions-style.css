@@ -2627,3 +2627,33 @@ html[data-theme="light"] pre span[style*="color:#fb923c"],
 html[data-theme="light"] pre span[style*="color: #fb923c"] {
   color: #c2410c !important;
 }
+
+@media print {
+  .sol-navbar,
+  .ad-slot-wrapper,
+  .sol-engagement-bar,
+  #solutionEndRecommendations,
+  #solutionViewport > div:first-child,
+  #btnEditSolution,
+  button[onclick*="window.print"] {
+    display: none !important;
+  }
+  .sol-container {
+    max-width: 100% !important;
+    width: 100% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+  .sol-view-header,
+  .sol-block {
+    box-shadow: none !important;
+  }
+  .sol-q-header,
+  .sol-answer-content h1,
+  .sol-answer-content h2,
+  .sol-answer-content h3,
+  .sol-answer-content h4 {
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+}

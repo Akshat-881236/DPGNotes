@@ -295,6 +295,51 @@
         align-items: center;
         gap: 4px;
       }
+      @media print {
+        .dpg-diagram-card {
+          break-inside: avoid !important;
+          page-break-inside: avoid !important;
+          box-shadow: none !important;
+          overflow: visible !important;
+          -webkit-print-color-adjust: exact;
+          print-color-adjust: exact;
+        }
+        .dpg-diagram-actions,
+        .dpg-diag-pan-controls,
+        .dpg-diag-pan-controls.active,
+        .dpg-diag-btn {
+          display: none !important;
+        }
+        .dpg-diagram-stage,
+        .dpg-diagram-stage.is-pannable {
+          display: flex !important;
+          justify-content: center !important;
+          align-items: center !important;
+          overflow: visible !important;
+          max-height: none !important;
+          height: auto !important;
+          padding: 10px !important;
+          cursor: default !important;
+        }
+        .dpg-diagram-stage canvas,
+        .dpg-diagram-stage.is-pannable canvas {
+          max-width: 100% !important;
+          max-height: 205mm !important;
+          width: auto !important;
+          height: auto !important;
+          object-fit: contain !important;
+          margin: 0 auto !important;
+        }
+        .dpg-mermaid-render-box {
+          overflow: visible !important;
+        }
+        .dpg-mermaid-render-box svg {
+          max-width: 100% !important;
+          max-height: 205mm !important;
+          width: auto !important;
+          height: auto !important;
+        }
+      }
     `;
     document.head.appendChild(style);
   }
@@ -1267,16 +1312,30 @@
   /**
    * Renders a full parsed diagram spec onto a <canvas> element via 2D `ctx`.
    */
-  function renderDiagramToCanvas(canvas, spec, hostWidth, stageEl = null, panControlsEl = null) {
+  function renderDiagramToCanvas(canvas, spec, hostWidth, stageEl = null, panControlsEl = null, options = {}) {
+    const isPrint = Boolean(options && options.isPrint);
     const tmpCtx = canvas.getContext('2d');
     const padAllowance = Number(hostWidth) < 520 ? 12 : 28;
-    const layout = computeDiagramLayout(spec, Math.max(180, Number(hostWidth || 720) - padAllowance), tmpCtx);
+    const availW = Math.max(180, Number(hostWidth || 720) - padAllowance);
+    const layout = computeDiagramLayout(spec, availW, tmpCtx);
     const dpr = Math.max(1, Math.min(3, global.devicePixelRatio || 1));
 
     canvas.width = Math.round(layout.logicalW * dpr);
     canvas.height = Math.round(layout.logicalH * dpr);
 
-    if (layout.isPannable) {
+    if (isPrint) {
+      const maxPrintH = Number(options.maxPrintHeight) || 740;
+      const fitScale = Math.min(1, availW / Math.max(1, layout.logicalW), maxPrintH / Math.max(1, layout.logicalH));
+      canvas.style.width = `${Math.max(1, Math.round(layout.logicalW * fitScale))}px`;
+      canvas.style.maxWidth = '100%';
+      canvas.style.height = `${Math.max(1, Math.round(layout.logicalH * fitScale))}px`;
+      if (stageEl) {
+        stageEl.classList.remove('is-pannable', 'is-dragging');
+        stageEl.scrollLeft = 0;
+        stageEl.scrollTop = 0;
+      }
+      if (panControlsEl) panControlsEl.classList.remove('active');
+    } else if (layout.isPannable) {
       canvas.style.width = `${layout.logicalW}px`;
       canvas.style.maxWidth = 'none';
       canvas.style.height = `${layout.logicalH}px`;
@@ -1526,19 +1585,45 @@
     const panControls = card.querySelector('.dpg-diag-pan-controls');
 
     let lastRenderedWidth = 0;
+    let lastPrintState = false;
+    let isPrinting = false;
     let rafPending = 0;
-    const redraw = () => {
+    const isPrintActive = () => isPrinting || (typeof global.matchMedia === 'function' && global.matchMedia('print').matches);
+    const redraw = (force = false) => {
       const w = Math.round(stage.clientWidth || card.clientWidth || 720);
-      if (w <= 0 || w === lastRenderedWidth) return;
+      const printActive = isPrintActive();
+      if (w <= 0) return;
+      if (!force && w === lastRenderedWidth && printActive === lastPrintState) return;
       lastRenderedWidth = w;
-      renderDiagramToCanvas(canvas, spec, w, stage, panControls);
+      lastPrintState = printActive;
+      renderDiagramToCanvas(canvas, spec, w, stage, panControls, { isPrint: printActive });
     };
-    redraw();
+    redraw(true);
+
+    if (typeof global.addEventListener === 'function') {
+      global.addEventListener('beforeprint', () => {
+        isPrinting = true;
+        redraw(true);
+      });
+      global.addEventListener('afterprint', () => {
+        isPrinting = false;
+        redraw(true);
+      });
+    }
+    if (typeof global.matchMedia === 'function') {
+      const printMql = global.matchMedia('print');
+      if (printMql && typeof printMql.addEventListener === 'function') {
+        printMql.addEventListener('change', (e) => {
+          isPrinting = Boolean(e.matches);
+          redraw(true);
+        });
+      }
+    }
 
     if (typeof global.ResizeObserver === 'function') {
       const ro = new global.ResizeObserver(() => {
         if (rafPending) cancelAnimationFrame(rafPending);
-        rafPending = requestAnimationFrame(() => redraw());
+        rafPending = requestAnimationFrame(() => redraw(false));
       });
       ro.observe(stage);
     }

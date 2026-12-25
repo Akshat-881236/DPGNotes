@@ -32,6 +32,8 @@
 html {
   scroll-behavior: smooth;
   font-size: 15px;
+  overflow-x: hidden;
+  max-width: 100%;
 }
 body {
   font-family: var(--font-base);
@@ -432,10 +434,12 @@ a:hover {
 .overview-main {
   margin-left: var(--sidebar-width);
   flex: 1;
+  min-width: 0;
   padding: 2.5rem 3rem 6rem;
   max-width: calc(100% - var(--sidebar-width));
   width: 100%;
   box-sizing: border-box;
+  overflow-x: hidden;
 }
 .loading-state-card {
   text-align: center;
@@ -466,12 +470,20 @@ a:hover {
 /* ==========================================================================
    BLOG ARTICLE TYPOGRAPHY & LAYOUT (NO BOXED CARDS)
    ========================================================================== */
+#tabContentContainer {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
 .overview-blog-article {
+  width: 100%;
   max-width: 920px;
+  min-width: 0;
   margin: 0 auto;
   color: var(--text-body);
   font-size: 1.05rem;
   line-height: 1.85;
+  box-sizing: border-box;
 }
 .blog-header {
   margin-bottom: 3rem;
@@ -542,6 +554,28 @@ a:hover {
 }
 .blog-body {
   margin-top: 1.5rem;
+  min-width: 0;
+  max-width: 100%;
+}
+.blog-body .dpg-canvas-diagram-host,
+.blog-body .dpg-mermaid-host,
+.blog-body .dpg-diagram-card {
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+.blog-body pre,
+.code-container {
+  max-width: 100%;
+  width: 100%;
+  min-width: 0;
+  overflow-x: hidden;
+  box-sizing: border-box;
+}
+.code-block-wrap {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
 }
 .blog-body h2 {
   font-family: var(--font-heading);
@@ -694,6 +728,9 @@ a:hover {
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
   max-width: 100%;
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow-wrap: anywhere;
 }
 code {
   font-family: var(--font-code);
@@ -702,6 +739,14 @@ code {
   padding: 2px 6px;
   border-radius: 4px;
   font-size: 0.86em;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+pre code,
+.code-block code {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 .tech-spec-accordion {
   margin: 2rem 0;

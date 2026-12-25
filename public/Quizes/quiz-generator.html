@@ -29,7 +29,7 @@
   <script src="/dpgcoins-policy-handler.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.1/marked.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js"></script>
-  <script src="/dpg-diagram-engine.js?v=1.0.0"></script>
+  <script src="/dpg-diagram-engine.js?v=1.0.1"></script>
   <script src="/solutions-sandbox-engine.js?v=2.1.0"></script>
   <script src="/reader-theme.js"></script>
   <script src="/custom-dialogs.js"></script>
@@ -1396,6 +1396,23 @@
     body[data-theme="light"] #publishSuccessModal .qz-modal-dismiss-link:hover,
     body.theme-light #publishSuccessModal .qz-modal-dismiss-link:hover {
       color: #4338ca !important;
+    }
+    @media print {
+      .qz-navbar,
+      .ad-slot-wrapper {
+        display: none !important;
+      }
+      .quiz-exam-preview-container {
+        break-inside: avoid;
+        page-break-inside: avoid;
+        box-shadow: none !important;
+        overflow: visible !important;
+      }
+      .quiz-exam-preview-prompt,
+      .preview-option-content {
+        max-width: 100% !important;
+        overflow: visible !important;
+      }
     }
   </style>
   <script src="/history-monitoring.js" defer></script>

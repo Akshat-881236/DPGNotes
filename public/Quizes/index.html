@@ -99,7 +99,7 @@
   <link rel="stylesheet" href="/reader-theme.css">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.1/marked.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js"></script>
-  <script src="/dpg-diagram-engine.js?v=1.0.0"></script>
+  <script src="/dpg-diagram-engine.js?v=1.0.1"></script>
   <script src="/solutions-sandbox-engine.js?v=2.1.0"></script>
   <script src="/custom-dialogs.js"></script>
   <script src="/auth-guard.js"></script>
@@ -1049,6 +1049,30 @@
     .review-item.is-correct { border-left: 4px solid var(--qz-success); }
     .review-item.is-incorrect { border-left: 4px solid var(--qz-danger); }
     .review-item.is-unanswered { border-left: 4px solid var(--qz-warning); }
+    @media print {
+      .qz-navbar,
+      .ad-slot-wrapper,
+      #btnPrintScorecard,
+      .btn-scorecard-print,
+      #viewScorecard a[href="/Quizes/index.html"] {
+        display: none !important;
+      }
+      #viewScorecard {
+        max-width: 100% !important;
+        margin: 0 !important;
+        box-shadow: none !important;
+      }
+      .review-item,
+      .kpi-metric-box,
+      .sc-audit-card {
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+      .review-item {
+        max-width: 100% !important;
+        overflow: visible !important;
+      }
+    }
   </style>
   <script src="/history-monitoring.js" defer></script>
   <script type="application/ld+json">
