@@ -1246,7 +1246,15 @@
         window.triggerSearchRedirect();
       }
     };
-    loadDocumentsCache();
+      loadDocumentsCache().then(() => {
+        const sp = new URLSearchParams(window.location.search);
+        const initialQ = (sp.get('q') || sp.get('query') || sp.get('search') || '').trim();
+        if (initialQ && input) {
+          input.value = initialQ;
+          if (clearBtn) clearBtn.classList.add('visible');
+          input.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+      });
   </script>
 </body>
 </html>

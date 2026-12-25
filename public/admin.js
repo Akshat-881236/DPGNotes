@@ -1569,11 +1569,97 @@ window.toggleAllDeviceLogs = function(masterCb) {
   document.querySelectorAll(".device-log-cb").forEach(cb => cb.checked = masterCb.checked);
 };
 let dpgMetricsCache = null;
+let dpgProductMetricsState = { summary: null, sources: [], campaigns: [] };
+
+async function fetchProductMetricsForAdmin() {
+  const apiBase = (typeof API_BASE_URL === 'string' && API_BASE_URL && API_BASE_URL !== 'undefined')
+    ? API_BASE_URL.replace(/\/+$/, '')
+    : 'https://dpgnotes.onrender.com';
+  try {
+    const resp = await fetch(`${apiBase}/api/admin/product-metrics`, {
+      headers: getAdminAuthHeaders()
+    });
+    if (resp.ok) {
+      const json = await resp.json();
+      if (json && json.success) return json;
+    }
+  } catch (e) {
+    console.warn('Product metrics API fallback to direct Firestore:', e);
+  }
+  try {
+    const [srcSnap, cmpSnap] = await Promise.all([
+      getDocs(collection(db, "utm_source_metrics")).catch(() => ({ forEach: () => {} })),
+      getDocs(collection(db, "utm_campaign_metrics")).catch(() => ({ forEach: () => {} }))
+    ]);
+    const sources = [];
+    srcSnap.forEach(d => {
+      const data = d.data() || {};
+      const imp = Math.max(0, Number(data.impressions || 0));
+      const uniqV = Math.max(0, Number(data.uniqueVisitors || 0));
+      const ret = Math.max(0, Number(data.returningImpressions !== undefined ? data.returningImpressions : Math.max(0, imp - uniqV)));
+      sources.push({
+        id: d.id,
+        ...data,
+        impressions: imp,
+        uniqueVisitors: uniqV,
+        uniqueSessions: Math.max(0, Number(data.uniqueSessions || 0)),
+        returningImpressions: ret,
+        repeatRatePct: imp > 0 ? Number(((ret / imp) * 100).toFixed(1)) : 0,
+        stickiness: uniqV > 0 ? Number((imp / uniqV).toFixed(2)) : 0,
+        lastSeenAtIso: data.lastSeenAt?.toDate ? data.lastSeenAt.toDate().toISOString() : null
+      });
+    });
+    sources.sort((a, b) => b.impressions - a.impressions);
+    const campaigns = [];
+    cmpSnap.forEach(d => {
+      const data = d.data() || {};
+      const imp = Math.max(0, Number(data.impressions || 0));
+      const uniqV = Math.max(0, Number(data.uniqueVisitors || 0));
+      const ret = Math.max(0, Number(data.returningImpressions !== undefined ? data.returningImpressions : Math.max(0, imp - uniqV)));
+      campaigns.push({
+        id: d.id,
+        ...data,
+        impressions: imp,
+        uniqueVisitors: uniqV,
+        uniqueSessions: Math.max(0, Number(data.uniqueSessions || 0)),
+        returningImpressions: ret,
+        lastSeenAtIso: data.lastSeenAt?.toDate ? data.lastSeenAt.toDate().toISOString() : null
+      });
+    });
+    campaigns.sort((a, b) => b.impressions - a.impressions);
+    const totalImp = sources.reduce((s, r) => s + r.impressions, 0);
+    const totalVis = sources.reduce((s, r) => s + r.uniqueVisitors, 0);
+    const totalSes = sources.reduce((s, r) => s + r.uniqueSessions, 0);
+    const totalRet = sources.reduce((s, r) => s + r.returningImpressions, 0);
+    const totalFt = sources.reduce((s, r) => s + Number(r.firstTouchCount || 0), 0);
+    const totalLt = sources.reduce((s, r) => s + Number(r.lastTouchCount || 0), 0);
+    return {
+      success: true,
+      summary: {
+        uniqueSourcesCount: sources.length,
+        totalUtmImpressions: totalImp,
+        totalUniqueVisitors: totalVis,
+        totalUniqueSessions: totalSes,
+        totalReturningImpressions: totalRet,
+        repeatAcquisitionPct: totalImp > 0 ? Number(((totalRet / totalImp) * 100).toFixed(1)) : 0,
+        activeCampaignsCount: campaigns.filter(c => c.utm_campaign && c.utm_campaign !== '(none)').length,
+        totalFirstTouch: totalFt,
+        totalLastTouch: totalLt
+      },
+      sources,
+      campaigns
+    };
+  } catch (fsErr) {
+    console.warn('Direct Firestore product metrics error:', fsErr);
+    return { success: false, summary: {}, sources: [], campaigns: [] };
+  }
+}
+
 async function loadDpgMetricsAdmin(forceRefresh = false) {
   const totalVisitsEl = document.getElementById("metricsTotalVisits");
   if (!totalVisitsEl) return;
   if (!forceRefresh && dpgMetricsCache && (Date.now() - dpgMetricsCache.loadedAt < 10 * 60 * 1000)) {
-    renderDpgMetricsUI(dpgMetricsCache.data, dpgMetricsCache.feedbacks, dpgMetricsCache.platformRatings || []);
+    renderDpgMetricsUI(dpgMetricsCache.data, dpgMetricsCache.feedbacks, dpgMetricsCache.platformRatings || [], dpgMetricsCache.productMetrics || dpgProductMetricsState);
     return;
   }
   totalVisitsEl.innerText = "...";
@@ -1592,10 +1678,11 @@ async function loadDpgMetricsAdmin(forceRefresh = false) {
     feedbackTbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--admin-muted); padding:1.5rem;">Loading metrics & responsiveness feedback...</td></tr>`;
   }
   try {
-    const [visitorSnap, feedbackSnap, platformSnap] = await Promise.all([
+    const [visitorSnap, feedbackSnap, platformSnap, productMetricsRes] = await Promise.all([
       getDocs(query(collection(db, "visitor_metrics"), orderBy("timestamp", "desc"), limit(100))),
       getDocs(query(collection(db, "responsiveness_feedback"), orderBy("timestamp", "desc"), limit(40))),
-      getDocs(query(collection(db, "dpgnotes_ratings"), orderBy("timestamp", "desc"), limit(40))).catch(() => ({ forEach: () => {} }))
+      getDocs(query(collection(db, "dpgnotes_ratings"), orderBy("timestamp", "desc"), limit(40))).catch(() => ({ forEach: () => {} })),
+      fetchProductMetricsForAdmin()
     ]);
     const visitorList = [];
     visitorSnap.forEach(d => visitorList.push({ id: d.id, ...d.data() }));
@@ -1605,13 +1692,15 @@ async function loadDpgMetricsAdmin(forceRefresh = false) {
     if (platformSnap && platformSnap.forEach) {
       platformSnap.forEach(d => platformRatingsList.push({ id: d.id, ...d.data() }));
     }
+    dpgProductMetricsState = productMetricsRes || { summary: {}, sources: [], campaigns: [] };
     dpgMetricsCache = {
       data: visitorList,
       feedbacks: feedbackList,
       platformRatings: platformRatingsList,
+      productMetrics: dpgProductMetricsState,
       loadedAt: Date.now()
     };
-    renderDpgMetricsUI(visitorList, feedbackList, platformRatingsList);
+    renderDpgMetricsUI(visitorList, feedbackList, platformRatingsList, dpgProductMetricsState);
   } catch (err) {
     console.error("Failed to load DPGNotes metrics:", err);
     if (feedbackTbody) {
@@ -1619,8 +1708,8 @@ async function loadDpgMetricsAdmin(forceRefresh = false) {
     }
   }
 }
-function renderDpgMetricsUI(visitorList, feedbackList, platformRatingsList = []) {
-  const totalVisits = visitorList.length;
+function renderDpgMetricsUI(visitorList, feedbackList, platformRatingsList = [], productMetrics = null) {
+  let totalVisits = 0;
   const aiToolsMap = {
     'ChatGPT': 0,
     'Google Gemini': 0,
@@ -1652,48 +1741,51 @@ function renderDpgMetricsUI(visitorList, feedbackList, platformRatingsList = [])
   const gmtMap = {};
   const deviceMap = { 'Desktop': 0, 'Tablet': 0, 'Mobile': 0 };
   visitorList.forEach(v => {
+    const w = Math.max(1, Number(v.hits || v.hitCount || 1));
+    totalVisits += w;
     const cat = v.sourceCategory || '';
     const name = v.sourceName || '';
     if (cat === 'AI Tool' || /chatgpt|openai|gemini|bard|claude|copilot|perplexity|poe|deepseek|mistral/i.test(name)) {
-      totalAiVisits++;
-      if (/chatgpt|openai/i.test(name)) aiToolsMap['ChatGPT']++;
-      else if (/gemini|bard/i.test(name)) aiToolsMap['Google Gemini']++;
-      else if (/claude/i.test(name)) aiToolsMap['Claude']++;
-      else if (/copilot/i.test(name)) aiToolsMap['Microsoft Copilot']++;
-      else if (/perplexity/i.test(name)) aiToolsMap['Perplexity AI']++;
-      else aiToolsMap['Other AI Tools']++;
+      totalAiVisits += w;
+      if (/chatgpt|openai/i.test(name)) aiToolsMap['ChatGPT'] += w;
+      else if (/gemini|bard/i.test(name)) aiToolsMap['Google Gemini'] += w;
+      else if (/claude/i.test(name)) aiToolsMap['Claude'] += w;
+      else if (/copilot/i.test(name)) aiToolsMap['Microsoft Copilot'] += w;
+      else if (/perplexity/i.test(name)) aiToolsMap['Perplexity AI'] += w;
+      else aiToolsMap['Other AI Tools'] += w;
     } else if (cat === 'Search Engine' || /google|bing|msn|trident|msie|yahoo|duckduckgo|baidu|yandex|ecosia/i.test(name)) {
-      totalSearchVisits++;
-      if (/google/i.test(name)) searchEnginesMap['Google Search']++;
-      else if (/bing/i.test(name)) searchEnginesMap['Bing Search']++;
-      else if (/msn|trident|msie|internet explorer/i.test(name)) searchEnginesMap['Internet Explorer / MSN']++;
-      else if (/yahoo/i.test(name)) searchEnginesMap['Yahoo']++;
-      else if (/duckduckgo/i.test(name)) searchEnginesMap['DuckDuckGo']++;
-      else searchEnginesMap['Other Search']++;
+      totalSearchVisits += w;
+      if (/google/i.test(name)) searchEnginesMap['Google Search'] += w;
+      else if (/bing/i.test(name)) searchEnginesMap['Bing Search'] += w;
+      else if (/msn|trident|msie|internet explorer/i.test(name)) searchEnginesMap['Internet Explorer / MSN'] += w;
+      else if (/yahoo/i.test(name)) searchEnginesMap['Yahoo'] += w;
+      else if (/duckduckgo/i.test(name)) searchEnginesMap['DuckDuckGo'] += w;
+      else searchEnginesMap['Other Search'] += w;
     }
     const isIncog = Boolean(v.isIncognito);
-    if (isIncog) incognitoCount++;
+    if (isIncog) incognitoCount += w;
     const isGuest = (v.userMode === 'Guest' || !v.userId || v.userId === 'Guest');
     if (isGuest) {
-      guestCount++;
-      if (isIncog) incognitoGuests++;
-      else normalGuests++;
+      guestCount += w;
+      if (isIncog) incognitoGuests += w;
+      else normalGuests += w;
     } else {
-      contribCount++;
-      if (isIncog) incognitoContribs++;
-      else normalContribs++;
+      contribCount += w;
+      if (isIncog) incognitoContribs += w;
+      else normalContribs += w;
     }
     const c = v.country || 'Unknown';
-    if (c !== 'Unknown' && c !== 'Guest Client') countryMap[c] = (countryMap[c] || 0) + 1;
+    if (c !== 'Unknown' && c !== 'Guest Client') countryMap[c] = (countryMap[c] || 0) + w;
     const city = v.city || 'N/A';
-    if (city !== 'N/A') cityMap[city] = (cityMap[city] || 0) + 1;
+    if (city !== 'N/A') cityMap[city] = (cityMap[city] || 0) + w;
     const tz = v.timezone || 'UTC';
-    timezoneMap[tz] = (timezoneMap[tz] || 0) + 1;
+    timezoneMap[tz] = (timezoneMap[tz] || 0) + w;
     const gmt = v.gmtOffset || 'GMT+00:00';
-    gmtMap[gmt] = (gmtMap[gmt] || 0) + 1;
-    const dev = v.deviceType || 'Desktop';
-    if (deviceMap[dev] !== undefined) deviceMap[dev]++;
-    else deviceMap['Desktop']++;
+    gmtMap[gmt] = (gmtMap[gmt] || 0) + w;
+    const rawDev = String(v.deviceType || 'Desktop').trim();
+    const dev = rawDev.charAt(0).toUpperCase() + rawDev.slice(1).toLowerCase();
+    if (deviceMap[dev] !== undefined) deviceMap[dev] += w;
+    else deviceMap['Desktop'] += w;
   });
   const aiPct = totalVisits > 0 ? ((totalAiVisits / totalVisits) * 100).toFixed(1) : '0.0';
   const searchPct = totalVisits > 0 ? ((totalSearchVisits / totalVisits) * 100).toFixed(1) : '0.0';
@@ -2097,7 +2189,123 @@ function renderDpgMetricsUI(visitorList, feedbackList, platformRatingsList = [])
       });
     }
   }
+
+  renderDpgProductMetricsSection(productMetrics || dpgProductMetricsState);
 }
+
+function renderDpgProductMetricsSection(pmData, filterText = '') {
+  const pm = pmData || { summary: {}, sources: [], campaigns: [] };
+  const sum = pm.summary || {};
+  const setPmText = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
+  setPmText('pmUniqueSources', Number(sum.uniqueSourcesCount || 0).toLocaleString());
+  setPmText('pmTotalImpressions', Number(sum.totalUtmImpressions || 0).toLocaleString());
+  setPmText('pmUniqueVisitors', Number(sum.totalUniqueVisitors || 0).toLocaleString());
+  setPmText('pmUniqueSessionsSub', `${Number(sum.totalUniqueSessions || 0).toLocaleString()} Sessions`);
+  setPmText('pmRepeatRate', `${Number(sum.repeatAcquisitionPct || 0).toFixed(1)}%`);
+  setPmText('pmActiveCampaigns', Number(sum.activeCampaignsCount || 0).toLocaleString());
+  setPmText('pmAttributionSplit', `${Number(sum.totalFirstTouch || 0)} / ${Number(sum.totalLastTouch || 0)}`);
+
+  const q = String(filterText || (document.getElementById('pmSearchFilterInput')?.value || '')).trim().toLowerCase();
+  const sources = (pm.sources || []).filter(s => {
+    if (!q) return true;
+    const blob = [s.referenceId, s.sourceSlug, s.utm_source, s.displayLabel, s.utm_medium, s.channel, s.lastLandingPath].join(' ').toLowerCase();
+    return blob.includes(q);
+  });
+  const campaigns = (pm.campaigns || []).filter(c => {
+    if (!q) return true;
+    const blob = [c.referenceId, c.sourceRefId, c.utm_source, c.utm_campaign, c.utm_medium, c.utm_term, c.utm_content, c.utm_id].join(' ').toLowerCase();
+    return blob.includes(q);
+  });
+
+  setPmText('pmSourcesCountBadge', `${sources.length} sources`);
+  setPmText('pmCampaignsCountBadge', `${campaigns.length} campaigns`);
+
+  const srcTbody = document.getElementById('pmSourcesTableBody');
+  if (srcTbody) {
+    if (sources.length === 0) {
+      srcTbody.innerHTML = `<tr><td colspan="8" style="text-align:center; color:var(--admin-muted); padding:1.5rem;">No dynamic UTM source impressions recorded yet. Visit any URL with <code>?utm-source=...</code> to verify atomic tracking.</td></tr>`;
+    } else {
+      srcTbody.innerHTML = sources.map(s => {
+        const variants = Array.isArray(s.rawSourceVariants) && s.rawSourceVariants.length
+          ? s.rawSourceVariants.map(v => `<code style="background:rgba(99,102,241,0.12); color:#c7d2fe; padding:1px 5px; border-radius:4px; font-size:0.7rem;">${escapeAdminHtml(v)}</code>`).join(' ')
+          : '';
+        const devs = s.devices || {};
+        const modes = s.userModes || {};
+        const lastSeenStr = s.lastSeenAtIso ? new Date(s.lastSeenAtIso).toLocaleString() : (s.istDateLast || 'Recent');
+        return `
+          <tr>
+            <td><code style="color:#38bdf8; font-weight:700;">${escapeAdminHtml(s.referenceId || ('src_' + (s.sourceSlug || s.id)))}</code></td>
+            <td>
+              <div style="font-weight:700; color:#f8fafc;">${escapeAdminHtml(s.displayLabel || s.utm_source || s.id)}</div>
+              <div style="margin-top:2px; display:flex; gap:4px; flex-wrap:wrap;">${variants}</div>
+            </td>
+            <td>
+              <span class="badge" style="background:rgba(56,189,248,0.14); color:#7dd3fc;">${escapeAdminHtml(s.channel || 'UTM Referral')}</span>
+              ${s.utm_medium ? `<div style="font-size:0.72rem; color:var(--admin-muted); margin-top:2px;">med: ${escapeAdminHtml(s.utm_medium)}</div>` : ''}
+            </td>
+            <td style="font-weight:800; color:#34d399; font-size:1rem;">${Number(s.impressions || 0).toLocaleString()}</td>
+            <td><strong>${Number(s.uniqueVisitors || 0)}</strong> <span style="color:var(--admin-muted); font-size:0.76rem;">/ ${Number(s.uniqueSessions || 0)} ses</span></td>
+            <td><span style="color:#fbbf24; font-weight:700;">${Number(s.repeatRatePct || 0).toFixed(1)}%</span> <span style="color:var(--admin-muted); font-size:0.75rem;">(${Number(s.stickiness || 0).toFixed(2)}x)</span></td>
+            <td style="font-size:0.75rem; color:var(--admin-muted);">
+              D:${Number(devs.Desktop || 0)} &bull; M:${Number(devs.Mobile || 0)} &bull; T:${Number(devs.Tablet || 0)}
+              <div>C:${Number(modes.Contributor || 0)} / G:${Number(modes.Guest || 0)}</div>
+            </td>
+            <td style="font-size:0.75rem; color:var(--admin-muted);">
+              <div style="max-width:170px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${escapeAdminHtml(s.lastLandingPath || '/')}">${escapeAdminHtml(s.lastLandingPath || '/')}</div>
+              <div>${escapeAdminHtml(s.istDateLast || '')} &bull; ${escapeAdminHtml(lastSeenStr)}</div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+  }
+
+  const cmpTbody = document.getElementById('pmCampaignsTableBody');
+  if (cmpTbody) {
+    if (campaigns.length === 0) {
+      cmpTbody.innerHTML = `<tr><td colspan="8" style="text-align:center; color:var(--admin-muted); padding:1.5rem;">No UTM campaign entries recorded yet.</td></tr>`;
+    } else {
+      cmpTbody.innerHTML = campaigns.map(c => {
+        const lastSeenStr = c.lastSeenAtIso ? new Date(c.lastSeenAtIso).toLocaleString() : (c.istDateLast || 'Recent');
+        return `
+          <tr>
+            <td>
+              <div style="font-weight:700; color:#f8fafc;">${escapeAdminHtml(c.utm_campaign || '(none)')}</div>
+              ${c.utm_id ? `<div style="font-size:0.72rem; color:#f472b6; font-family:monospace;">id: ${escapeAdminHtml(c.utm_id)}</div>` : ''}
+            </td>
+            <td><code style="color:#818cf8;">${escapeAdminHtml(c.sourceRefId || ('src_' + (c.sourceSlug || '')))}</code></td>
+            <td>
+              <span style="color:#e2e8f0; font-weight:600;">${escapeAdminHtml(c.utm_medium || '(none)')}</span>
+              ${c.utm_source_platform ? `<div style="font-size:0.72rem; color:var(--admin-muted);">${escapeAdminHtml(c.utm_source_platform)}</div>` : ''}
+            </td>
+            <td style="font-size:0.76rem; color:var(--admin-muted);">
+              ${c.utm_term ? `<div>term: <span style="color:#e2e8f0;">${escapeAdminHtml(c.utm_term)}</span></div>` : ''}
+              ${c.utm_content ? `<div>content: <span style="color:#e2e8f0;">${escapeAdminHtml(c.utm_content)}</span></div>` : (!c.utm_term ? '—' : '')}
+            </td>
+            <td style="font-weight:800; color:#34d399;">${Number(c.impressions || 0).toLocaleString()}</td>
+            <td>${Number(c.uniqueVisitors || 0)} <span style="color:var(--admin-muted); font-size:0.75rem;">(${Number(c.returningImpressions || 0)} ret)</span></td>
+            <td>${Number(c.firstTouchCount || 0)} / ${Number(c.lastTouchCount || 0)}</td>
+            <td style="font-size:0.76rem; color:var(--admin-muted); white-space:nowrap;">${escapeAdminHtml(lastSeenStr)}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+  }
+}
+
+window.filterDpgProductMetrics = function(val) {
+  renderDpgProductMetricsSection(dpgProductMetricsState, val);
+};
+
+window.syncPendingAnalyticsFromAdmin = async function() {
+  if (window.DPGAnalyticsSync && typeof window.DPGAnalyticsSync.flushDue === 'function') {
+    const res = await window.DPGAnalyticsSync.flushDue(true);
+    await loadDpgMetricsAdmin(true);
+    alert(`Local IndexedDB analytics queue flushed (${res?.flushed || 0} batch items). Metrics reloaded.`);
+  } else {
+    await loadDpgMetricsAdmin(true);
+  }
+};
 window.loadDpgMetricsAdmin = loadDpgMetricsAdmin;
 window.renderDpgMetricsUI = renderDpgMetricsUI;
 window.deleteDeviceLog = async function(logId, userType) {

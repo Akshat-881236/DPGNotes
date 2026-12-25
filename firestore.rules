@@ -526,6 +526,16 @@ service cloud.firestore {
       allow delete: if request.auth != null && (resource.data.dpgUid == request.auth.uid || isDPGAdmin());
     }
 
+    match /utm_source_metrics/{sourceId} {
+      allow read: if isDPGAdmin();
+      allow write: if false;
+    }
+
+    match /utm_campaign_metrics/{campaignDocId} {
+      allow read: if isDPGAdmin();
+      allow write: if false;
+    }
+
     /* ---------- VALIDATION ---------- */
 
     function validateDocument() {

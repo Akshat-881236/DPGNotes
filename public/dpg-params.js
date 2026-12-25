@@ -4,14 +4,36 @@
   const isCrawler = /bot|googlebot|crawler|spider|robot|crawling|google-inspectiontool|lighthouse/i.test(navigator.userAgent);
   const searchStr = window.location.search;
   const params = new URLSearchParams(searchStr);
-  const source = params.get('utm_source') || params.get('utm-source') || params.get('source') || '';
-  const medium = params.get('utm_medium') || params.get('utm-medium') || params.get('medium') || '';
-  const campaign = params.get('utm_campaign') || params.get('utm-campaign') || params.get('campaign') || '';
-  const term = params.get('utm_term') || params.get('utm-term') || params.get('term') || '';
-  const content = params.get('utm_content') || params.get('utm-content') || params.get('content') || '';
-  const gclid = params.get('gclid') || '';
-  const fbclid = params.get('fbclid') || '';
-  let referrer = params.get('utm_referrer') || params.get('utm-referrer') || params.get('ref') || params.get('referrer') || '';
+  const pickParam = (...keys) => {
+    for (const k of keys) {
+      const v = params.get(k);
+      if (v !== null && String(v).trim() !== '') return String(v).trim();
+    }
+    return '';
+  };
+  const normalizeUtmSlug = (raw) => {
+    if (!raw) return '';
+    return String(raw)
+      .trim()
+      .toLowerCase()
+      .replace(/[\s_]+/g, '-')
+      .replace(/[^a-z0-9._-]/g, '-')
+      .replace(/-{2,}/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 80);
+  };
+  const source = pickParam('utm_source', 'utm-source', 'source', 'src', 'ref_source');
+  const medium = pickParam('utm_medium', 'utm-medium', 'medium');
+  const campaign = pickParam('utm_campaign', 'utm-campaign', 'campaign');
+  const term = pickParam('utm_term', 'utm-term', 'term');
+  const content = pickParam('utm_content', 'utm-content', 'content');
+  const utmId = pickParam('utm_id', 'utm-id', 'campaign_id');
+  const utmSourcePlatform = pickParam('utm_source_platform', 'utm-source-platform');
+  const utmCreativeFormat = pickParam('utm_creative_format', 'utm-creative-format');
+  const utmMarketingTactic = pickParam('utm_marketing_tactic', 'utm-marketing-tactic');
+  const gclid = pickParam('gclid');
+  const fbclid = pickParam('fbclid');
+  let referrer = pickParam('utm_referrer', 'utm-referrer', 'ref', 'referrer');
   if (!referrer && document.referrer) {
     try {
       const refUrl = new URL(document.referrer);
@@ -24,15 +46,28 @@
       }
     }
   }
-  const hasAttribution = Boolean(source || medium || campaign || term || content || referrer || gclid || fbclid);
+  const hasExplicitUtm = Boolean(source || medium || campaign || term || content || utmId || utmSourcePlatform || utmCreativeFormat || utmMarketingTactic || gclid || fbclid);
+  const hasAttribution = Boolean(hasExplicitUtm || referrer);
+  const sourceSlug = normalizeUtmSlug(source) || (medium ? `med-${normalizeUtmSlug(medium)}` : '');
+  const campaignSlug = normalizeUtmSlug(campaign) || 'none';
+  let wasFirstTouchAlreadySet = false;
+  try {
+    wasFirstTouchAlreadySet = Boolean(localStorage.getItem('dpg_attribution_first'));
+  } catch(_) {}
   let activeAttribution = null;
   if (hasAttribution) {
     activeAttribution = {
       utm_source: source,
+      sourceSlug: sourceSlug,
       utm_medium: medium,
       utm_campaign: campaign,
+      campaignSlug: campaignSlug,
       utm_term: term,
       utm_content: content,
+      utm_id: utmId,
+      utm_source_platform: utmSourcePlatform,
+      utm_creative_format: utmCreativeFormat,
+      utm_marketing_tactic: utmMarketingTactic,
       utm_referrer: referrer,
       gclid: gclid,
       fbclid: fbclid,
@@ -103,10 +138,14 @@
         if (data.utm_source) sp.set('utm_source', data.utm_source);
         if (data.utm_medium) sp.set('utm_medium', data.utm_medium);
         if (data.utm_campaign) sp.set('utm_campaign', data.utm_campaign);
+        if (data.utm_term) sp.set('utm_term', data.utm_term);
+        if (data.utm_content) sp.set('utm_content', data.utm_content);
+        if (data.utm_id) sp.set('utm_id', data.utm_id);
         if (data.utm_referrer) sp.set('utm_referrer', data.utm_referrer);
         const qs = sp.toString();
         return qs ? '?' + qs : '';
-      }
+      },
+      normalizeKey: normalizeUtmSlug
     };
   }
   function classifyInboundTraffic(refUrlStr, searchParams) {
@@ -359,8 +398,101 @@
       (document.head || document.documentElement).appendChild(s);
     });
   }
+  function getParamsApiBaseUrl() {
+    if (typeof window.API_BASE_URL === 'string' && window.API_BASE_URL && window.API_BASE_URL !== 'undefined') {
+      return window.API_BASE_URL.replace(/\/+$/, '');
+    }
+    if (typeof window.RENDER_BACKEND_URL === 'string' && window.RENDER_BACKEND_URL) {
+      return window.RENDER_BACKEND_URL.replace(/\/+$/, '');
+    }
+    if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') {
+      return 'http://localhost:5000';
+    }
+    return 'https://dpgnotes.onrender.com';
+  }
+  async function trackDynamicUtmProductMetric(syncEngine) {
+    if (isCrawler || !hasExplicitUtm || window.__dpgUtmTrackedThisLoad) return;
+    window.__dpgUtmTrackedThisLoad = true;
+    try {
+      const srcKey = sourceSlug || 'direct';
+      let isNewVisitor = false;
+      let isNewSession = false;
+      try {
+        const visFlag = 'dpg_utm_vis_' + srcKey;
+        const sesFlag = 'dpg_utm_ses_' + srcKey;
+        if (!localStorage.getItem(visFlag)) {
+          isNewVisitor = true;
+          localStorage.setItem(visFlag, String(Date.now()));
+        }
+        if (!sessionStorage.getItem(sesFlag)) {
+          isNewSession = true;
+          sessionStorage.setItem(sesFlag, String(Date.now()));
+        }
+      } catch(_) {}
+
+      const detectedTraffic = classifyInboundTraffic(referrer, params);
+      const deviceType = detectDeviceType();
+      let userUid = '';
+      let userEmail = '';
+      try {
+        userUid = localStorage.getItem('dpgActiveUserUid') || (window.dpgAuth && window.dpgAuth.currentUser ? window.dpgAuth.currentUser.uid : '');
+        userEmail = localStorage.getItem('dpgActiveUserEmail') || (window.dpgAuth && window.dpgAuth.currentUser ? window.dpgAuth.currentUser.email : '');
+      } catch(_) {}
+      const userMode = userUid ? 'Contributor' : 'Guest';
+
+      const utmPayload = {
+        utm_source: source,
+        sourceSlug: srcKey,
+        utm_medium: medium,
+        utm_campaign: campaign,
+        campaignSlug: campaignSlug,
+        utm_term: term,
+        utm_content: content,
+        utm_id: utmId,
+        utm_source_platform: utmSourcePlatform,
+        utm_creative_format: utmCreativeFormat,
+        utm_marketing_tactic: utmMarketingTactic,
+        gclid: gclid,
+        fbclid: fbclid,
+        referrer: referrer || document.referrer || '',
+        sourceCategory: detectedTraffic.category,
+        sourceName: detectedTraffic.name,
+        channel: detectedTraffic.channel,
+        activePageUrl: window.location.href,
+        pathname: window.location.pathname,
+        deviceType: deviceType,
+        userMode: userMode,
+        userId: userUid || 'Guest',
+        userEmail: userEmail || '',
+        isNewVisitor: isNewVisitor,
+        isNewSession: isNewSession,
+        isFirstTouch: !wasFirstTouchAlreadySet,
+        isLastTouch: true,
+        hitCount: 1,
+        createdAtMs: Date.now()
+      };
+
+      const apiUrl = getParamsApiBaseUrl() + '/api/telemetry/utm-track';
+      const resp = await fetch(apiUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        keepalive: true,
+        body: JSON.stringify(utmPayload)
+      }).catch(() => null);
+
+      if ((!resp || !resp.ok) && syncEngine && typeof syncEngine.enqueue === 'function') {
+        await syncEngine.enqueue('utm_product_metric', utmPayload);
+      }
+    } catch (utmErr) {
+      console.warn('[dpg-params] UTM product metric notice:', utmErr.message || utmErr);
+    }
+  }
   async function logTelemetryVisit() {
     if (isCrawler) return;
+    const syncEnginePromise = ensureAnalyticsSyncReady();
+    if (hasExplicitUtm) {
+      syncEnginePromise.then(se => trackDynamicUtmProductMetric(se)).catch(() => {});
+    }
     const pageKey = 'dpg_metric_logged_' + window.location.pathname;
     try {
       if (sessionStorage.getItem(pageKey)) return;
@@ -368,7 +500,7 @@
     } catch(e) {}
     try {
       const [syncEngine, isIncognito, geo] = await Promise.all([
-        ensureAnalyticsSyncReady(),
+        syncEnginePromise,
         detectIncognito(),
         resolveGeoLocation()
       ]);
@@ -393,6 +525,7 @@
         utm_campaign: campaign,
         utm_term: term,
         utm_content: content,
+        utm_id: utmId,
         deviceType: deviceType,
         isIncognito: Boolean(isIncognito),
         userMode: userMode,

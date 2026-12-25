@@ -1885,7 +1885,7 @@
     const urlParams = new URLSearchParams(window.location.search);
     const searchField = document.getElementById("serpSearchField");
     const queryLabel = document.getElementById("queryTextLabel");
-    const initialQuery = urlParams.get("q") || urlParams.get("query") || urlParams.get("tag") || urlParams.get("category") || urlParams.get("discipline") || "";
+    const initialQuery = urlParams.get("q") || urlParams.get("query") || urlParams.get("search") || urlParams.get("tag") || urlParams.get("category") || urlParams.get("discipline") || "";
 
     if (searchField) searchField.value = initialQuery;
     if (queryLabel) queryLabel.innerText = initialQuery || "All Materials";

@@ -239,6 +239,7 @@
     const websiteTelemetryAgg = new Map();
     const deviceLogLatest = new Map();
     const adV2EventsDedup = new Map();
+    const utmProductAgg = new Map();
 
     for (const rec of records) {
       const t = rec.type;
@@ -332,6 +333,31 @@
         if (!adV2EventsDedup.has(eid)) {
           adV2EventsDedup.set(eid, { type: 'ad_v2_event', ...p });
         }
+      } else if (t === 'utm_product_metric') {
+        const srcKey = String(p.sourceSlug || p.utm_source || p.utm_medium || 'direct').toLowerCase().trim();
+        const cmpKey = String(p.campaignSlug || p.utm_campaign || 'none').toLowerCase().trim();
+        const key = `${day}::${srcKey}::${cmpKey}`;
+        const cur = utmProductAgg.get(key) || {
+          type: 'utm_product_metric',
+          ...p,
+          impressionsDelta: 0,
+          uniqueVisitorDelta: 0,
+          uniqueSessionDelta: 0,
+          returningDelta: 0,
+          firstTouchDelta: 0,
+          lastTouchDelta: 0,
+          istDate: day,
+          createdAtMs: rec.createdAtMs
+        };
+        const imp = Math.max(1, Number(p.impressionsDelta || p.hitCount || 1));
+        cur.impressionsDelta += imp;
+        cur.uniqueVisitorDelta += Number(p.uniqueVisitorDelta || (p.isNewVisitor ? 1 : 0));
+        cur.uniqueSessionDelta += Number(p.uniqueSessionDelta || (p.isNewSession ? 1 : 0));
+        cur.returningDelta += Number(p.returningDelta || (!p.isNewVisitor ? imp : 0));
+        cur.firstTouchDelta += Number(p.firstTouchDelta || (p.isFirstTouch ? 1 : 0));
+        cur.lastTouchDelta += Number(p.lastTouchDelta || (p.isLastTouch !== false ? 1 : 0));
+        cur.createdAtMs = Math.max(cur.createdAtMs || 0, rec.createdAtMs || 0);
+        utmProductAgg.set(key, cur);
       } else {
         out.push({ type: t, ...p, istDate: day, createdAtMs: rec.createdAtMs });
       }
@@ -349,7 +375,8 @@
       quizIncrements,
       websiteTelemetryAgg,
       deviceLogLatest,
-      adV2EventsDedup
+      adV2EventsDedup,
+      utmProductAgg
     ].forEach((m) => {
       m.forEach((val) => out.push(val));
     });

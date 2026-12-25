@@ -1328,7 +1328,7 @@ async function renderAllPages() {
 window.allDocsCache = [];
 window.allUnifiedResourcesCache = [];
 window.__viewerExplorerState = {
-  query: (new URLSearchParams(location.search).get('q') || new URLSearchParams(location.search).get('tag') || '').trim(),
+  query: (new URLSearchParams(location.search).get('q') || new URLSearchParams(location.search).get('query') || new URLSearchParams(location.search).get('search') || new URLSearchParams(location.search).get('tag') || '').trim(),
   filter: 'ALL',
   sort: 'relevance'
 };
@@ -1858,7 +1858,12 @@ window.renderViewerSearchExplorer = async function(noticeMessage) {
 
   const searchInp = document.getElementById('viewerExplorerSearchInput');
   if (searchInp) {
+    searchInp.value = window.__viewerExplorerState.query || '';
     searchInp.addEventListener('input', (e) => window.setExplorerQuery(e.target.value));
+  }
+  const sbSearchInp = document.getElementById('sidebarSearchInput');
+  if (sbSearchInp && window.__viewerExplorerState.query && !sbSearchInp.value) {
+    sbSearchInp.value = window.__viewerExplorerState.query;
   }
   const sortSel = document.getElementById('viewerExplorerSortSelect');
   if (sortSel) {

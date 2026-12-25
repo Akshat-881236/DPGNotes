@@ -1356,7 +1356,7 @@
     window.addEventListener('popstate', () => {
       const params = new URLSearchParams(window.location.search);
       const solId = params.get('id');
-      const qVal = params.get('q');
+      const qVal = params.get('q') ?? params.get('query') ?? params.get('search');
       if (solId) {
         window.initPracticalFetch();
       } else if (qVal !== null && qVal !== undefined) {
@@ -1369,11 +1369,17 @@
       const params = new URLSearchParams(window.location.search);
       const solutionId = params.get('id');
       let contributorUid = params.get('contributor');
-      const queryStr = params.get('q');
+      const queryStr = params.get('q') ?? params.get('query') ?? params.get('search');
       if (!solutionId) {
         document.getElementById('loadingState').style.display = 'none';
         document.getElementById('errorState').style.display = 'none';
         document.getElementById('solutionViewport').style.display = 'none';
+        if (queryStr !== null && queryStr !== undefined) {
+          const homeInp = document.getElementById('homeSearchInput');
+          if (homeInp) homeInp.value = queryStr;
+          const serpInp = document.getElementById('serpSearchInput');
+          if (serpInp) serpInp.value = queryStr;
+        }
         await loadAllPracticalsForSearch();
         if (queryStr !== null && queryStr !== undefined) {
           showSerpInterface(queryStr);

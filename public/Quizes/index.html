@@ -2002,9 +2002,18 @@
         } catch(e) {}
       }
     });
+    function getDirectoryUrlQuery() {
+      const sp = new URLSearchParams(window.location.search);
+      return (sp.get('q') || sp.get('query') || sp.get('search') || sp.get('tag') || sp.get('filter') || sp.get('subject') || '').trim();
+    }
     async function initPortal() {
       if (!currentQuizId) {
         document.getElementById('viewSearchPortal').style.display = 'block';
+        const initialQ = getDirectoryUrlQuery();
+        const searchInp = document.getElementById('directorySearchInput');
+        if (searchInp && initialQ) {
+          searchInp.value = initialQ;
+        }
         loadQuizDirectory();
       } else {
         await loadQuizForExamination(currentQuizId);
@@ -2023,7 +2032,14 @@
         allDirectoryQuizzes = (window.DPGAnalyticsSync && typeof window.DPGAnalyticsSync.fetchWithCache === 'function')
           ? await window.DPGAnalyticsSync.fetchWithCache('quiz_directory_published_v1', 2 * 60 * 60 * 1000, fetchQuizzes)
           : await fetchQuizzes();
-        renderDirectoryCards(allDirectoryQuizzes || []);
+        const searchInp = document.getElementById('directorySearchInput');
+        const activeQ = (searchInp && searchInp.value ? searchInp.value : getDirectoryUrlQuery()).trim();
+        if (activeQ) {
+          if (searchInp && searchInp.value !== activeQ) searchInp.value = activeQ;
+          window.handleSearchFilter(activeQ);
+        } else {
+          renderDirectoryCards(allDirectoryQuizzes || []);
+        }
       } catch (err) {
         console.error("Directory fetch error:", err);
         grid.innerHTML = `<div style="grid-column: 1 / -1; color:#fca5a5; text-align:center;">Error loading directory: ${err.message}</div>`;
@@ -2081,12 +2097,14 @@
       });
     }
     window.handleSearchFilter = function(val) {
-      const queryStr = val.toLowerCase().trim();
-      const filtered = allDirectoryQuizzes.filter(q => 
+      const queryStr = String(val || '').toLowerCase().trim();
+      const filtered = (allDirectoryQuizzes || []).filter(q => 
         (q.title || "").toLowerCase().includes(queryStr) ||
         (q.subjectName || "").toLowerCase().includes(queryStr) ||
         (q.subjectCode || "").toLowerCase().includes(queryStr) ||
-        (Array.isArray(q.tags) && q.tags.some(t => t.toLowerCase().includes(queryStr)))
+        (q.description || "").toLowerCase().includes(queryStr) ||
+        (q.ownerName || "").toLowerCase().includes(queryStr) ||
+        (Array.isArray(q.tags) && q.tags.some(t => String(t).toLowerCase().includes(queryStr)))
       );
       renderDirectoryCards(filtered);
     };

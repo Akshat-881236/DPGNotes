@@ -1709,6 +1709,126 @@
             </table>
           </div>
         </div>
+
+        <!-- NEW: DPGNotes Software Product Metrics & Dynamic UTM Attribution -->
+        <div class="section-card" id="dpgProductMetricsSection" style="margin-top: 1.5rem; border: 1px solid rgba(99, 102, 241, 0.3);">
+          <div class="section-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+            <div>
+              <h2 class="section-title" style="display:flex; align-items:center; gap:8px;">
+                <i class="ri-bar-chart-grouped-line" style="color:#818cf8;"></i> DPGNotes Metrics — Software Product &amp; Dynamic UTM Attribution
+              </h2>
+              <p style="color:var(--admin-muted); font-size:0.84rem; margin:4px 0 0 0;">
+                Canonical <code>utm-source</code> / <code>utm_source</code> deduplication (deterministic <code>referenceId</code> across <code>A &rarr; B &rarr; A</code> arrivals), atomic impression increments, unique visitors vs sessions, first-touch/last-touch attribution &amp; campaign telemetry.
+              </p>
+            </div>
+            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+              <input type="text" id="pmSearchFilterInput" oninput="filterDpgProductMetrics(this.value)" placeholder="Filter source, campaign, medium..." style="background:rgba(15,23,42,0.85); color:#f8fafc; border:1px solid var(--admin-border); border-radius:8px; padding:6px 12px; font-size:0.82rem; min-width:210px;">
+              <button type="button" class="btn-action" onclick="syncPendingAnalyticsFromAdmin()" style="padding:0.45rem 0.9rem; border-radius:8px; font-weight:600; background:rgba(99,102,241,0.16); color:#a5b4fc; border:1px solid rgba(99,102,241,0.35); display:flex; align-items:center; gap:6px;">
+                <i class="ri-upload-cloud-2-line"></i> Flush Local Queue
+              </button>
+              <button type="button" class="btn-action success" onclick="loadDpgMetricsAdmin(true)" style="padding:0.45rem 0.9rem; border-radius:8px; font-weight:600; display:flex; align-items:center; gap:6px;">
+                <i class="ri-refresh-line"></i> Reload Product Metrics
+              </button>
+            </div>
+          </div>
+
+          <div class="metrics-kpi-grid" style="margin-bottom:1.25rem;">
+            <div class="metrics-kpi-card">
+              <div class="metrics-kpi-icon" style="background:rgba(99,102,241,0.16); color:#818cf8;"><i class="ri-fingerprint-line"></i></div>
+              <div>
+                <div style="font-size:1.55rem; font-weight:800; color:#f8fafc;" id="pmUniqueSources">0</div>
+                <div style="font-size:0.74rem; color:var(--admin-muted); text-transform:uppercase; font-weight:600;">Unique UTM Sources</div>
+              </div>
+            </div>
+            <div class="metrics-kpi-card">
+              <div class="metrics-kpi-icon" style="background:rgba(16,185,129,0.16); color:#34d399;"><i class="ri-eye-2-line"></i></div>
+              <div>
+                <div style="font-size:1.55rem; font-weight:800; color:#34d399;" id="pmTotalImpressions">0</div>
+                <div style="font-size:0.74rem; color:var(--admin-muted); text-transform:uppercase; font-weight:600;">Total UTM Impressions</div>
+              </div>
+            </div>
+            <div class="metrics-kpi-card">
+              <div class="metrics-kpi-icon" style="background:rgba(56,189,248,0.16); color:#38bdf8;"><i class="ri-user-follow-line"></i></div>
+              <div>
+                <div style="font-size:1.55rem; font-weight:800; color:#38bdf8;" id="pmUniqueVisitors">0</div>
+                <div style="font-size:0.72rem; color:var(--admin-muted); text-transform:uppercase; font-weight:600;" id="pmUniqueSessionsSub">0 Sessions</div>
+              </div>
+            </div>
+            <div class="metrics-kpi-card">
+              <div class="metrics-kpi-icon" style="background:rgba(245,158,11,0.16); color:#fbbf24;"><i class="ri-repeat-line"></i></div>
+              <div>
+                <div style="font-size:1.55rem; font-weight:800; color:#fbbf24;" id="pmRepeatRate">0.0%</div>
+                <div style="font-size:0.74rem; color:var(--admin-muted); text-transform:uppercase; font-weight:600;">Repeat Acquisition</div>
+              </div>
+            </div>
+            <div class="metrics-kpi-card">
+              <div class="metrics-kpi-icon" style="background:rgba(236,72,153,0.16); color:#f472b6;"><i class="ri-megaphone-line"></i></div>
+              <div>
+                <div style="font-size:1.55rem; font-weight:800; color:#f472b6;" id="pmActiveCampaigns">0</div>
+                <div style="font-size:0.74rem; color:var(--admin-muted); text-transform:uppercase; font-weight:600;">Active UTM Campaigns</div>
+              </div>
+            </div>
+            <div class="metrics-kpi-card">
+              <div class="metrics-kpi-icon" style="background:rgba(168,85,247,0.16); color:#c084fc;"><i class="ri-git-branch-line"></i></div>
+              <div>
+                <div style="font-size:1.3rem; font-weight:800; color:#c084fc;" id="pmAttributionSplit">0 / 0</div>
+                <div style="font-size:0.74rem; color:var(--admin-muted); text-transform:uppercase; font-weight:600;">First vs Last Touch</div>
+              </div>
+            </div>
+          </div>
+
+          <div style="margin-bottom:1.5rem;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.65rem; flex-wrap:wrap; gap:8px;">
+              <h3 style="margin:0; font-size:0.98rem; font-weight:700; color:#f8fafc;"><i class="ri-route-line" style="color:#34d399;"></i> Dynamic UTM Source Registry &amp; Impression Counts (Deduplicated Reference IDs)</h3>
+              <span class="badge" id="pmSourcesCountBadge" style="background:rgba(16,185,129,0.15); color:#6ee7b7;">0 sources</span>
+            </div>
+            <div class="table-responsive">
+              <table class="admin-table">
+                <thead>
+                  <tr>
+                    <th>Reference ID</th>
+                    <th>UTM Source &amp; Variants</th>
+                    <th>Channel / Medium</th>
+                    <th>Impressions</th>
+                    <th>Unique Visitors / Sessions</th>
+                    <th>Repeat Rate &amp; Stickiness</th>
+                    <th>Devices &amp; Modes</th>
+                    <th>Last Landing &amp; IST Date</th>
+                  </tr>
+                </thead>
+                <tbody id="pmSourcesTableBody">
+                  <tr><td colspan="8" style="text-align:center; color:var(--admin-muted); padding:1.5rem;">Loading dynamic UTM source registry...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.65rem; flex-wrap:wrap; gap:8px;">
+              <h3 style="margin:0; font-size:0.98rem; font-weight:700; color:#f8fafc;"><i class="ri-price-tag-3-line" style="color:#f472b6;"></i> UTM Campaign, Medium, Term &amp; Content Attribution Matrix</h3>
+              <span class="badge" id="pmCampaignsCountBadge" style="background:rgba(236,72,153,0.15); color:#f9a8d4;">0 campaigns</span>
+            </div>
+            <div class="table-responsive">
+              <table class="admin-table">
+                <thead>
+                  <tr>
+                    <th>Campaign / UTM ID</th>
+                    <th>Source Ref</th>
+                    <th>Medium / Channel</th>
+                    <th>Term &amp; Content</th>
+                    <th>Impressions</th>
+                    <th>Visitors / Returning</th>
+                    <th>First / Last Touch</th>
+                    <th>Last Seen</th>
+                  </tr>
+                </thead>
+                <tbody id="pmCampaignsTableBody">
+                  <tr><td colspan="8" style="text-align:center; color:var(--admin-muted); padding:1.5rem;">Loading UTM campaign matrix...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
       </section>
       <section id="view-device-logs" class="view-section">
         <div class="section-card">
