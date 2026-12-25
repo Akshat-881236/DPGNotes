@@ -156,9 +156,19 @@
         border-radius: 999px;
         font-size: 0.69rem;
         font-weight: 700;
+        white-space: nowrap;
+        flex-shrink: 0;
         background: rgba(148, 163, 184, 0.18);
         color: #cbd5e1;
         border: 1px solid rgba(148, 163, 184, 0.28);
+      }
+      @media (max-width: 520px) {
+        .dpg-diagram-stage {
+          padding: 8px;
+        }
+        .dpg-diagram-toolbar {
+          padding: 7px 10px;
+        }
       }
       .dpg-token-badge.verified {
         background: rgba(16, 185, 129, 0.18);
@@ -731,11 +741,11 @@
       });
     }
 
-    const availW = Math.max(290, Number(hostWidth) || 720);
+    const availW = Math.max(180, Number(hostWidth) || 720);
     const isMobileViewport = availW < 520;
     const isTabletViewport = availW >= 520 && availW < 768;
-    const baseFontSize = isMobileViewport ? 12.5 : isTabletViewport ? 13.5 : 14.5;
-    const edgeFontSize = isMobileViewport ? 11.5 : 13;
+    const baseFontSize = isMobileViewport ? 12 : isTabletViewport ? 13.5 : 14.5;
+    const edgeFontSize = isMobileViewport ? 11 : 13;
 
     const sizedDims = new Map();
     nodes.forEach((n) => sizedDims.set(n.elementId, computeNodeDimensions(n, baseFontSize, ctx)));
@@ -793,13 +803,13 @@
         return reqGap;
       });
 
-      const innerW = Math.max(260, availW - padX * 2);
+      const innerW = Math.max(150, availW - padX * 2);
       const bandReqWidths = bandNodes.map((list) => {
-        const gapBetween = 12;
+        const gapBetween = 10;
         return list.reduce((s, n) => s + sizedDims.get(n.elementId).w, 0) + Math.max(0, list.length - 1) * gapBetween;
       });
       const maxBandW = Math.max(innerW, ...bandReqWidths);
-      layoutScale = maxBandW > innerW ? Math.max(0.68, innerW / maxBandW) : 1;
+      layoutScale = maxBandW > innerW ? Math.max(0.48, innerW / maxBandW) : 1;
 
       logicalW = Math.round(availW);
       let curY = padY;
@@ -1188,13 +1198,15 @@
    */
   function renderDiagramToCanvas(canvas, spec, hostWidth) {
     const tmpCtx = canvas.getContext('2d');
-    const layout = computeDiagramLayout(spec, Math.max(290, Number(hostWidth || 720) - 28), tmpCtx);
+    const padAllowance = Number(hostWidth) < 520 ? 16 : 28;
+    const layout = computeDiagramLayout(spec, Math.max(180, Number(hostWidth || 720) - padAllowance), tmpCtx);
     const dpr = Math.max(1, Math.min(3, global.devicePixelRatio || 1));
 
     canvas.width = Math.round(layout.logicalW * dpr);
     canvas.height = Math.round(layout.logicalH * dpr);
     canvas.style.width = `${layout.logicalW}px`;
-    canvas.style.height = `${layout.logicalH}px`;
+    canvas.style.maxWidth = '100%';
+    canvas.style.height = 'auto';
 
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
@@ -1369,14 +1381,21 @@
     const stage = card.querySelector('.dpg-diagram-stage');
     const canvas = card.querySelector('canvas');
 
+    let lastRenderedWidth = 0;
+    let rafPending = 0;
     const redraw = () => {
-      const w = stage.clientWidth || card.clientWidth || 720;
+      const w = Math.round(stage.clientWidth || card.clientWidth || 720);
+      if (w <= 0 || w === lastRenderedWidth) return;
+      lastRenderedWidth = w;
       renderDiagramToCanvas(canvas, spec, w);
     };
     redraw();
 
     if (typeof global.ResizeObserver === 'function') {
-      const ro = new global.ResizeObserver(() => redraw());
+      const ro = new global.ResizeObserver(() => {
+        if (rafPending) cancelAnimationFrame(rafPending);
+        rafPending = requestAnimationFrame(() => redraw());
+      });
       ro.observe(stage);
     }
 
