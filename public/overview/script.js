@@ -135,6 +135,14 @@ export const MODULE_GROUPS = [
         icon: "ri-git-branch-line",
         readTime: "15 min read",
         desc: "Multi-cloud architecture (Firebase Hosting + Render Node.js), GitHub Actions CI/CD automation, secrets vault lifecycle, and monitoring."
+      },
+      {
+        id: 13,
+        slug: "block-diagram-engine",
+        title: "Block Diagram Markup Language, 2D Canvas (ctx) & Mermaid",
+        icon: "ri-shape-2-line",
+        readTime: "20 min read",
+        desc: "Detailed tutorial on DPGNotes custom diagram tags (Rectangle, Oval, Hexagon, Arrow, ArrToDown, ArrToUp), HTML5 ctx rendering, Mermaid autoformatting & Firestore token verification."
       }
     ]
   }
@@ -1044,7 +1052,8 @@ const COMPONENT_FILE_MAP = {
   9: 'components/html_tabs/tab9_video_ecosystem.html',
   10: 'components/html_tabs/tab10_contributor_rbac.html',
   11: 'components/html_tabs/tab11_legal_compliance.html',
-  12: 'components/html_tabs/tab12_devops_cicd.html'
+  12: 'components/html_tabs/tab12_devops_cicd.html',
+  13: 'components/html_tabs/tab13_block_diagram_engine.html'
 };
 function buildBreadcrumbsHtml(tab) {
   return `
@@ -1074,7 +1083,7 @@ function buildFooterNavHtml(tab) {
         <i class="ri-dashboard-line"></i> Contributor Dashboard
       </a>
 
-      ${tab.id < 12 ? `
+      ${tab.id < 13 ? `
         <button type="button" class="header-nav-link" style="background:linear-gradient(135deg, #6366f1, #8b5cf6); color:#ffffff; border:none;" onclick="window.switchTab(${tab.id + 1})">
           Next: Module ${tab.id + 1} <i class="ri-arrow-right-line"></i>
         </button>
@@ -1085,8 +1094,11 @@ function buildFooterNavHtml(tab) {
 async function renderTabContent(tab) {
   const container = document.getElementById("tabContentContainer");
   if (!container) return;
-  if (tabCache.has(tab.id)) {
+    if (tabCache.has(tab.id)) {
     container.innerHTML = tabCache.get(tab.id);
+    if (window.DPGDiagramEngine && typeof window.DPGDiagramEngine.mountAll === 'function') {
+      setTimeout(() => window.DPGDiagramEngine.mountAll(container), 0);
+    }
     return;
   }
   const compPath = COMPONENT_FILE_MAP[tab.id];
@@ -1099,6 +1111,9 @@ async function renderTabContent(tab) {
           const combinedHtml = buildBreadcrumbsHtml(tab) + componentHtml + buildFooterNavHtml(tab);
           tabCache.set(tab.id, combinedHtml);
           container.innerHTML = combinedHtml;
+          if (window.DPGDiagramEngine && typeof window.DPGDiagramEngine.mountAll === 'function') {
+            setTimeout(() => window.DPGDiagramEngine.mountAll(container), 0);
+          }
           return;
         }
       }
@@ -1442,8 +1457,9 @@ function grantClearanceAccess() {
   if (gateLoader) gateLoader.remove();
   initSidebarNavigation();
   const urlParams = new URLSearchParams(window.location.search);
-  const requestedTab = parseInt(urlParams.get("tab") || urlParams.get("module") || "1", 10);
-  const validTab = (requestedTab >= 1 && requestedTab <= 12) ? requestedTab : 1;
+  const hashModMatch = String(window.location.hash || '').match(/module-(\d+)/i);
+  const requestedTab = parseInt(urlParams.get("tab") || urlParams.get("module") || (hashModMatch ? hashModMatch[1] : "1"), 10);
+  const validTab = (requestedTab >= 1 && requestedTab <= 13) ? requestedTab : 1;
   window.switchTab(validTab);
 }
 async function logReadHistory(activeTabName) {

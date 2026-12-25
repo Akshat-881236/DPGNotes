@@ -1050,11 +1050,25 @@
   window.highlightCodeSyntax = highlightCodeSyntax;
 
 
+  // Ensure Computer Graphics Block Diagram & Mermaid Engine is available globally
+  if (typeof document !== 'undefined' && typeof window !== 'undefined' && !window.DPGDiagramEngine) {
+    const existingDiagScript = document.querySelector('script[src*="dpg-diagram-engine.js"]');
+    if (!existingDiagScript) {
+      const ds = document.createElement('script');
+      ds.src = '/dpg-diagram-engine.js';
+      ds.async = true;
+      (document.head || document.documentElement).appendChild(ds);
+    }
+  }
+
   // Smart Content Formatter: Transforms raw contributor text into advanced academic HTML with linked code containers
   window.formatSolutionContent = function(rawContent, contextId) {
     if (!rawContent) return '';
 
     let content = rawContent;
+    if (typeof window !== 'undefined' && window.DPGDiagramEngine && typeof window.DPGDiagramEngine.preFormatRichMarkup === 'function') {
+      content = window.DPGDiagramEngine.preFormatRichMarkup(content);
+    }
 
     function renderCodeBlock(attrs, extraClasses, codeBody, index) {
       const idMatch = (attrs || '').match(/id=["']([^"']+)["']/i);
@@ -1144,6 +1158,12 @@
       tableWrappers.forEach(function(wrapped, idx) {
         content = content.replace(`___DPG_TABLE_WRAPPED_${idx}___`, wrapped);
       });
+    }
+
+    if (typeof window !== 'undefined' && window.DPGDiagramEngine && typeof window.DPGDiagramEngine.mountAll === 'function') {
+      setTimeout(function() {
+        window.DPGDiagramEngine.mountAll(document);
+      }, 0);
     }
 
     return content;

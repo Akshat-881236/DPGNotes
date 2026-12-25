@@ -536,6 +536,13 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    match /diagram_tag_tokens/{tokenId} {
+      allow read: if true;
+      allow create: if request.auth != null && request.resource.data.contributorUid == request.auth.uid;
+      allow update: if request.auth != null && (resource.data.contributorUid == request.auth.uid || isDPGAdmin());
+      allow delete: if isDPGAdmin();
+    }
+
     /* ---------- VALIDATION ---------- */
 
     function validateDocument() {

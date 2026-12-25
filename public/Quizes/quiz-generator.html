@@ -27,6 +27,9 @@
   <script src="/auth-guard.js"></script>
   <script src="/dpg-coins-passes.js"></script>
   <script src="/dpgcoins-policy-handler.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.1/marked.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js"></script>
+  <script src="/dpg-diagram-engine.js?v=1.0.0"></script>
   <script src="/solutions-sandbox-engine.js?v=2.1.0"></script>
   <script src="/reader-theme.js"></script>
   <script src="/custom-dialogs.js"></script>
@@ -2351,6 +2354,7 @@
           <button type="button" class="sol-palette-btn" style="color:#93c5fd; border-color:rgba(147,197,253,0.35); background:rgba(147,197,253,0.1);" onclick="insertQuizSandboxSnippet('${targetId}', 'c', '${contextId}')" title="Insert C Code Block"><i class="ri-terminal-line"></i> c-box</button>
           <button type="button" class="sol-palette-btn ad-btn" onclick="insertQuizTag('${targetId}', '<div class=&quot;adsense-slot-wrapper&quot;><!-- AdSense Slot --></div>\\n', '')">adsense-ad</button>
           <button type="button" class="sol-palette-btn ad-btn" onclick="insertQuizTag('${targetId}', '<div class=&quot;native-ad-wrapper&quot;><!-- Native Ad --></div>\\n', '')">native-ad</button>
+          ${window.renderDiagramQuickButtonsHtml ? window.renderDiagramQuickButtonsHtml(targetId, contextId) : ''}
         </div>
       `;
     }

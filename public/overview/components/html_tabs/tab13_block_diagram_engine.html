@@ -1,0 +1,150 @@
+<article class="overview-blog-article" data-tab="13">
+  <header class="blog-header">
+    <div class="blog-tag-badge">
+      <i class="ri-shape-2-line"></i> Module 13 of 13 &bull; Computer Graphics &amp; Block Diagram Specification
+    </div>
+    <h1 class="blog-main-title">DPGNotes Block Diagram Markup Language, 2D Canvas (`ctx`) Engine &amp; Mermaid Auto-Formatter</h1>
+    <div class="blog-meta-row">
+      <span class="blog-meta-item"><i class="ri-time-line"></i> 20 min read</span>
+      <span class="blog-meta-item"><i class="ri-shield-check-line"></i> Firestore Tag-Token Verified</span>
+      <span class="blog-meta-item"><i class="ri-organization-chart"></i> Media-Responsive Graphics Standard</span>
+    </div>
+    <p class="blog-lead-paragraph">
+      This specification defines DPGNotes' declarative Block Diagram Markup Language and automated Markdown/Mermaid formatting pipeline implemented in <code>dpg-diagram-engine.js</code> and <code>solutions-sandbox-engine.js</code>. Designed for contributors across the Assignment Solution Generator, Practical Solution Generator, and Quiz Generator—and rendered universally in Solution Viewers, the Quiz Search/Exam Engine, and any HTML page linking <code>dpg-diagram-engine.js</code>—this subsystem combines HTML5 2D Canvas computer graphics programming (<code>ctx</code>) with topological graph routing, custom styling, responsive <code>ResizeObserver</code> scaling, and Firestore-backed cryptographic <code>action-token-id</code> verification.
+    </p>
+    <div class="blog-tech-pills">
+      <span style="font-size:0.8rem; font-weight:700; color:var(--text-muted); text-transform:uppercase; margin-right:4px;">Core Stack:</span>
+      <span class="tech-pill">HTML5 Canvas 2D (ctx)</span>
+      <span class="tech-pill">Marked.js 12</span>
+      <span class="tech-pill">Mermaid.js 10</span>
+      <span class="tech-pill">ResizeObserver HiDPI</span>
+      <span class="tech-pill">Orthogonal Port Routing</span>
+      <span class="tech-pill">Firestore diagram_tag_tokens</span>
+      <span class="tech-pill">Quick Action Tag Palette</span>
+    </div>
+  </header>
+
+  <div class="blog-body">
+    <h2 id="sec-1-13">1. Architectural Foundation &amp; Multi-Surface Integration</h2>
+    <p><strong>Subsystem Directive:</strong> Unified Diagram Rendering across Authoring Studios, Public Viewers, Quiz Examinations &amp; Standalone Webpages.</p>
+    <p>
+      To render academic flowcharts, state machines, and intelligent-agent architecture diagrams consistently across mobile, tablet, and desktop viewports without manual SVG hand-coding, DPGNotes processes two complementary syntaxes inside <code>window.formatSolutionContent()</code> and <code>window.DPGDiagramEngine.mountAll()</code>:
+    </p>
+    <ul>
+      <li><strong>1. Fenced Mermaid &amp; Markdown Flowcharts:</strong> Standard <code>```mermaid ... ```</code> blocks (matching README-style Markdown documentation) are pre-extracted before HTML sanitization and compiled via global <code>mermaid.js</code> using high-contrast terminal pills, process rectangles, decision diamonds, and labeled directional edges.</li>
+      <li><strong>2. Declarative DPGNotes Block Diagram Tags:</strong> Custom HTML shape and connector tags (<code>&lt;Rectangle&gt;</code>, <code>&lt;Oval&gt;</code>, <code>&lt;Hexagon&gt;</code>, <code>&lt;Diamond&gt;</code>, <code>&lt;Circle&gt;</code>, <code>&lt;Arrow&gt;</code>, <code>&lt;ArrToDown&gt;</code>, <code>&lt;ArrToUp&gt;</code>) parsed into a topological graph and drawn using HTML5 <code>&lt;canvas&gt;</code> 2D Context (<code>ctx</code>) vector graphics.</li>
+      <li><strong>3. Universal Drop-In Webpage Support:</strong> Linking <code>&lt;script src="/dpg-diagram-engine.js"&gt;&lt;/script&gt;</code> in the <code>&lt;head&gt;</code> of any external or internal HTML document automatically mounts a <code>MutationObserver</code> and renders both custom tags and Mermaid blocks responsively.</li>
+    </ul>
+
+    <div class="callout-box callout-srs">
+      <div class="callout-title">
+        <i class="ri-shield-check-line"></i>
+        Tag Authenticity &amp; Security Invariant
+      </div>
+      Every Quick Action diagram tag generated inside Assignment Generator, Practical Generator, or Quiz Generator requests a unique <code>action-token-id</code> (prefixed <code>dpgdt_...</code>) recorded simultaneously in Cloud Firestore (<code>diagram_tag_tokens/{tokenId}</code>) and the Render Express API (<code>POST /api/diagram-tags/issue</code>). Viewers verify token signatures via Firestore and <code>POST /api/diagram-tags/verify</code> and surface a live verification badge directly on the rendered canvas frame.
+    </div>
+
+    <h2 id="sec-2-13">2. Complete Custom Tag &amp; Attribute Specification</h2>
+    <p>All Block Diagram elements reside inside a <code>&lt;dpg-diagram&gt;</code> (or <code>&lt;block-diagram&gt;</code>) container, or may appear as contiguous bare shape/arrow tags. Attributes follow strict semantic naming for computer graphics layout and port binding:</p>
+
+    <div class="table-responsive">
+      <table class="overview-data-table">
+        <thead>
+          <tr>
+            <th>Tag / Attribute</th>
+            <th>Accepted Values</th>
+            <th>Rendering &amp; Graph Semantics</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td><code>&lt;Rectangle&gt;</code> / <code>&lt;dpg-rectangle&gt;</code></td><td>Text body or <code>label</code></td><td>Rounded/crisp process or input block rendered via <code>ctx.roundRect()</code>.</td></tr>
+          <tr><td><code>&lt;Oval&gt;</code> / <code>&lt;dpg-oval&gt;</code></td><td>Text body or <code>label</code></td><td>Elliptical agent or processor node rendered via <code>ctx.ellipse()</code>.</td></tr>
+          <tr><td><code>&lt;Hexagon&gt;</code> / <code>&lt;dpg-hexagon&gt;</code></td><td>Text body or <code>label</code></td><td>6-vertex hexagonal environment/module node rendered via <code>ctx.lineTo()</code> polygon paths.</td></tr>
+          <tr><td><code>&lt;Diamond&gt;</code> / <code>&lt;dpg-diamond&gt;</code></td><td>Text body or <code>label</code></td><td>4-vertex branching decision diamond.</td></tr>
+          <tr><td><code>&lt;Arrow&gt;</code> / <code>&lt;dpg-arrow&gt;</code></td><td><code>arrow-type</code> + ports</td><td>Direct, curved, dashed, or bidirectional edge connecting source to <code>destination-block-id</code>.</td></tr>
+          <tr><td><code>&lt;ArrToDown&gt;</code> / <code>&lt;ArrToUp&gt;</code></td><td>Orthogonal elbow</td><td>90-degree L-elbow connector routing horizontally from source out-port then vertically into target top (<code>ArrToDown</code>) or bottom (<code>ArrToUp</code>) port.</td></tr>
+          <tr><td><code>id</code> &amp; <code>element-id</code></td><td>Unique identifier string</td><td><code>id</code> identifies the DOM tag; <code>element-id</code> acts as the topological graph primary key referenced by connectors.</td></tr>
+          <tr><td><code>destination-block-id</code></td><td>Target <code>element-id</code></td><td>Declares the target block to which an outgoing arrow terminates.</td></tr>
+          <tr><td><code>action-token-id</code></td><td><code>dpgdt_...</code> Firebase Doc ID</td><td>Cryptographic tag token stored in Firestore <code>diagram_tag_tokens</code> for authenticity checks.</td></tr>
+          <tr><td><code>arrow-type</code></td><td><code>straight</code> | <code>orthogonal-down</code> | <code>orthogonal-up</code> | <code>curved</code> | <code>bidirectional</code> | <code>dashed</code></td><td>Selects the geometric curve/elbow spline algorithm and arrowhead placement.</td></tr>
+          <tr><td><code>noa-count</code></td><td>Non-negative Integer</td><td>Total number of incoming + outgoing arrows linked to the block (displayed &amp; audited in the Specs inspector).</td></tr>
+          <tr><td><code>top-arrow-in-id</code>, <code>top-arrow-out-id</code>, <code>inline-arrow-in-id</code>, <code>inline-arrow-out-id</code>, <code>bottom-arrow-in-id</code>, <code>bottom-arrow-out-id</code></td><td>Unique port token strings</td><td>Explicit port binding IDs allowing shapes and arrows to snap deterministically onto top, left/right inline, or bottom ports.</td></tr>
+          <tr><td><code>bg</code> / <code>fill</code> / <code>color</code> / <code>border-color</code></td><td>Hex/CSS colors (e.g. <code>#fbd8bf</code>)</td><td>Controls background shape fill, label typography color (auto-contrasted via YIQ luminance when omitted), and border stroke color.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2 id="sec-3-13">3. Live Interactive Demonstration: Custom Block Diagram (`ctx` Canvas)</h2>
+    <p>Below is a live <code>&lt;dpg-diagram&gt;</code> compiled at runtime by the HTML5 2D Canvas engine (<code>ctx</code>), modeling the Intelligent Agent Architecture with custom fills (<code>#fbd8bf</code>, <code>#bfe4ee</code>, <code>#cee6b8</code>, <code>#93b9e6</code>, <code>#cfc6e3</code>), orthogonal <code>ArrToDown</code> / <code>ArrToUp</code> connectors, and dual-track labeled horizontal arrows:</p>
+
+    <dpg-diagram id="demo_agent_env_docs" title="Live Render: Intelligent Agent &amp; Environment Block Diagram" bg="#f4efe0">
+      <Rectangle id="doc_r1" element-id="blk_knowledge" destination-block-id="blk_agent" noa-count="1" inline-arrow-out-id="p_know_out" arrow-type="orthogonal-down" bg="#fbd8bf" color="#0f172a">Knowledge</Rectangle>
+      <Rectangle id="doc_r2" element-id="blk_algorithms" destination-block-id="blk_agent" noa-count="1" inline-arrow-out-id="p_algo_out" arrow-type="straight" bg="#bfe4ee" color="#0f172a">Algorithms</Rectangle>
+      <Rectangle id="doc_r3" element-id="blk_goals" destination-block-id="blk_agent" noa-count="1" inline-arrow-out-id="p_goal_out" arrow-type="orthogonal-up" bg="#cee6b8" color="#0f172a">Goals</Rectangle>
+      <Oval id="doc_ov1" element-id="blk_agent" destination-block-id="blk_env" noa-count="5" top-arrow-in-id="p_know_out" inline-arrow-in-id="p_algo_out" bottom-arrow-in-id="p_goal_out" inline-arrow-out-id="p_act_out" bg="#93b9e6" color="#0f172a">Agent</Oval>
+      <Hexagon id="doc_hx1" element-id="blk_env" noa-count="2" inline-arrow-in-id="p_act_out" inline-arrow-out-id="p_obs_out" bg="#cfc6e3" color="#0f172a">Environment</Hexagon>
+      <ArrToDown id="doc_ad1" element-id="blk_knowledge" destination-block-id="blk_agent" arrow-type="orthogonal-down" inline-arrow-out-id="p_know_out" top-arrow-in-id="p_know_out" noa-count="1" />
+      <Arrow id="doc_act" element-id="blk_agent" destination-block-id="blk_env" arrow-type="straight" inline-arrow-out-id="p_act_out" inline-arrow-in-id="p_act_out" noa-count="1">Actions</Arrow>
+      <Arrow id="doc_obs" element-id="blk_env" destination-block-id="blk_agent" arrow-type="straight" inline-arrow-out-id="p_obs_out" inline-arrow-in-id="p_obs_in" noa-count="1">Observations and Experiences</Arrow>
+      <ArrToUp id="doc_au1" element-id="blk_goals" destination-block-id="blk_agent" arrow-type="orthogonal-up" inline-arrow-out-id="p_goal_out" bottom-arrow-in-id="p_goal_out" noa-count="1" />
+    </dpg-diagram>
+
+    <h3 id="sec-3-1-13">Source Code for the Diagram Above</h3>
+    <div class="code-container">
+      <div class="code-header"><span>Markup</span><span>Block Diagram HTML Syntax</span></div>
+      <pre><code>&lt;dpg-diagram id="diag_agent" title="Intelligent Agent Architecture" bg="#f4efe0" action-token-id="dpgdt_verified_id"&gt;
+  &lt;Rectangle id="tag_know" element-id="blk_knowledge" destination-block-id="blk_agent"
+             action-token-id="dpgdt_verified_id" noa-count="1" inline-arrow-out-id="p_know_out"
+             arrow-type="orthogonal-down" bg="#fbd8bf" color="#0f172a"&gt;Knowledge&lt;/Rectangle&gt;
+
+  &lt;Rectangle id="tag_algo" element-id="blk_algorithms" destination-block-id="blk_agent"
+             action-token-id="dpgdt_verified_id" noa-count="1" inline-arrow-out-id="p_algo_out"
+             arrow-type="straight" bg="#bfe4ee" color="#0f172a"&gt;Algorithms&lt;/Rectangle&gt;
+
+  &lt;Rectangle id="tag_goal" element-id="blk_goals" destination-block-id="blk_agent"
+             action-token-id="dpgdt_verified_id" noa-count="1" inline-arrow-out-id="p_goal_out"
+             arrow-type="orthogonal-up" bg="#cee6b8" color="#0f172a"&gt;Goals&lt;/Rectangle&gt;
+
+  &lt;Oval id="tag_agent" element-id="blk_agent" destination-block-id="blk_env"
+        action-token-id="dpgdt_verified_id" noa-count="5"
+        top-arrow-in-id="p_know_out" inline-arrow-in-id="p_algo_out"
+        bottom-arrow-in-id="p_goal_out" inline-arrow-out-id="p_act_out"
+        bg="#93b9e6" color="#0f172a"&gt;Agent&lt;/Oval&gt;
+
+  &lt;Hexagon id="tag_env" element-id="blk_env" action-token-id="dpgdt_verified_id" noa-count="2"
+           inline-arrow-in-id="p_act_out" inline-arrow-out-id="p_obs_out"
+           bg="#cfc6e3" color="#0f172a"&gt;Environment&lt;/Hexagon&gt;
+
+  &lt;ArrToDown id="tag_ad" element-id="blk_knowledge" destination-block-id="blk_agent" arrow-type="orthogonal-down" top-arrow-in-id="p_know_out" noa-count="1" /&gt;
+  &lt;Arrow id="tag_act" element-id="blk_agent" destination-block-id="blk_env" arrow-type="straight" noa-count="1"&gt;Actions&lt;/Arrow&gt;
+  &lt;Arrow id="tag_obs" element-id="blk_env" destination-block-id="blk_agent" arrow-type="straight" noa-count="1"&gt;Observations and Experiences&lt;/Arrow&gt;
+  &lt;ArrToUp id="tag_au" element-id="blk_goals" destination-block-id="blk_agent" arrow-type="orthogonal-up" bottom-arrow-in-id="p_goal_out" noa-count="1" /&gt;
+&lt;/dpg-diagram&gt;</code></pre>
+    </div>
+
+    <h2 id="sec-4-13">4. Auto-Formatted Mermaid Flowchart Integration (README Syntax)</h2>
+    <p>When contributors paste Markdown containing a <code>```mermaid ... ```</code> code block, <code>dpg-diagram-engine.js</code> automatically formats it via global Mermaid.js into a crisp high-contrast flowchart diagram as rendered live below:</p>
+
+    <pre><code class="language-mermaid">flowchart TD
+    A([User Enters Data]) --> B[Form Submit Triggered]
+    B --> C[event.preventDefault]
+    C --> D{Validate Name >= 3 chars?}
+    D -- No --> E[Display Error: Name too short]
+    D -- Yes --> F{Validate 10-Digit Phone Regex?}
+    F -- No --> G[Display Error: Invalid Phone Number]
+    F -- Yes --> H{Validate Age 16 - 60?}
+    H -- No --> I[Display Error: Age out of range]
+    H -- Yes --> J[Display Success Notification]
+    J --> K[Reset Form Fields]</code></pre>
+
+    <h2 id="sec-5-13">5. Computer Graphics 2D (`ctx`) Rendering Pipeline &amp; Math</h2>
+    <p>Inside <code>renderDiagramToCanvas(canvas, spec, hostWidth)</code>, the Computer Graphics renderer performs five deterministic stages:</p>
+    <ol>
+      <li><strong>Topological Level Assignment:</strong> Directed BFS over <code>destination-block-id</code> and explicit arrow ports assigns column indices (<code>col</code>) and vertical lane rows (<code>row</code>) while handling bidirectional cycles (<code>Agent &harr; Environment</code>) safely.</li>
+      <li><strong>HiDPI Coordinate Scaling:</strong> Backing pixels are scaled by <code>dpr = Math.min(3, window.devicePixelRatio || 1)</code> while logical CSS width shrinks proportionally inside mobile/tablet containers via <code>ResizeObserver</code>.</li>
+      <li><strong>Parallel Track Offsetting:</strong> Edges sharing an unordered node pair receive symmetric perpendicular offsets (<code>&plusmn;12px</code>) so bidirectional labels (<code>Actions</code> vs <code>Observations and Experiences</code>) never collide.</li>
+      <li><strong>Geometric Vector Primitives:</strong> Ellipses use <code>ctx.ellipse()</code>; Hexagons compute 6 symmetric boundary vertices; Diamonds &amp; Parallelograms plot closed linear paths with soft elevation shadows; orthogonal elbows trace <code>moveTo &rarr; lineTo &rarr; lineTo</code> with rotated triangular arrowheads.</li>
+      <li><strong>Firestore &amp; Backend Verification:</strong> <code>verifyActionTokens()</code> batch-checks all embedded <code>action-token-id</code> values against <code>diagram_tag_tokens</code> in Firestore and falls back to <code>POST /api/diagram-tags/verify</code>.</li>
+    </ol>
+  </div>
+</article>

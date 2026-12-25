@@ -20,6 +20,9 @@
   <script src="/dpg-coins-passes.js"></script>
   <script src="/dpg-params.js"></script>
   <script src="../custom-dialogs.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.1/marked.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js"></script>
+  <script src="/dpg-diagram-engine.js?v=1.0.0"></script>
   <script src="../solutions-sandbox-engine.js?v=2.1.0"></script>
   <meta name="google-adsense-account" content="ca-pub-5515547448097504">
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5515547448097504" crossorigin="anonymous"></script>
@@ -632,6 +635,7 @@
                 <button type="button" class="sol-palette-btn" style="color:#93c5fd; border-color:rgba(147,197,253,0.35); background:rgba(147,197,253,0.1);" onclick="window.insertSandboxSnippet('ans_${q.id}', 'c', '${q.id}')" title="Insert C Code Block"><i class="ri-terminal-line"></i> c-box</button>
                 <button type="button" class="sol-palette-btn ad-btn" onclick="insertTag('${q.id}', '<div class=&quot;adsense-slot-wrapper&quot;><!-- AdSense In-Article Slot --></div>\\n', '')">adsense-ad</button>
                 <button type="button" class="sol-palette-btn ad-btn" onclick="insertTag('${q.id}', '<div class=&quot;native-ad-wrapper&quot;><!-- Native Learning Ad --></div>\\n', '')">native-ad</button>
+                ${window.renderDiagramQuickButtonsHtml ? window.renderDiagramQuickButtonsHtml('ans_' + q.id, q.id) : ''}
               </div>
               <textarea class="sol-textarea" id="ans_${q.id}" oninput="updateQuestionData('${q.id}')" placeholder="Type solution explanation, code examples, lists..." required>${escapeHtml(q.answer || '')}</textarea>
             </div>
