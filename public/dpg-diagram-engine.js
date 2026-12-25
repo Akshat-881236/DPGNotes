@@ -117,17 +117,56 @@
         font-size: 0.78rem;
       }
       .dpg-diagram-title {
-        display: inline-flex;
+        display: flex;
         align-items: center;
+        flex-wrap: wrap;
         gap: 6px;
+        flex: 1 1 160px;
+        min-width: 0;
         font-weight: 700;
         color: #f8fafc;
+        line-height: 1.25;
+      }
+      .dpg-diagram-title-text {
+        word-break: normal;
+        overflow-wrap: break-word;
       }
       .dpg-diagram-actions {
         display: inline-flex;
         align-items: center;
-        gap: 6px;
+        gap: 5px;
         flex-wrap: wrap;
+        flex-shrink: 0;
+      }
+      .dpg-diag-pan-controls {
+        display: none;
+        align-items: center;
+        gap: 3px;
+        background: rgba(15, 23, 42, 0.72);
+        border: 1px solid rgba(148, 163, 184, 0.25);
+        border-radius: 7px;
+        padding: 2px 4px;
+      }
+      .dpg-diag-pan-controls.active {
+        display: inline-flex;
+      }
+      .dpg-pan-btn {
+        background: rgba(255, 255, 255, 0.08);
+        color: #e2e8f0;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 4px;
+        width: 22px;
+        height: 22px;
+        padding: 0;
+        font-size: 0.72rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+      }
+      .dpg-pan-btn:hover {
+        background: rgba(56, 189, 248, 0.28);
+        color: #ffffff;
       }
       .dpg-diag-btn {
         background: rgba(255, 255, 255, 0.08);
@@ -187,14 +226,32 @@
         display: flex;
         justify-content: center;
         align-items: center;
-        overflow-x: auto;
+        overflow: hidden;
         box-sizing: border-box;
+      }
+      .dpg-diagram-stage.is-pannable {
+        display: block;
+        overflow: auto;
+        max-height: 430px;
+        cursor: grab;
+        touch-action: pan-x pan-y;
+        -webkit-overflow-scrolling: touch;
+        user-select: none;
+        scrollbar-width: thin;
+        scrollbar-color: rgba(100, 116, 139, 0.6) rgba(15, 23, 42, 0.12);
+      }
+      .dpg-diagram-stage.is-pannable.is-dragging {
+        cursor: grabbing;
       }
       .dpg-diagram-stage canvas {
         display: block;
         max-width: 100%;
         height: auto;
         margin: 0 auto;
+      }
+      .dpg-diagram-stage.is-pannable canvas {
+        max-width: none;
+        margin: 0;
       }
       .dpg-mermaid-render-box {
         width: 100%;
@@ -742,23 +799,21 @@
     }
 
     const availW = Math.max(180, Number(hostWidth) || 720);
-    const isMobileViewport = availW < 520;
-    const isTabletViewport = availW >= 520 && availW < 768;
-    const baseFontSize = isMobileViewport ? 12 : isTabletViewport ? 13.5 : 14.5;
-    const edgeFontSize = isMobileViewport ? 11 : 13;
+    const isSmallDevice = availW < 580;
+    const baseFontSize = isSmallDevice ? 13.5 : 14.5;
+    const edgeFontSize = isSmallDevice ? 12.5 : 13;
 
     const sizedDims = new Map();
     nodes.forEach((n) => sizedDims.set(n.elementId, computeNodeDimensions(n, baseFontSize, ctx)));
 
     const numCols = Math.max(1, ...Array.from(colMap.values(), (v) => v + 1));
-    const useVerticalMobileReflow = !hasExplicitCoords && spec.responsive !== 'horizontal' && (
-      spec.direction === 'TD' || (isMobileViewport && numCols >= 2)
-    );
+    // Only use explicit top-down flow when requested via direction="TD"; on small screens use crisp pannable canvas instead of squashing
+    const useVerticalFlow = !hasExplicitCoords && spec.direction === 'TD';
 
-    const padX = isMobileViewport ? 22 : 38;
-    const padY = isMobileViewport ? 28 : 38;
+    const padX = 42;
+    const padY = 40;
     const placed = new Map();
-    let logicalW, logicalH, layoutScale = 1;
+    let logicalW, logicalH, layoutScale = 1, isPannable = false;
 
     const defaultBgMap = {
       Rectangle: '#fbd8bf',
@@ -771,8 +826,9 @@
     };
 
     if (hasExplicitCoords) {
-      logicalW = Math.max(320, Math.min(880, availW));
+      logicalW = Math.max(460, Math.min(880, availW));
       logicalH = Math.max(320, ...nodes.map((n) => (n.y <= 100 ? (n.y / 100) * 420 : n.y) + 80));
+      isPannable = logicalW > availW + 4;
       nodes.forEach((n, idx) => {
         const dim = sizedDims.get(n.elementId);
         const cx = n.x <= 100 ? (n.x / 100) * logicalW : n.x;
@@ -780,15 +836,14 @@
         const fill = n.bg || defaultBgMap[n.shape] || '#e2e8f0';
         placed.set(n.elementId, { ...n, cx, cy, w: dim.w, h: dim.h, fill, fontColor: n.fontColor || pickContrastTextColor(fill), stroke: n.borderColor || '#6b7280', fontSize: baseFontSize, index: idx });
       });
-      return { placed, logicalW, logicalH, orientation: 'explicit', edgeFontSize, layoutScale: 1 };
+      return { placed, logicalW, logicalH, orientation: 'explicit', edgeFontSize, layoutScale: 1, isPannable };
     }
 
-    if (useVerticalMobileReflow) {
-      // Responsive Vertical Flow (bands = topological columns) for mobile phones
+    if (useVerticalFlow) {
       const bandNodes = Array.from({ length: numCols }, (_, c) => nodes.filter((n) => (colMap.get(n.elementId) || 0) === c));
       const bandHeights = bandNodes.map((list) => Math.max(54, ...list.map((n) => sizedDims.get(n.elementId).h)));
       const bandGaps = Array.from({ length: Math.max(0, numCols - 1) }, (_, c) => {
-        let reqGap = spec.colGap && isFinite(spec.colGap) ? spec.colGap : 66;
+        let reqGap = spec.colGap && isFinite(spec.colGap) ? spec.colGap : 70;
         edges.forEach((e) => {
           const fc = colMap.get(e.fromId);
           const tc = colMap.get(e.toId);
@@ -796,62 +851,60 @@
             if (e.arrowLength && isFinite(e.arrowLength)) reqGap = Math.max(reqGap, e.arrowLength);
             if (e.label) {
               const lines = wrapLabelLines(e.label, 140, edgeFontSize, ctx);
-              reqGap = Math.max(reqGap, lines.length * (edgeFontSize + 5) + 46);
+              reqGap = Math.max(reqGap, lines.length * (edgeFontSize + 5) + 48);
             }
           }
         });
         return reqGap;
       });
 
-      const innerW = Math.max(150, availW - padX * 2);
       const bandReqWidths = bandNodes.map((list) => {
-        const gapBetween = 10;
+        const gapBetween = 16;
         return list.reduce((s, n) => s + sizedDims.get(n.elementId).w, 0) + Math.max(0, list.length - 1) * gapBetween;
       });
-      const maxBandW = Math.max(innerW, ...bandReqWidths);
-      layoutScale = maxBandW > innerW ? Math.max(0.48, innerW / maxBandW) : 1;
+      const minCanvasWForBands = Math.max(320, ...bandReqWidths) + padX * 2;
+      logicalW = Math.round(Math.max(availW, minCanvasWForBands));
+      isPannable = logicalW > availW + 4;
 
-      logicalW = Math.round(availW);
       let curY = padY;
       bandNodes.forEach((list, c) => {
-        const bh = bandHeights[c] * layoutScale;
+        const bh = bandHeights[c];
         const cy = curY + bh / 2;
-        const gapBetween = 10;
-        const totalRowW = list.reduce((s, n) => s + sizedDims.get(n.elementId).w * layoutScale, 0) + Math.max(0, list.length - 1) * gapBetween;
+        const gapBetween = 16;
+        const totalRowW = list.reduce((s, n) => s + sizedDims.get(n.elementId).w, 0) + Math.max(0, list.length - 1) * gapBetween;
         let curX = (logicalW - totalRowW) / 2;
         list.forEach((n) => {
           const dim = sizedDims.get(n.elementId);
-          const nw = Math.round(dim.w * layoutScale);
-          const nh = Math.round(dim.h * layoutScale);
           const fill = n.bg || defaultBgMap[n.shape] || '#e2e8f0';
           placed.set(n.elementId, {
             ...n,
-            cx: curX + nw / 2,
+            cx: curX + dim.w / 2,
             cy,
-            w: nw,
-            h: nh,
+            w: dim.w,
+            h: dim.h,
             fill,
             fontColor: n.fontColor || pickContrastTextColor(fill),
             stroke: n.borderColor || '#6b7280',
-            fontSize: Math.max(10.5, Number((baseFontSize * layoutScale).toFixed(1))),
+            fontSize: baseFontSize,
             index: nodes.indexOf(n)
           });
-          curX += nw + gapBetween;
+          curX += dim.w + gapBetween;
         });
-        curY += bh + (c < bandGaps.length ? bandGaps[c] * layoutScale : 0);
+        curY += bh + (c < bandGaps.length ? bandGaps[c] : 0);
       });
       logicalH = Math.round(curY + padY);
-      return { placed, logicalW, logicalH, orientation: 'vertical', edgeFontSize: Math.max(10.5, Number((edgeFontSize * layoutScale).toFixed(1))), layoutScale };
+      if (logicalH > 420) isPannable = true;
+      return { placed, logicalW, logicalH, orientation: 'vertical', edgeFontSize, layoutScale: 1, isPannable };
     }
 
-    // Desktop & Tablet Horizontal Layout with Dynamic Label-Clearance & User Arrow-Length Control
+    // Horizontal Layout with Unclipped Minimum Legible Floor & Responsive/Pannable Switching
     const colWidths = Array.from({ length: numCols }, (_, c) => {
       const peers = nodes.filter((n) => (colMap.get(n.elementId) || 0) === c);
-      return Math.max(100, ...peers.map((n) => sizedDims.get(n.elementId).w));
+      return Math.max(106, ...peers.map((n) => sizedDims.get(n.elementId).w));
     });
 
     const gapWidths = Array.from({ length: Math.max(0, numCols - 1) }, (_, c) => {
-      let minGap = spec.colGap && isFinite(spec.colGap) ? spec.colGap : 96;
+      let minGap = spec.colGap && isFinite(spec.colGap) ? spec.colGap : 102;
       edges.forEach((e) => {
         const fc = colMap.get(e.fromId);
         const tc = colMap.get(e.toId);
@@ -875,7 +928,6 @@
               })() : estimateTextWidthPx(ln, edgeFontSize);
               return Math.max(mx, lw);
             }, 0);
-            // Extra clearance so curved ovals & slanted hexagons never clip edge labels
             minGap = Math.max(minGap, (widestLine + 56) / spanCols);
           }
         }
@@ -885,16 +937,27 @@
 
     const rawTotalW = padX * 2 + colWidths.reduce((a, b) => a + b, 0) + gapWidths.reduce((a, b) => a + b, 0);
     const maxStageW = Math.min(880, availW);
-    layoutScale = rawTotalW > maxStageW ? Math.max(0.68, maxStageW / rawTotalW) : 1;
+    // Keep minimum legible scale at 0.84; if device is narrower (small tablet/mobile), preserve readable canvas inside movable 2D viewport
+    if (rawTotalW <= availW) {
+      layoutScale = 1;
+      isPannable = false;
+    } else if (availW >= 600 && rawTotalW * 0.84 <= availW) {
+      layoutScale = Math.max(0.84, availW / rawTotalW);
+      isPannable = false;
+    } else {
+      layoutScale = availW < 480 ? 0.92 : 0.88;
+      isPannable = true;
+    }
 
-    const scaledTotalW = rawTotalW * layoutScale;
-    const extraSpread = scaledTotalW < maxStageW ? Math.min(90, maxStageW - scaledTotalW) : 0;
-    logicalW = Math.round(Math.max(maxStageW, scaledTotalW));
+    const scaledTotalW = Math.round(rawTotalW * layoutScale);
+    const extraSpread = (!isPannable && scaledTotalW < maxStageW) ? Math.min(90, maxStageW - scaledTotalW) : 0;
+    logicalW = isPannable ? scaledTotalW : Math.round(Math.max(maxStageW, scaledTotalW));
 
     const maxRowsInAnyCol = Math.max(1, ...Array.from(colBucketsCount(nodes, colMap, rowMap)));
     const maxRowHeight = Math.max(70, ...nodes.map((n) => sizedDims.get(n.elementId).h));
-    const verticalRowSpacing = Math.round((maxRowHeight + 36) * layoutScale);
-    logicalH = Math.round(Math.max(240, padY * 2 + maxRowsInAnyCol * verticalRowSpacing));
+    const verticalRowSpacing = Math.round((maxRowHeight + 38) * layoutScale);
+    logicalH = Math.round(Math.max(250, padY * 2 + maxRowsInAnyCol * verticalRowSpacing));
+    if (logicalH > 430) isPannable = true;
 
     const colCenters = [];
     let cursorX = (logicalW - (scaledTotalW + extraSpread)) / 2 + padX * layoutScale;
@@ -923,12 +986,12 @@
         fill,
         fontColor: n.fontColor || pickContrastTextColor(fill),
         stroke: n.borderColor || '#6b7280',
-        fontSize: Math.max(11, Number((baseFontSize * layoutScale).toFixed(1))),
+        fontSize: Math.max(11.5, Number((baseFontSize * layoutScale).toFixed(1))),
         index: idx
       });
     });
 
-    return { placed, logicalW, logicalH, orientation: 'horizontal', edgeFontSize: Math.max(10.5, Number((edgeFontSize * layoutScale).toFixed(1))), layoutScale };
+    return { placed, logicalW, logicalH, orientation: 'horizontal', edgeFontSize: Math.max(11, Number((edgeFontSize * layoutScale).toFixed(1))), layoutScale, isPannable };
   }
 
   function colBucketsCount(nodes, colMap, rowMap) {
@@ -1196,20 +1259,31 @@
   /**
    * Renders a full parsed diagram spec onto a <canvas> element via 2D `ctx`.
    */
-  function renderDiagramToCanvas(canvas, spec, hostWidth) {
+  function renderDiagramToCanvas(canvas, spec, hostWidth, stageEl = null, panControlsEl = null) {
     const tmpCtx = canvas.getContext('2d');
-    const padAllowance = Number(hostWidth) < 520 ? 16 : 28;
+    const padAllowance = Number(hostWidth) < 520 ? 12 : 28;
     const layout = computeDiagramLayout(spec, Math.max(180, Number(hostWidth || 720) - padAllowance), tmpCtx);
     const dpr = Math.max(1, Math.min(3, global.devicePixelRatio || 1));
 
     canvas.width = Math.round(layout.logicalW * dpr);
     canvas.height = Math.round(layout.logicalH * dpr);
-    canvas.style.width = `${layout.logicalW}px`;
-    canvas.style.maxWidth = '100%';
-    canvas.style.height = 'auto';
+
+    if (layout.isPannable) {
+      canvas.style.width = `${layout.logicalW}px`;
+      canvas.style.maxWidth = 'none';
+      canvas.style.height = `${layout.logicalH}px`;
+      if (stageEl) stageEl.classList.add('is-pannable');
+      if (panControlsEl) panControlsEl.classList.add('active');
+    } else {
+      canvas.style.width = `${layout.logicalW}px`;
+      canvas.style.maxWidth = '100%';
+      canvas.style.height = 'auto';
+      if (stageEl) stageEl.classList.remove('is-pannable');
+      if (panControlsEl) panControlsEl.classList.remove('active');
+    }
 
     const ctx = canvas.getContext('2d');
-    if (!ctx) return;
+    if (!ctx) return layout;
     ctx.save();
     ctx.scale(dpr, dpr);
 
@@ -1238,6 +1312,60 @@
     });
 
     ctx.restore();
+    return layout;
+  }
+
+  /**
+   * Crawls a freshly published Assignment, Practical, or Quiz document via backend endpoint
+   * to assign Firestore action-token-ids for any manually authored / plugin-pasted diagram tags.
+   */
+  async function crawlPublishedDocTokens(info = {}) {
+    if (!info || !info.docType || !info.docId || !info.contributorUid) return null;
+    try {
+      const res = await fetch(getApiBaseUrl() + '/api/diagram-tags/crawl-and-provision', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        keepalive: true,
+        body: JSON.stringify({
+          docType: info.docType,
+          docId: info.docId,
+          contributorUid: info.contributorUid
+        })
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data.tokens)) {
+          data.tokens.forEach((t) => TOKEN_CACHE.set(t, true));
+        }
+        return data;
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  /**
+   * Pre-encryption fallback: stamps orphaned tags directly in raw text & mints their Firestore tokens
+   * when solutions are encrypted before writing to Firestore.
+   */
+  function provisionOrphanTagsClientSide(rawText, meta = {}) {
+    if (!rawText || typeof rawText !== 'string') return rawText;
+    const tagRe = /<(dpg-diagram|block-diagram|BlockDiagram|Rectangle|dpg-rectangle|Oval|dpg-oval|Hexagon|dpg-hexagon|Diamond|dpg-diamond|Circle|dpg-circle|Parallelogram|dpg-parallelogram|Cylinder|dpg-cylinder|Arrow|dpg-arrow|ArrToDown|dpg-arr-to-down|ArrToUp|dpg-arr-to-up)(\b[^>]*?)(\/?)>/gi;
+    return rawText.replace(tagRe, function (full, tagName, attrsStr, slash) {
+      const tokMatch = (attrsStr || '').match(/action-token-id\s*=\s*["']([^"']*)["']/i);
+      const tokVal = tokMatch ? tokMatch[1].trim() : '';
+      if (tokVal && TOKEN_CACHE.get(tokVal) === true) return full;
+      const elMatch = (attrsStr || '').match(/element-id\s*=\s*["']([^"']*)["']/i);
+      const newTok = issueDiagramTagToken({
+        tagType: normalizeShapeType(tagName.toLowerCase()),
+        elementId: elMatch ? elMatch[1] : '',
+        sourcePage: meta.sourcePage || '/'
+      });
+      if (tokMatch) {
+        const patched = attrsStr.replace(/action-token-id\s*=\s*["'][^"']*["']/i, `action-token-id="${newTok}"`);
+        return `<${tagName}${patched}${slash ? ' /' : ''}>`;
+      }
+      return `<${tagName}${attrsStr} action-token-id="${newTok}"${slash ? ' /' : ''}>`;
+    });
   }
 
   /**
@@ -1362,11 +1490,18 @@
     card.innerHTML = `
       <div class="dpg-diagram-toolbar">
         <div class="dpg-diagram-title">
-          <i class="ri-shape-2-line" style="color:#38bdf8;"></i>
-          <span>${escapeHtml(spec.title || 'DPGNotes Block Diagram')}</span>
+          <i class="ri-shape-2-line" style="color:#38bdf8; flex-shrink:0;"></i>
+          <span class="dpg-diagram-title-text">${escapeHtml(spec.title || 'DPGNotes Block Diagram')}</span>
           <span id="${badgeId}" class="dpg-token-badge">${tokens.length ? 'Verifying Tag...' : 'Draft Block'}</span>
         </div>
         <div class="dpg-diagram-actions">
+          <div class="dpg-diag-pan-controls" title="Drag diagram or use arrows to move Left / Right / Up / Down">
+            <button type="button" class="dpg-pan-btn" data-pan="left" aria-label="Move Left"><i class="ri-arrow-left-s-line"></i></button>
+            <button type="button" class="dpg-pan-btn" data-pan="up" aria-label="Move Up"><i class="ri-arrow-up-s-line"></i></button>
+            <button type="button" class="dpg-pan-btn" data-pan="down" aria-label="Move Down"><i class="ri-arrow-down-s-line"></i></button>
+            <button type="button" class="dpg-pan-btn" data-pan="right" aria-label="Move Right"><i class="ri-arrow-right-s-line"></i></button>
+            <button type="button" class="dpg-pan-btn" data-pan="center" aria-label="Reset Center" title="Reset View"><i class="ri-focus-3-line"></i></button>
+          </div>
           <button type="button" class="dpg-diag-btn" data-action="png"><i class="ri-download-2-line"></i> PNG</button>
         </div>
       </div>
@@ -1380,6 +1515,7 @@
 
     const stage = card.querySelector('.dpg-diagram-stage');
     const canvas = card.querySelector('canvas');
+    const panControls = card.querySelector('.dpg-diag-pan-controls');
 
     let lastRenderedWidth = 0;
     let rafPending = 0;
@@ -1387,7 +1523,7 @@
       const w = Math.round(stage.clientWidth || card.clientWidth || 720);
       if (w <= 0 || w === lastRenderedWidth) return;
       lastRenderedWidth = w;
-      renderDiagramToCanvas(canvas, spec, w);
+      renderDiagramToCanvas(canvas, spec, w, stage, panControls);
     };
     redraw();
 
@@ -1398,6 +1534,51 @@
       });
       ro.observe(stage);
     }
+
+    // 2-Axis Drag-to-Pan & Directional Pan Controls (Left / Right / Up / Down)
+    let dragActive = false;
+    let startX = 0, startY = 0, startSL = 0, startST = 0;
+    stage.addEventListener('pointerdown', (e) => {
+      if (!stage.classList.contains('is-pannable')) return;
+      dragActive = true;
+      stage.classList.add('is-dragging');
+      startX = e.clientX;
+      startY = e.clientY;
+      startSL = stage.scrollLeft;
+      startST = stage.scrollTop;
+      if (stage.setPointerCapture) {
+        try { stage.setPointerCapture(e.pointerId); } catch (_) {}
+      }
+    });
+    stage.addEventListener('pointermove', (e) => {
+      if (!dragActive) return;
+      stage.scrollLeft = startSL - (e.clientX - startX);
+      stage.scrollTop = startST - (e.clientY - startY);
+    });
+    const endDrag = () => {
+      dragActive = false;
+      stage.classList.remove('is-dragging');
+    };
+    stage.addEventListener('pointerup', endDrag);
+    stage.addEventListener('pointercancel', endDrag);
+
+    card.querySelectorAll('.dpg-pan-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const dir = btn.getAttribute('data-pan');
+        const step = 90;
+        if (dir === 'left') stage.scrollBy({ left: -step, behavior: 'smooth' });
+        else if (dir === 'right') stage.scrollBy({ left: step, behavior: 'smooth' });
+        else if (dir === 'up') stage.scrollBy({ top: -step, behavior: 'smooth' });
+        else if (dir === 'down') stage.scrollBy({ top: step, behavior: 'smooth' });
+        else if (dir === 'center') {
+          stage.scrollTo({
+            left: Math.max(0, (canvas.offsetWidth - stage.clientWidth) / 2),
+            top: Math.max(0, (canvas.offsetHeight - stage.clientHeight) / 2),
+            behavior: 'smooth'
+          });
+        }
+      });
+    });
 
     card.querySelector('[data-action="png"]').addEventListener('click', () => {
       const a = document.createElement('a');
@@ -1612,6 +1793,8 @@
     mountAll,
     verifyActionTokens,
     issueDiagramTagToken,
+    crawlPublishedDocTokens,
+    provisionOrphanTagsClientSide,
     insertQuickDiagramTag,
     renderQuickButtonsHtml
   };

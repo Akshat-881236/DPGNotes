@@ -1511,6 +1511,11 @@
           updatedAt: new Date().toISOString()
         };
         if (isEnc) {
+          if (window.DPGDiagramEngine && typeof window.DPGDiagramEngine.provisionOrphanTagsClientSide === 'function') {
+            practicalsList.forEach(p => {
+              if (p && p.code) p.code = window.DPGDiagramEngine.provisionOrphanTagsClientSide(p.code, { sourcePage: window.location.pathname });
+            });
+          }
           const { encryptedData, salt, passHash } = await encryptPayload({
             practicals: practicalsList,
             pdfUrl: pdfUrl || null
@@ -1532,6 +1537,12 @@
         }
         const docRef = window.solDoc(window.solDb, "practical_solutions", contribUid, "solutions", solutionId);
         await window.solSetDoc(docRef, payloadToStore);
+        if (!isEnc && window.DPGDiagramEngine && typeof window.DPGDiagramEngine.crawlPublishedDocTokens === 'function') {
+          await Promise.race([
+            window.DPGDiagramEngine.crawlPublishedDocTokens({ docType: 'practical', docId: solutionId, contributorUid: contribUid }),
+            new Promise(r => setTimeout(r, 3200))
+          ]).catch(() => {});
+        }
         if (window.DPGAnalyticsSync && typeof window.DPGAnalyticsSync.invalidateCache === 'function') {
           window.DPGAnalyticsSync.invalidateCache('serp_full_catalog_v1');
           window.DPGAnalyticsSync.invalidateCache('home_academic_catalog_v1');

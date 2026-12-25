@@ -4,6 +4,7 @@ const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
 const engine = require('../public/dpg-diagram-engine');
+const diagramTags = require('../backend/utils/diagram_tags');
 
 let passed = 0;
 function test(name, fn) {
@@ -65,9 +66,10 @@ test('parseCustomDiagramMarkup parses shapes, directional arrows, ports, colors,
   const edgeGap = (layout.placed.get('blk_env').cx - layout.placed.get('blk_env').w / 2) - (layout.placed.get('blk_agent').cx + layout.placed.get('blk_agent').w / 2);
   assert.ok(edgeGap >= 115, `Agent <-> Environment horizontal clearance (${edgeGap}px) must avoid label clipping`);
 
-  const mobileLayout = engine.computeDiagramLayout(spec, 360);
-  assert.strictEqual(mobileLayout.orientation, 'vertical', 'Mobile viewport (<520px) must reflow multi-column diagram vertically');
-  assert.ok(mobileLayout.placed.get('blk_env').cy > mobileLayout.placed.get('blk_agent').cy, 'Mobile vertical layout stacks Environment below Agent');
+  const smallLayout = engine.computeDiagramLayout(spec, 300);
+  assert.strictEqual(smallLayout.isPannable, true, 'Narrow viewport (<600px) must activate movable pannable 2D canvas instead of clipping');
+  assert.ok(smallLayout.logicalW >= 540, 'Movable canvas must preserve unclipped diagram width');
+  assert.ok(smallLayout.placed.get('blk_knowledge').cx - smallLayout.placed.get('blk_knowledge').w / 2 >= 20, 'Leftmost box must have clean inner margin without cropping');
 });
 
 test('User area and arrow-length attributes scale node dimensions & spacing proportionally', () => {
@@ -89,6 +91,43 @@ test('Diagram cards omit unnecessary technical spec tables below rendered canvas
   const jsSrc = fs.readFileSync(path.join(__dirname, '..', 'public', 'dpg-diagram-engine.js'), 'utf8');
   assert.ok(!jsSrc.includes('dpg-topology-table'), 'Should not render unnecessary technical table below diagram');
   assert.ok(!jsSrc.includes('data-action="topology"'), 'Should not show Specs table toggle button');
+});
+
+test('Backend orphan tag-ID crawler stamps unverified / plugin tags and generates Firestore token records', () => {
+  const pluginMarkup = `
+    <dpg-diagram title="Plugin Output" bg="#f4efe0">
+      <Rectangle element-id="a" destination-block-id="b" bg="#fbd8bf">Start</Rectangle>
+      <Oval element-id="b" action-token-id="fake_unregistered_tok" bg="#93b9e6">Core</Oval>
+      <Arrow element-id="a" destination-block-id="b">Next</Arrow>
+    </dpg-diagram>
+  `;
+  const validSet = new Set();
+  const minted = [];
+  const res = diagramTags.crawlAndStampMarkup(pluginMarkup, validSet, {
+    contributorUid: 'uid_test_123',
+    sourceDocType: 'quiz',
+    sourceDocId: 'qz_abc'
+  }, minted);
+
+  assert.strictEqual(res.changed, true);
+  assert.strictEqual(minted.length, 4, 'All 4 orphaned tags (dpg-diagram, Rectangle, Oval with fake token, Arrow) must receive minted Firestore tokens');
+  assert.ok(minted.every((r) => r.tokenId.startsWith('dpgdt_uidtest1_') && r.status === 'verified' && r.provisionedByCrawler === true));
+  const parsedBack = diagramTags.extractDiagramTokenIds(res.updatedMarkup);
+  assert.strictEqual(parsedBack.length, 4);
+  assert.ok(!parsedBack.includes('fake_unregistered_tok'));
+});
+
+test('All 3 generators hook post-publish orphan tag-ID crawler', () => {
+  const pubDir = path.join(__dirname, '..', 'public');
+  const generators = [
+    'AssignmentSolution/generate.html',
+    'PracticalSolution/generate.html',
+    'Quizes/quiz-generator.html'
+  ];
+  for (const g of generators) {
+    const html = fs.readFileSync(path.join(pubDir, g), 'utf8');
+    assert.ok(html.includes('crawlPublishedDocTokens'), `${g} must call crawlPublishedDocTokens after publish`);
+  }
 });
 
 test('All generators, viewers, quiz engine, and overview docs wire dpg-diagram-engine.js & Mermaid', () => {

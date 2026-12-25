@@ -2904,6 +2904,12 @@
           cacheQuizShareToken(targetOwnerUid, quizId, shareToken);
         }
         await batch.commit();
+        if (window.DPGDiagramEngine && typeof window.DPGDiagramEngine.crawlPublishedDocTokens === 'function') {
+          await Promise.race([
+            window.DPGDiagramEngine.crawlPublishedDocTokens({ docType: 'quiz', docId: quizId, contributorUid: targetOwnerUid }),
+            new Promise(r => setTimeout(r, 3200))
+          ]).catch(() => {});
+        }
         if (window.DPGAnalyticsSync && typeof window.DPGAnalyticsSync.invalidateCache === 'function') {
           window.DPGAnalyticsSync.invalidateCache('quiz_directory_published_v1');
           window.DPGAnalyticsSync.invalidateCache('serp_full_catalog_v1');
