@@ -1049,19 +1049,19 @@
     if (hasExplicitCoords) {
       logicalW = Math.round(Math.max(460, availW, ...nodes.map((n) => {
         const dim = sizedDims.get(n.elementId) || { w: 140, h: 56 };
-        const px = n.x <= 100 ? (n.x / 100) * availW : n.x;
+        const px = Number(n.x) || 0;
         return px + dim.w / 2 + 40;
       })));
       logicalH = Math.round(Math.max(320, ...nodes.map((n) => {
         const dim = sizedDims.get(n.elementId) || { w: 140, h: 56 };
-        const py = n.y <= 100 ? (n.y / 100) * 420 : n.y;
+        const py = Number(n.y) || 0;
         return py + dim.h / 2 + 44;
       })));
       isPannable = logicalW > availW + 4 || logicalH > 680;
       nodes.forEach((n, idx) => {
         const dim = sizedDims.get(n.elementId);
-        const cx = n.x <= 100 ? (n.x / 100) * availW : n.x;
-        const cy = n.y <= 100 ? (n.y / 100) * 420 : n.y;
+        const cx = Number(n.x) || 0;
+        const cy = Number(n.y) || 0;
         const fill = n.bg || defaultBgMap[n.shape] || '#e2e8f0';
         placed.set(n.elementId, { ...n, cx, cy, w: dim.w, h: dim.h, fill, fontColor: n.fontColor || pickContrastTextColor(fill), stroke: n.borderColor || '#6b7280', fontSize: baseFontSize, index: idx });
       });
@@ -2462,6 +2462,9 @@
     preFormatRichMarkup,
     parseCustomDiagramMarkup,
     computeDiagramLayout,
+    computeNodeDimensions,
+    drawShapePrimitive,
+    drawConnectorEdge,
     renderDiagramToCanvas,
     mountAll,
     verifyActionTokens,

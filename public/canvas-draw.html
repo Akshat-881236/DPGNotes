@@ -260,7 +260,8 @@
   <main class="cd-workspace">
     <!-- LEFT: Tools & Properties -->
     <aside class="cd-panel">
-      <h3><i class="ri-shape-2-line"></i> Shapes &amp; Multimedia</h3>
+      <h3><i class="ri-shape-2-line"></i> Paint &amp; Shape Tools</h3>
+      <button type="button" class="cd-tool-btn active" id="btnSelectTool" style="width:100%; justify-content:center;"><i class="ri-cursor-line"></i> Select / Move / Resize</button>
       <div class="cd-tool-grid" id="shapeButtons">
         <button type="button" class="cd-tool-btn" data-add-shape="Rectangle"><i class="ri-rectangle-line"></i> Rectangle</button>
         <button type="button" class="cd-tool-btn" data-add-shape="RoundedRect"><i class="ri-checkbox-blank-line"></i> Rounded</button>
@@ -303,6 +304,16 @@
       <div class="cd-field">
         <label>Sublabel (Optional)</label>
         <input type="text" id="propSublabel" class="cd-input" placeholder="e.g. d_model = 512" />
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+        <div class="cd-field">
+          <label>Width (px)</label>
+          <input type="number" id="propWidth" class="cd-input" min="60" max="600" placeholder="Auto" />
+        </div>
+        <div class="cd-field">
+          <label>Height (px)</label>
+          <input type="number" id="propHeight" class="cd-input" min="40" max="400" placeholder="Auto" />
+        </div>
       </div>
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
         <div class="cd-field">
@@ -400,6 +411,9 @@
 
       let activeSlideIdx = 0;
       let selectedNodeId = 'blk_a';
+      let activeDrawShape = null;
+      let paintDrag = null;
+      let resizeState = null;
       let connectMode = false;
       let connectFromId = null;
       let draggingId = null;
@@ -412,11 +426,26 @@
       const slideSelect = document.getElementById('slideSelect');
       const propLabel = document.getElementById('propLabel');
       const propSublabel = document.getElementById('propSublabel');
+      const propWidth = document.getElementById('propWidth');
+      const propHeight = document.getElementById('propHeight');
       const propBg = document.getElementById('propBg');
       const propLineStyle = document.getElementById('propLineStyle');
       const propMediaUrl = document.getElementById('propMediaUrl');
 
       const getSlide = () => slides[activeSlideIdx];
+
+      function getNodeSize(n) {
+        if (n.width && n.height) return { w: Number(n.width), h: Number(n.height) };
+        if (window.DPGDiagramEngine && typeof window.DPGDiagramEngine.computeNodeDimensions === 'function') {
+          const d = window.DPGDiagramEngine.computeNodeDimensions({
+            ...n,
+            width: n.width || null,
+            height: n.height || null
+          }, 14.5, ctx);
+          return { w: n.width ? Number(n.width) : d.w, h: n.height ? Number(n.height) : d.h };
+        }
+        return { w: Number(n.width) || 134, h: Number(n.height) || 56 };
+      }
 
       function syncSlideDropdown() {
         slideSelect.innerHTML = slides.map((s, i) => `<option value="${i}">Slide ${i + 1}</option>`).join('');
@@ -426,8 +455,11 @@
       function syncPropsPanel() {
         const node = getSlide().nodes.find((n) => n.elementId === selectedNodeId);
         if (!node) return;
+        const dim = getNodeSize(node);
         propLabel.value = node.label || '';
         propSublabel.value = node.sublabel || '';
+        propWidth.value = node.width ? Math.round(node.width) : Math.round(dim.w);
+        propHeight.value = node.height ? Math.round(node.height) : Math.round(dim.h);
         propBg.value = /^#[0-9a-fA-F]{6}$/.test(node.bg || '') ? node.bg : '#bfe4ee';
         propLineStyle.value = node.lineStyle || 'solid';
         propMediaUrl.value = node.video || node.audio || node.img || '';
@@ -438,8 +470,9 @@
           const mediaAttrs = n.video ? ` video="${n.video}"` : n.audio ? ` audio="${n.audio}"` : n.img ? ` img="${n.img}"` : '';
           const subAttr = n.sublabel ? ` sublabel="${n.sublabel.replace(/"/g, '&quot;')}"` : '';
           const lsAttr = n.lineStyle && n.lineStyle !== 'solid' ? ` line-style="${n.lineStyle}"` : '';
+          const sizeAttrs = (n.width && n.height) ? ` width="${Math.round(n.width)}" height="${Math.round(n.height)}"` : '';
           const coordAttrs = mode === 'mindmap' ? '' : ` x="${Math.round(n.x)}" y="${Math.round(n.y)}"`;
-          return `  <${n.shape} element-id="${n.elementId}"${coordAttrs} bg="${n.bg}" color="${n.color || '#0f172a'}"${subAttr}${lsAttr}${mediaAttrs}>${n.label}</${n.shape}>`;
+          return `  <${n.shape} element-id="${n.elementId}"${coordAttrs}${sizeAttrs} bg="${n.bg}" color="${n.color || '#0f172a'}"${subAttr}${lsAttr}${mediaAttrs}>${n.label}</${n.shape}>`;
         });
         const edgeLines = slide.edges.map((e) => {
           const tag = e.arrowType === 'orthogonal-down' ? 'ArrToDown' : e.arrowType === 'orthogonal-up' ? 'ArrToUp' : 'Arrow';
@@ -470,6 +503,21 @@
         window.DPGDiagramEngine.mountAll(livePreview);
       }
 
+      function getResizeHandles(node) {
+        const dim = getNodeSize(node);
+        const hw = dim.w / 2, hh = dim.h / 2;
+        return [
+          { id: 'nw', x: node.x - hw, y: node.y - hh },
+          { id: 'n',  x: node.x,      y: node.y - hh },
+          { id: 'ne', x: node.x + hw, y: node.y - hh },
+          { id: 'e',  x: node.x + hw, y: node.y },
+          { id: 'se', x: node.x + hw, y: node.y + hh },
+          { id: 's',  x: node.x,      y: node.y + hh },
+          { id: 'sw', x: node.x - hw, y: node.y + hh },
+          { id: 'w',  x: node.x - hw, y: node.y }
+        ];
+      }
+
       function drawEditorCanvas() {
         const s = getSlide();
         ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -486,48 +534,88 @@
           ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(canvas.width, gy); ctx.stroke();
         }
 
-        const nodeMap = new Map(s.nodes.map((n) => [n.elementId, n]));
-        s.edges.forEach((e) => {
-          const a = nodeMap.get(e.fromId);
-          const b = nodeMap.get(e.toId);
-          if (!a || !b) return;
-          ctx.save();
-          ctx.strokeStyle = '#475569';
-          ctx.lineWidth = 2.2;
-          if (e.arrowType === 'dashed') ctx.setLineDash([7, 5]);
-          else if (e.arrowType === 'dotted') ctx.setLineDash([2, 5]);
-          ctx.beginPath();
-          ctx.moveTo(a.x, a.y);
-          ctx.lineTo(b.x, b.y);
-          ctx.stroke();
-          ctx.restore();
-        });
-
+        const engine = window.DPGDiagramEngine;
+        const placedMap = new Map();
         s.nodes.forEach((n) => {
-          const w = 134, h = 56;
-          const x = n.x - w / 2, y = n.y - h / 2;
-          ctx.save();
-          ctx.fillStyle = n.bg || '#bfe4ee';
-          ctx.strokeStyle = n.elementId === selectedNodeId ? '#6366f1' : '#475569';
-          ctx.lineWidth = n.elementId === selectedNodeId ? 3.2 : 2;
-          if (n.lineStyle === 'dashed') ctx.setLineDash([6, 4]);
-          else if (n.lineStyle === 'dotted') ctx.setLineDash([2, 4]);
-          ctx.beginPath();
-          if (n.shape === 'Oval' || n.shape === 'Circle') {
-            ctx.ellipse(n.x, n.y, w / 2, h / 2, 0, 0, Math.PI * 2);
-          } else {
-            ctx.roundRect(x, y, w, h, n.shape === 'RoundedRect' ? 14 : 5);
-          }
-          ctx.fill();
-          ctx.stroke();
-          ctx.restore();
-
-          ctx.fillStyle = n.color || '#0f172a';
-          ctx.font = "600 13px 'Outfit', sans-serif";
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.fillText(n.label || n.elementId, n.x, n.y, w - 16);
+          const dim = getNodeSize(n);
+          placedMap.set(n.elementId, {
+            ...n,
+            cx: n.x,
+            cy: n.y,
+            w: dim.w,
+            h: dim.h,
+            fill: n.bg || '#bfe4ee',
+            fontColor: n.color || '#0f172a',
+            stroke: n.elementId === selectedNodeId ? '#6366f1' : '#6b7280',
+            strokeWidth: n.elementId === selectedNodeId ? 3 : 2.2,
+            fontSize: 14
+          });
         });
+
+        // Draw connectors using exact DPGDiagramEngine geometry
+        s.edges.forEach((e) => {
+          const a = placedMap.get(e.fromId);
+          const b = placedMap.get(e.toId);
+          if (!a || !b) return;
+          if (engine && typeof engine.drawConnectorEdge === 'function') {
+            engine.drawConnectorEdge(ctx, e, a, b, 0, 1, '#0f172a', { orientation: 'explicit', edgeFontSize: 13 });
+          }
+        });
+
+        // Draw shapes using exact DPGDiagramEngine primitives
+        placedMap.forEach((placedNode) => {
+          if (engine && typeof engine.drawShapePrimitive === 'function') {
+            engine.drawShapePrimitive(ctx, placedNode, { onMediaLoad: () => drawEditorCanvas() });
+          }
+        });
+
+        // Draw selection box & 8 resize handles on selected node
+        const selNode = s.nodes.find((n) => n.elementId === selectedNodeId);
+        if (selNode) {
+          const dim = getNodeSize(selNode);
+          ctx.save();
+          ctx.strokeStyle = '#6366f1';
+          ctx.lineWidth = 1.4;
+          ctx.setLineDash([4, 3]);
+          ctx.strokeRect(selNode.x - dim.w / 2 - 4, selNode.y - dim.h / 2 - 4, dim.w + 8, dim.h + 8);
+          ctx.setLineDash([]);
+          getResizeHandles(selNode).forEach((h) => {
+            ctx.fillStyle = '#ffffff';
+            ctx.strokeStyle = '#6366f1';
+            ctx.lineWidth = 2;
+            ctx.fillRect(h.x - 4.5, h.y - 4.5, 9, 9);
+            ctx.strokeRect(h.x - 4.5, h.y - 4.5, 9, 9);
+          });
+          ctx.restore();
+        }
+
+        // Paint-mode rubber-band preview while dragging a new shape
+        if (paintDrag && activeDrawShape) {
+          const rx = Math.min(paintDrag.startX, paintDrag.curX);
+          const ry = Math.min(paintDrag.startY, paintDrag.curY);
+          const rw = Math.max(20, Math.abs(paintDrag.curX - paintDrag.startX));
+          const rh = Math.max(20, Math.abs(paintDrag.curY - paintDrag.startY));
+          ctx.save();
+          ctx.strokeStyle = '#38bdf8';
+          ctx.fillStyle = 'rgba(56, 189, 248, 0.16)';
+          ctx.lineWidth = 2;
+          ctx.setLineDash([5, 4]);
+          ctx.fillRect(rx, ry, rw, rh);
+          ctx.strokeRect(rx, ry, rw, rh);
+          ctx.restore();
+        }
+      }
+
+      function setActiveTool(shapeOrNull) {
+        activeDrawShape = shapeOrNull;
+        document.getElementById('btnSelectTool').classList.toggle('active', !shapeOrNull);
+        document.querySelectorAll('#shapeButtons [data-add-shape]').forEach((b) => {
+          b.classList.toggle('active', b.getAttribute('data-add-shape') === shapeOrNull);
+        });
+        canvas.style.cursor = shapeOrNull ? 'crosshair' : 'default';
+        document.getElementById('canvasHint').innerHTML = shapeOrNull
+          ? `<strong>Paint Mode (${shapeOrNull}):</strong> Click &amp; drag on the canvas to draw a ${shapeOrNull} at your chosen size.`
+          : 'Click any node to move or drag its 8 handles to resize. Select a shape on the left to draw directly like Paint.';
       }
 
       function refreshAll() {
@@ -535,36 +623,28 @@
         generateGhtmlCode();
       }
 
+      document.getElementById('btnSelectTool').addEventListener('click', () => {
+        connectMode = false;
+        document.getElementById('btnConnectMode').classList.remove('active');
+        setActiveTool(null);
+      });
+
       document.getElementById('shapeButtons').addEventListener('click', (e) => {
         const btn = e.target.closest('[data-add-shape]');
         if (!btn) return;
-        const shape = btn.getAttribute('data-add-shape');
-        const id = `blk_${Date.now().toString(36).slice(-4)}`;
-        const count = getSlide().nodes.length;
-        getSlide().nodes.push({
-          elementId: id,
-          shape,
-          label: `${shape} ${count + 1}`,
-          sublabel: '',
-          bg: shape === 'Oval' ? '#93b9e6' : shape === 'Hexagon' ? '#cee6b8' : '#bfe4ee',
-          color: '#0f172a',
-          x: 150 + (count % 4) * 180,
-          y: 110 + Math.floor(count / 4) * 110,
-          lineStyle: 'solid',
-          img: '', audio: '', video: ''
-        });
-        selectedNodeId = id;
-        syncPropsPanel();
-        refreshAll();
+        connectMode = false;
+        document.getElementById('btnConnectMode').classList.remove('active');
+        setActiveTool(btn.getAttribute('data-add-shape'));
       });
 
       document.getElementById('btnConnectMode').addEventListener('click', () => {
         connectMode = !connectMode;
         connectFromId = null;
+        if (connectMode) setActiveTool(null);
         document.getElementById('btnConnectMode').classList.toggle('active', connectMode);
         document.getElementById('canvasHint').innerHTML = connectMode
           ? '<strong>Connect Mode Active:</strong> Click the <em>source</em> node, then click the <em>destination</em> node.'
-          : 'Click any shape on the left to add it. Drag nodes directly on the canvas to position them, or click <strong>Connect Two Nodes</strong> to draw edges.';
+          : 'Click any node to move or drag its 8 handles to resize. Select a shape on the left to draw directly like Paint.';
       });
 
       document.getElementById('btnDeleteSelected').addEventListener('click', () => {
@@ -577,12 +657,16 @@
         refreshAll();
       });
 
-      [propLabel, propSublabel, propBg, propLineStyle, propMediaUrl].forEach((el) => {
+      [propLabel, propSublabel, propWidth, propHeight, propBg, propLineStyle, propMediaUrl].forEach((el) => {
         el.addEventListener('input', () => {
           const node = getSlide().nodes.find((n) => n.elementId === selectedNodeId);
           if (!node) return;
           node.label = propLabel.value;
           node.sublabel = propSublabel.value;
+          const wVal = Number(propWidth.value);
+          const hVal = Number(propHeight.value);
+          if (isFinite(wVal) && wVal >= 50) node.width = wVal;
+          if (isFinite(hVal) && hVal >= 36) node.height = hVal;
           node.bg = propBg.value;
           node.lineStyle = propLineStyle.value;
           const url = propMediaUrl.value.trim();
@@ -599,12 +683,51 @@
         document.getElementById(id).addEventListener('change', generateGhtmlCode);
       });
 
-      canvas.addEventListener('pointerdown', (e) => {
+      function getCanvasPoint(e) {
         const rect = canvas.getBoundingClientRect();
-        const x = ((e.clientX - rect.left) / rect.width) * canvas.width;
-        const y = ((e.clientY - rect.top) / rect.height) * canvas.height;
-        const hit = [...getSlide().nodes].reverse().find((n) => Math.abs(x - n.x) <= 68 && Math.abs(y - n.y) <= 28);
-        if (!hit) return;
+        return {
+          x: ((e.clientX - rect.left) / rect.width) * canvas.width,
+          y: ((e.clientY - rect.top) / rect.height) * canvas.height
+        };
+      }
+
+      canvas.addEventListener('pointerdown', (e) => {
+        const pt = getCanvasPoint(e);
+
+        if (activeDrawShape && !connectMode) {
+          paintDrag = { startX: pt.x, startY: pt.y, curX: pt.x, curY: pt.y };
+          return;
+        }
+
+        // Check resize handles on currently selected node first
+        const selNode = getSlide().nodes.find((n) => n.elementId === selectedNodeId);
+        if (selNode && !connectMode) {
+          const hHit = getResizeHandles(selNode).find((h) => Math.abs(pt.x - h.x) <= 8 && Math.abs(pt.y - h.y) <= 8);
+          if (hHit) {
+            const dim = getNodeSize(selNode);
+            resizeState = {
+              nodeId: selNode.elementId,
+              handle: hHit.id,
+              origX: selNode.x,
+              origY: selNode.y,
+              origW: dim.w,
+              origH: dim.h,
+              startX: pt.x,
+              startY: pt.y
+            };
+            return;
+          }
+        }
+
+        const hit = [...getSlide().nodes].reverse().find((n) => {
+          const dim = getNodeSize(n);
+          return Math.abs(pt.x - n.x) <= dim.w / 2 && Math.abs(pt.y - n.y) <= dim.h / 2;
+        });
+        if (!hit) {
+          selectedNodeId = null;
+          drawEditorCanvas();
+          return;
+        }
 
         if (connectMode) {
           if (!connectFromId) {
@@ -628,26 +751,86 @@
 
         selectedNodeId = hit.elementId;
         draggingId = hit.elementId;
-        dragOffX = x - hit.x;
-        dragOffY = y - hit.y;
+        dragOffX = pt.x - hit.x;
+        dragOffY = pt.y - hit.y;
         syncPropsPanel();
         drawEditorCanvas();
       });
 
       canvas.addEventListener('pointermove', (e) => {
+        const pt = getCanvasPoint(e);
+        if (paintDrag) {
+          paintDrag.curX = pt.x;
+          paintDrag.curY = pt.y;
+          drawEditorCanvas();
+          return;
+        }
+        if (resizeState) {
+          const node = getSlide().nodes.find((n) => n.elementId === resizeState.nodeId);
+          if (!node) return;
+          const dx = pt.x - resizeState.startX;
+          const dy = pt.y - resizeState.startY;
+          let newW = resizeState.origW, newH = resizeState.origH;
+          let newX = resizeState.origX, newY = resizeState.origY;
+          if (resizeState.handle.includes('e')) { newW = Math.max(60, resizeState.origW + dx); newX = resizeState.origX + (newW - resizeState.origW) / 2; }
+          if (resizeState.handle.includes('w')) { newW = Math.max(60, resizeState.origW - dx); newX = resizeState.origX - (newW - resizeState.origW) / 2; }
+          if (resizeState.handle.includes('s')) { newH = Math.max(40, resizeState.origH + dy); newY = resizeState.origY + (newH - resizeState.origH) / 2; }
+          if (resizeState.handle.includes('n')) { newH = Math.max(40, resizeState.origH - dy); newY = resizeState.origY - (newH - resizeState.origH) / 2; }
+          node.width = Math.round(newW);
+          node.height = Math.round(newH);
+          node.x = Math.round(newX);
+          node.y = Math.round(newY);
+          syncPropsPanel();
+          drawEditorCanvas();
+          return;
+        }
         if (!draggingId) return;
-        const rect = canvas.getBoundingClientRect();
-        const x = ((e.clientX - rect.left) / rect.width) * canvas.width;
-        const y = ((e.clientY - rect.top) / rect.height) * canvas.height;
         const node = getSlide().nodes.find((n) => n.elementId === draggingId);
         if (node) {
-          node.x = Math.max(75, Math.min(canvas.width - 75, x - dragOffX));
-          node.y = Math.max(40, Math.min(canvas.height - 40, y - dragOffY));
+          const dim = getNodeSize(node);
+          node.x = Math.max(dim.w / 2 + 8, Math.min(canvas.width - dim.w / 2 - 8, pt.x - dragOffX));
+          node.y = Math.max(dim.h / 2 + 8, Math.min(canvas.height - dim.h / 2 - 8, pt.y - dragOffY));
           drawEditorCanvas();
         }
       });
 
       window.addEventListener('pointerup', () => {
+        if (paintDrag && activeDrawShape) {
+          const rw = Math.abs(paintDrag.curX - paintDrag.startX);
+          const rh = Math.abs(paintDrag.curY - paintDrag.startY);
+          const isClick = rw < 18 && rh < 18;
+          const w = isClick ? 140 : Math.max(64, Math.round(rw));
+          const h = isClick ? 58 : Math.max(44, Math.round(rh));
+          const cx = isClick ? paintDrag.startX : (paintDrag.startX + paintDrag.curX) / 2;
+          const cy = isClick ? paintDrag.startY : (paintDrag.startY + paintDrag.curY) / 2;
+          const shape = activeDrawShape;
+          const id = `blk_${Date.now().toString(36).slice(-4)}`;
+          const count = getSlide().nodes.length;
+          getSlide().nodes.push({
+            elementId: id,
+            shape,
+            label: `${shape} ${count + 1}`,
+            sublabel: '',
+            width: w,
+            height: h,
+            bg: shape === 'Oval' ? '#93b9e6' : shape === 'Hexagon' ? '#cee6b8' : '#bfe4ee',
+            color: '#0f172a',
+            x: Math.round(cx),
+            y: Math.round(cy),
+            lineStyle: 'solid',
+            img: '', audio: '', video: ''
+          });
+          selectedNodeId = id;
+          paintDrag = null;
+          syncPropsPanel();
+          refreshAll();
+          return;
+        }
+        if (resizeState) {
+          resizeState = null;
+          generateGhtmlCode();
+          return;
+        }
         if (draggingId) {
           draggingId = null;
           generateGhtmlCode();
@@ -701,6 +884,8 @@
               color: n.fontColor || '#0f172a',
               x: isFinite(n.x) && n.x !== null ? n.x : 150 + (ni % 4) * 180,
               y: isFinite(n.y) && n.y !== null ? n.y : 110 + Math.floor(ni / 4) * 110,
+              width: isFinite(n.width) && n.width ? n.width : null,
+              height: isFinite(n.height) && n.height ? n.height : null,
               lineStyle: n.lineStyle || 'solid',
               img: n.img || '',
               audio: n.audio || '',
