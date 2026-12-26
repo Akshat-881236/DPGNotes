@@ -1520,7 +1520,8 @@
         ctx.font = "700 11px 'Outfit', sans-serif";
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(String(mm.totalChildren), cx, y - 1.5);
+        const hiddenCount = mm.expanded ? 0 : mm.totalChildren;
+        ctx.fillText(String(hiddenCount), cx, y - 1.5);
         ctx.restore();
 
         const btnX = x + w + 2;
@@ -2374,6 +2375,31 @@
         `  <Arrow id="tag_obs_${uniq}" element-id="blk_env" destination-block-id="blk_agent" action-token-id="${tokA}" arrow-type="straight" arrow-length="175" inline-arrow-out-id="arr_obs_out" inline-arrow-in-id="arr_obs_in" noa-count="1">Observations and Experiences</Arrow>\n` +
         `  <ArrToUp id="tag_au_${uniq}" element-id="blk_goals" destination-block-id="blk_agent" action-token-id="${tokA}" arrow-type="orthogonal-up" arrow-length="105" bottom-arrow-in-id="arr_goal_out" inline-arrow-out-id="arr_goal_out" noa-count="1" />\n` +
         `</dpg-diagram>\n`;
+    } else if (kind === 'MindMap') {
+      const tokA = tokenId;
+      snippet = `\n<dpg-diagram id="mm_${uniq}" title="Dynamic Mind Map" bg="#f4efe0" direction="LR" mode="mindmap" action-token-id="${tokA}">\n` +
+        `  <Oval element-id="mm_root_${uniq}" action-token-id="${tokA}" bg="#93b9e6" color="#0f172a">Core Topic</Oval>\n` +
+        `  <RoundedRect element-id="mm_b1_${uniq}" action-token-id="${tokA}" bg="#bfe4ee" color="#0f172a">Branch 1</RoundedRect>\n` +
+        `  <RoundedRect element-id="mm_b2_${uniq}" action-token-id="${tokA}" bg="#cee6b8" color="#0f172a">Branch 2</RoundedRect>\n` +
+        `  <RoundedRect element-id="mm_b3_${uniq}" action-token-id="${tokA}" bg="#fbd8bf" color="#0f172a">Branch 3</RoundedRect>\n` +
+        `  <Arrow element-id="mm_root_${uniq}" destination-block-id="mm_b1_${uniq}" action-token-id="${tokA}"></Arrow>\n` +
+        `  <Arrow element-id="mm_root_${uniq}" destination-block-id="mm_b2_${uniq}" action-token-id="${tokA}"></Arrow>\n` +
+        `  <Arrow element-id="mm_root_${uniq}" destination-block-id="mm_b3_${uniq}" action-token-id="${tokA}"></Arrow>\n` +
+        `</dpg-diagram>\n`;
+    } else if (kind === 'Carousel') {
+      const tokA = tokenId;
+      snippet = `\n<dpg-diagram id="car_${uniq}" title="Multi-Slide Diagrams" bg="#f4efe0" autoplay="true" interval="7000" action-token-id="${tokA}">\n` +
+        `  <dpg-slide title="Slide 1: Overview">\n` +
+        `    <Oval element-id="s1_a_${uniq}" action-token-id="${tokA}" bg="#93b9e6">Input</Oval>\n` +
+        `    <Rectangle element-id="s1_b_${uniq}" action-token-id="${tokA}" bg="#bfe4ee">Process</Rectangle>\n` +
+        `    <Arrow element-id="s1_a_${uniq}" destination-block-id="s1_b_${uniq}" action-token-id="${tokA}"></Arrow>\n` +
+        `  </dpg-slide>\n` +
+        `  <dpg-slide title="Slide 2: Storage">\n` +
+        `    <Hexagon element-id="s2_a_${uniq}" action-token-id="${tokA}" bg="#fbd8bf">Engine</Hexagon>\n` +
+        `    <Cylinder element-id="s2_b_${uniq}" action-token-id="${tokA}" bg="#cfc6e3">Database</Cylinder>\n` +
+        `    <Arrow element-id="s2_a_${uniq}" destination-block-id="s2_b_${uniq}" action-token-id="${tokA}"></Arrow>\n` +
+        `  </dpg-slide>\n` +
+        `</dpg-diagram>\n`;
     } else if (kind === 'Arrow') {
       snippet = `<Arrow id="tag_${uniq}" element-id="${prevBlockId}" destination-block-id="${elementId}" action-token-id="${tokenId}" arrow-type="straight" arrow-length="130" inline-arrow-out-id="${arrowId}_out" inline-arrow-in-id="${arrowId}_in" noa-count="1">Flow Label</Arrow>`;
     } else if (kind === 'ArrToDown') {
@@ -2422,6 +2448,8 @@
         <button type="button" class="sol-palette-btn dpg-palette-diag-btn" style="color:#86efac; border-color:rgba(134,239,172,0.35); background:rgba(134,239,172,0.08);" onclick="window.insertDiagramQuickTag('${tId}', 'ArrToUp', '${cId}')" title="Insert Bottom-In Upward Orthogonal Arrow (<ArrToUp>)"><i class="ri-corner-right-up-line"></i> ArrToUp</button>
         <button type="button" class="sol-palette-btn dpg-palette-diag-btn" style="color:#f472b6; border-color:rgba(244,114,182,0.35); background:rgba(244,114,182,0.1);" onclick="window.insertDiagramQuickTag('${tId}', 'Mermaid', '${cId}')" title="Insert Mermaid Flowchart Block"><i class="ri-flow-chart"></i> Mermaid</button>
         <button type="button" class="sol-palette-btn dpg-palette-diag-btn" style="color:#a5b4fc; border-color:rgba(99,102,241,0.45); background:rgba(99,102,241,0.16);" onclick="window.insertDiagramQuickTag('${tId}', 'BlockPreset', '${cId}')" title="Insert Full Agent-Environment Block Diagram Preset"><i class="ri-layout-grid-line"></i> Block Preset</button>
+        <button type="button" class="sol-palette-btn dpg-palette-diag-btn" style="color:#34d399; border-color:rgba(16,185,129,0.45); background:rgba(16,185,129,0.14);" onclick="window.insertDiagramQuickTag('${tId}', 'MindMap', '${cId}')" title="Insert Dynamic Expandable Mind Map"><i class="ri-mind-map"></i> Mind Map</button>
+        <button type="button" class="sol-palette-btn dpg-palette-diag-btn" style="color:#fbbf24; border-color:rgba(245,158,11,0.45); background:rgba(245,158,11,0.14);" onclick="window.insertDiagramQuickTag('${tId}', 'Carousel', '${cId}')" title="Insert Multi-Slide Carousel Diagram"><i class="ri-slideshow-line"></i> Carousel</button>
         <a href="/canvas-draw.html" target="_blank" style="margin-left:auto; font-size:0.7rem; color:#34d399; text-decoration:none; display:inline-flex; align-items:center; gap:3px; font-weight:700;" title="Open Visual Canvas Draw Studio"><i class="ri-artboard-line"></i> Canvas Draw</a>
         <a href="/overview/index.html#module-13" target="_blank" style="font-size:0.7rem; color:#93c5fd; text-decoration:none; display:inline-flex; align-items:center; gap:3px;" title="Read Block Diagram Formatting Docs"><i class="ri-book-2-line"></i> Diagram Docs</a>
       </div>
