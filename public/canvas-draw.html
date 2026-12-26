@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>DPGNotes Canvas Draw Studio | GHTML Block Diagram &amp; Mind Map Builder</title>
-  <meta name="description" content="Interactive DPGNotes Canvas Draw Studio for verified contributors to visually draw block diagrams, dynamic mind maps, multimedia nodes, and export GHTML code." />
+  <meta name="description" content="Interactive DPGNotes Canvas Draw Studio for verified contributors to visually draw block diagrams, lines, dynamic mind maps, multimedia nodes, and export GHTML code." />
   <link rel="icon" type="image/png" href="/ANH.png" />
   <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Inter:wght@400;500;600;700&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
   <link href="https://cdn.jsdelivr.net/npm/remixicon@4.2.0/fonts/remixicon.css" rel="stylesheet" />
@@ -34,6 +34,7 @@
       --warn: #f59e0b;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { overflow-x: hidden; max-width: 100%; }
     body {
       font-family: 'Inter', system-ui, sans-serif;
       background: var(--bg);
@@ -42,14 +43,18 @@
       display: flex;
       flex-direction: column;
     }
+    /* Compact DPGNotes-style sticky header */
     .cd-nav {
+      position: sticky;
+      top: 0;
+      z-index: 900;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      flex-wrap: wrap;
       gap: 10px;
-      padding: 0.75rem 1.25rem;
-      background: var(--panel);
+      padding: 0.65rem 1.25rem;
+      background: rgba(15, 23, 42, 0.92);
+      backdrop-filter: blur(12px);
       border-bottom: 1px solid var(--border);
     }
     .cd-brand {
@@ -60,28 +65,31 @@
       text-decoration: none;
       font-family: 'Outfit', sans-serif;
       font-weight: 800;
-      font-size: 1.15rem;
+      font-size: 1.08rem;
+      white-space: nowrap;
     }
-    .cd-brand i { color: var(--accent); font-size: 1.35rem; }
+    .cd-brand i { color: var(--accent); font-size: 1.3rem; }
     .cd-nav-actions {
       display: flex;
       align-items: center;
       gap: 8px;
       flex-wrap: wrap;
+      justify-content: flex-end;
     }
     .cd-btn {
       background: var(--panel-alt);
       color: var(--text);
       border: 1px solid var(--border);
       border-radius: 8px;
-      padding: 6px 12px;
-      font-size: 0.82rem;
+      padding: 6px 11px;
+      font-size: 0.8rem;
       font-weight: 600;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       gap: 5px;
       text-decoration: none;
+      white-space: nowrap;
       transition: all 0.16s ease;
     }
     .cd-btn:hover { border-color: var(--accent); color: var(--accent); }
@@ -92,11 +100,13 @@
 
     .cd-workspace {
       display: grid;
-      grid-template-columns: 270px minmax(0, 1fr) 340px;
-      gap: 14px;
-      padding: 14px;
+      grid-template-columns: 268px minmax(0, 1fr) 330px;
+      gap: 12px;
+      padding: 12px;
       flex: 1;
       min-height: 0;
+      width: 100%;
+      max-width: 100%;
     }
     .cd-panel {
       background: var(--panel);
@@ -110,7 +120,7 @@
     }
     .cd-panel h3 {
       font-family: 'Outfit', sans-serif;
-      font-size: 0.9rem;
+      font-size: 0.84rem;
       text-transform: uppercase;
       letter-spacing: 0.05em;
       color: var(--accent);
@@ -131,7 +141,7 @@
       border: 1px solid var(--border);
       border-radius: 7px;
       padding: 6px 8px;
-      font-size: 0.76rem;
+      font-size: 0.75rem;
       font-weight: 600;
       cursor: pointer;
       display: flex;
@@ -141,7 +151,7 @@
     }
     .cd-tool-btn:hover, .cd-tool-btn.active {
       border-color: var(--accent);
-      background: rgba(56, 189, 248, 0.16);
+      background: rgba(56, 189, 248, 0.2);
       color: #fff;
     }
     .cd-field {
@@ -150,7 +160,7 @@
       gap: 4px;
     }
     .cd-field label {
-      font-size: 0.74rem;
+      font-size: 0.73rem;
       color: var(--muted);
       font-weight: 600;
     }
@@ -161,12 +171,12 @@
       border: 1px solid var(--border);
       border-radius: 7px;
       padding: 6px 9px;
-      font-size: 0.82rem;
+      font-size: 0.8rem;
       font-family: inherit;
     }
     .cd-textarea {
       font-family: 'Fira Code', monospace;
-      font-size: 0.75rem;
+      font-size: 0.74rem;
       line-height: 1.5;
       resize: vertical;
       min-height: 145px;
@@ -176,15 +186,16 @@
       border-radius: 10px;
       border: 1px solid var(--border);
       position: relative;
-      overflow: auto;
-      min-height: 440px;
-      flex: 1;
+      overflow: hidden;
+      width: 100%;
     }
     #drawCanvas {
       display: block;
       width: 100%;
-      height: 460px;
-      cursor: crosshair;
+      aspect-ratio: 900 / 460;
+      height: auto;
+      touch-action: none;
+      cursor: default;
     }
     .cd-hint {
       font-size: 0.75rem;
@@ -205,6 +216,16 @@
       border: 1px solid var(--border);
       border-radius: 10px;
       padding: 10px;
+      min-width: 0;
+    }
+    .cd-mm-box {
+      background: rgba(16, 185, 129, 0.08);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      border-radius: 9px;
+      padding: 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
     }
     .cd-auth-barrier {
       position: fixed;
@@ -227,6 +248,13 @@
     @media (max-width: 1080px) {
       .cd-workspace { grid-template-columns: 1fr; }
     }
+    @media (max-width: 600px) {
+      .cd-nav { padding: 0.55rem 0.85rem; }
+      .cd-brand span { font-size: 0.96rem; }
+      .cd-btn .nav-label { display: none; }
+      .cd-workspace { padding: 8px; gap: 10px; }
+      .cd-panel { padding: 10px; }
+    }
   </style>
 </head>
 <body>
@@ -246,22 +274,26 @@
   <nav class="cd-nav">
     <a href="/index.html" class="cd-brand">
       <i class="ri-artboard-2-fill"></i>
-      <span>DPGNotes <span style="color:var(--accent);">Canvas Draw Studio</span></span>
+      <span>DPGNotes <span style="color:var(--accent);">Canvas Draw</span></span>
     </a>
     <div class="cd-nav-actions">
-      <span class="cd-btn" id="contribStatusPill"><i class="ri-user-star-fill" style="color:var(--success);"></i> Verified Contributor</span>
-      <button type="button" class="cd-btn" id="btnPresetTransformer"><i class="ri-cpu-line"></i> Transformer Preset</button>
-      <button type="button" class="cd-btn" id="btnPresetMindmap"><i class="ri-mind-map"></i> Mind Map Preset</button>
-      <button type="button" class="cd-btn" id="btnPresetCarousel"><i class="ri-slideshow-line"></i> Multi-Slide Preset</button>
-      <a href="/AssignmentSolution/generate.html" class="cd-btn cd-btn-primary"><i class="ri-file-edit-line"></i> Assignment Generator</a>
+      <select id="presetSelect" class="cd-select" style="width:auto; max-width:170px;" aria-label="Load Preset">
+        <option value="">Load Preset...</option>
+        <option value="coupling">Loose vs Tight Coupling</option>
+        <option value="mindmap">AI &amp; Expert Mind Map</option>
+        <option value="transformer">Transformer Architecture</option>
+        <option value="carousel">Multi-Slide Carousel</option>
+      </select>
+      <button type="button" class="cd-btn" id="btnUndo" title="Undo (Ctrl+Z)"><i class="ri-arrow-go-back-line"></i><span class="nav-label"> Undo</span></button>
+      <a href="/AssignmentSolution/generate.html" class="cd-btn cd-btn-primary" title="Assignment Generator"><i class="ri-file-edit-line"></i><span class="nav-label"> Generator</span></a>
     </div>
   </nav>
 
   <main class="cd-workspace">
-    <!-- LEFT: Tools & Properties -->
+    <!-- LEFT: Paint Shapes, Paint Lines & Properties -->
     <aside class="cd-panel">
-      <h3><i class="ri-shape-2-line"></i> Paint &amp; Shape Tools</h3>
-      <button type="button" class="cd-tool-btn active" id="btnSelectTool" style="width:100%; justify-content:center;"><i class="ri-cursor-line"></i> Select / Move / Resize</button>
+      <h3><i class="ri-shape-2-line"></i> Paint Shapes</h3>
+      <button type="button" class="cd-tool-btn active" id="btnSelectTool" style="width:100%; justify-content:center;"><i class="ri-cursor-line"></i> Select / Move / Resize (Esc)</button>
       <div class="cd-tool-grid" id="shapeButtons">
         <button type="button" class="cd-tool-btn" data-add-shape="Rectangle"><i class="ri-rectangle-line"></i> Rectangle</button>
         <button type="button" class="cd-tool-btn" data-add-shape="RoundedRect"><i class="ri-checkbox-blank-line"></i> Rounded</button>
@@ -277,26 +309,22 @@
         <button type="button" class="cd-tool-btn" data-add-shape="Note"><i class="ri-sticky-note-line"></i> Note</button>
       </div>
 
-      <h3><i class="ri-arrow-right-up-line"></i> Connectors</h3>
-      <div class="cd-field">
-        <label>Connector Type</label>
-        <select id="connTypeSelect" class="cd-select">
-          <option value="straight">Arrow (Straight)</option>
-          <option value="dashed">Dashed Arrow</option>
-          <option value="dotted">Dotted Arrow</option>
-          <option value="minus">Minus Line (No Arrowhead)</option>
-          <option value="bidirectional">Bidirectional Arrow</option>
-          <option value="curved">Curved Arrow</option>
-          <option value="orthogonal-down">ArrToDown (Orthogonal)</option>
-          <option value="orthogonal-up">ArrToUp (Orthogonal)</option>
-        </select>
-      </div>
-      <div style="display:flex; gap:6px;">
-        <button type="button" class="cd-btn cd-btn-primary" id="btnConnectMode" style="flex:1;"><i class="ri-link"></i> Connect Two Nodes</button>
-        <button type="button" class="cd-btn" id="btnDeleteSelected" title="Delete Selected Node"><i class="ri-delete-bin-line" style="color:#f87171;"></i></button>
+      <h3><i class="ri-arrow-right-up-line"></i> Paint Lines &amp; Arrows</h3>
+      <div class="cd-tool-grid" id="lineButtons">
+        <button type="button" class="cd-tool-btn" data-draw-line="straight"><i class="ri-arrow-right-line"></i> Arrow</button>
+        <button type="button" class="cd-tool-btn" data-draw-line="bidirectional"><i class="ri-arrow-left-right-line"></i> Bidirectional</button>
+        <button type="button" class="cd-tool-btn" data-draw-line="dashed"><i class="ri-subtract-line"></i> Dashed</button>
+        <button type="button" class="cd-tool-btn" data-draw-line="dotted"><i class="ri-more-line"></i> Dotted</button>
+        <button type="button" class="cd-tool-btn" data-draw-line="minus"><i class="ri-separator"></i> Minus Line</button>
+        <button type="button" class="cd-tool-btn" data-draw-line="curved"><i class="ri-share-forward-line"></i> Curved</button>
+        <button type="button" class="cd-tool-btn" data-draw-line="orthogonal-down"><i class="ri-corner-right-down-line"></i> ArrToDown</button>
+        <button type="button" class="cd-tool-btn" data-draw-line="orthogonal-up"><i class="ri-corner-right-up-line"></i> ArrToUp</button>
       </div>
 
-      <h3><i class="ri-sliders-line"></i> Selected Node</h3>
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h3 style="border:none; padding:0; margin:0;"><i class="ri-sliders-line"></i> Selected Node</h3>
+        <button type="button" class="cd-btn" id="btnDeleteSelected" title="Delete Selected Node (Del)"><i class="ri-delete-bin-line" style="color:#f87171;"></i></button>
+      </div>
       <div class="cd-field">
         <label>Title / Label</label>
         <input type="text" id="propLabel" class="cd-input" placeholder="Select a node on canvas" />
@@ -335,53 +363,64 @@
       </div>
     </aside>
 
-    <!-- CENTER: Interactive Draw Canvas + Live Engine Preview -->
+    <!-- CENTER: Interactive Paint Canvas + Live Engine Preview -->
     <section class="cd-panel">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
         <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-          <input type="text" id="diagTitle" class="cd-input" value="Custom GHTML Diagram" style="width:220px;" />
+          <input type="text" id="diagTitle" class="cd-input" value="Custom GHTML Diagram" style="width:200px;" />
           <select id="diagMode" class="cd-select" style="width:140px;">
             <option value="standard">Standard Diagram</option>
             <option value="mindmap">Dynamic Mind Map</option>
           </select>
-          <select id="diagDir" class="cd-select" style="width:110px;">
+          <select id="diagDir" class="cd-select" style="width:105px;">
             <option value="LR">Left → Right</option>
             <option value="TD">Top → Down</option>
           </select>
         </div>
         <div class="cd-slide-bar">
-          <span style="font-size:0.75rem; color:var(--muted);">Slide:</span>
-          <select id="slideSelect" class="cd-select" style="width:110px;"></select>
-          <button type="button" class="cd-btn" id="btnAddSlide"><i class="ri-add-line"></i> Add Slide</button>
+          <select id="slideSelect" class="cd-select" style="width:96px;"></select>
+          <button type="button" class="cd-btn" id="btnAddSlide"><i class="ri-add-line"></i> Slide</button>
           <button type="button" class="cd-btn" id="btnClearSlide"><i class="ri-eraser-line"></i> Clear</button>
         </div>
       </div>
 
       <div class="cd-hint" id="canvasHint">
-        Click any shape on the left to add it. Drag nodes directly on the canvas to position them, or click <strong>Connect Two Nodes</strong> to draw edges.
+        Click any shape or line tool on the left and drag directly on the canvas like Paint. Press <strong>Esc</strong> or click <strong>Select</strong> to move/resize.
       </div>
 
       <div class="cd-canvas-stage">
         <canvas id="drawCanvas" width="900" height="460"></canvas>
       </div>
 
-      <h3><i class="ri-eye-line"></i> Live DPGDiagramEngine Render Preview (Click + in Mind Map / Test Autoplay)</h3>
+      <h3><i class="ri-eye-line"></i> Live DPGDiagramEngine Render Preview</h3>
       <div class="cd-preview-box" id="liveEnginePreview"></div>
     </section>
 
-    <!-- RIGHT: Import & Export GHTML Code -->
+    <!-- RIGHT: Mind Map Quick Builder + Import & Export GHTML Code -->
     <aside class="cd-panel">
+      <h3><i class="ri-mind-map"></i> Mind Map Quick Builder</h3>
+      <div class="cd-mm-box">
+        <div class="cd-field">
+          <label>Add Child Nodes to Selected (<span id="mmParentLabel" style="color:var(--accent);">None</span>)</label>
+          <input type="text" id="mmChildrenInput" class="cd-input" placeholder="e.g. Branch 1, Branch 2, Branch 3" />
+        </div>
+        <div style="display:flex; gap:6px;">
+          <button type="button" class="cd-btn cd-btn-primary" id="btnMmAddChildren" style="flex:1;"><i class="ri-node-tree"></i> + Add Branches</button>
+          <button type="button" class="cd-btn" id="btnMmToggleMode" title="Switch to Dynamic Mind Map Mode"><i class="ri-mind-map"></i> Mind Map Mode</button>
+        </div>
+      </div>
+
       <h3><i class="ri-code-s-slash-line"></i> GHTML Diagram Code</h3>
-      <p style="font-size:0.76rem; color:var(--muted);">
-        Auto-generated as you draw. You can also paste existing <code>&lt;dpg-diagram&gt;</code> code here and click <strong>Import</strong>.
+      <p style="font-size:0.75rem; color:var(--muted);">
+        Auto-generated as you draw. Paste existing <code>&lt;dpg-diagram&gt;</code> code here and click <strong>Import</strong>.
       </p>
       <textarea id="ghtmlCodeBox" class="cd-textarea" style="flex:1;"></textarea>
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
-        <button type="button" class="cd-btn" id="btnImportCode" style="flex:1;"><i class="ri-download-line"></i> Import to Canvas</button>
+        <button type="button" class="cd-btn" id="btnImportCode" style="flex:1;"><i class="ri-download-line"></i> Import</button>
         <button type="button" class="cd-btn cd-btn-success" id="btnCopyCode" style="flex:1;"><i class="ri-file-copy-line"></i> Copy GHTML</button>
       </div>
-      <div id="copyToast" style="display:none; font-size:0.76rem; color:var(--success); text-align:center; font-weight:600;">
-        Copied! Paste directly into Assignment Solution, Practical Solution, or Quiz Generator.
+      <div id="copyToast" style="display:none; font-size:0.75rem; color:var(--success); text-align:center; font-weight:600;">
+        Copied! Paste into Assignment Solution, Practical Solution, or Quiz Generator.
       </div>
     </aside>
   </main>
@@ -409,13 +448,14 @@
         }
       ];
 
+      const undoStack = [];
       let activeSlideIdx = 0;
       let selectedNodeId = 'blk_a';
       let activeDrawShape = null;
+      let activeLineTool = null;
       let paintDrag = null;
+      let lineDrag = null;
       let resizeState = null;
-      let connectMode = false;
-      let connectFromId = null;
       let draggingId = null;
       let dragOffX = 0, dragOffY = 0;
 
@@ -431,8 +471,14 @@
       const propBg = document.getElementById('propBg');
       const propLineStyle = document.getElementById('propLineStyle');
       const propMediaUrl = document.getElementById('propMediaUrl');
+      const mmParentLabel = document.getElementById('mmParentLabel');
 
       const getSlide = () => slides[activeSlideIdx];
+
+      function pushUndo() {
+        undoStack.push(JSON.stringify(slides));
+        if (undoStack.length > 30) undoStack.shift();
+      }
 
       function getNodeSize(n) {
         if (n.width && n.height) return { w: Number(n.width), h: Number(n.height) };
@@ -454,6 +500,7 @@
 
       function syncPropsPanel() {
         const node = getSlide().nodes.find((n) => n.elementId === selectedNodeId);
+        if (mmParentLabel) mmParentLabel.textContent = node ? (node.label || node.elementId) : 'None';
         if (!node) return;
         const dim = getNodeSize(node);
         propLabel.value = node.label || '';
@@ -524,7 +571,6 @@
         ctx.fillStyle = '#f4efe0';
         ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-        // Subtle grid
         ctx.strokeStyle = 'rgba(15, 23, 42, 0.06)';
         ctx.lineWidth = 1;
         for (let gx = 0; gx < canvas.width; gx += 30) {
@@ -552,7 +598,6 @@
           });
         });
 
-        // Draw connectors using exact DPGDiagramEngine geometry
         s.edges.forEach((e) => {
           const a = placedMap.get(e.fromId);
           const b = placedMap.get(e.toId);
@@ -562,16 +607,14 @@
           }
         });
 
-        // Draw shapes using exact DPGDiagramEngine primitives
         placedMap.forEach((placedNode) => {
           if (engine && typeof engine.drawShapePrimitive === 'function') {
             engine.drawShapePrimitive(ctx, placedNode, { onMediaLoad: () => drawEditorCanvas() });
           }
         });
 
-        // Draw selection box & 8 resize handles on selected node
         const selNode = s.nodes.find((n) => n.elementId === selectedNodeId);
-        if (selNode) {
+        if (selNode && !activeLineTool) {
           const dim = getNodeSize(selNode);
           ctx.save();
           ctx.strokeStyle = '#6366f1';
@@ -589,7 +632,6 @@
           ctx.restore();
         }
 
-        // Paint-mode rubber-band preview while dragging a new shape
         if (paintDrag && activeDrawShape) {
           const rx = Math.min(paintDrag.startX, paintDrag.curX);
           const ry = Math.min(paintDrag.startY, paintDrag.curY);
@@ -604,18 +646,40 @@
           ctx.strokeRect(rx, ry, rw, rh);
           ctx.restore();
         }
+
+        if (lineDrag && activeLineTool) {
+          ctx.save();
+          ctx.strokeStyle = '#6366f1';
+          ctx.lineWidth = 2.6;
+          if (activeLineTool === 'dashed') ctx.setLineDash([7, 5]);
+          else if (activeLineTool === 'dotted') ctx.setLineDash([2, 5]);
+          ctx.beginPath();
+          ctx.moveTo(lineDrag.startX, lineDrag.startY);
+          ctx.lineTo(lineDrag.curX, lineDrag.curY);
+          ctx.stroke();
+          ctx.restore();
+        }
       }
 
-      function setActiveTool(shapeOrNull) {
+      function setActiveTool(shapeOrNull, lineOrNull = null) {
         activeDrawShape = shapeOrNull;
-        document.getElementById('btnSelectTool').classList.toggle('active', !shapeOrNull);
+        activeLineTool = lineOrNull;
+        document.getElementById('btnSelectTool').classList.toggle('active', !shapeOrNull && !lineOrNull);
         document.querySelectorAll('#shapeButtons [data-add-shape]').forEach((b) => {
           b.classList.toggle('active', b.getAttribute('data-add-shape') === shapeOrNull);
         });
-        canvas.style.cursor = shapeOrNull ? 'crosshair' : 'default';
-        document.getElementById('canvasHint').innerHTML = shapeOrNull
-          ? `<strong>Paint Mode (${shapeOrNull}):</strong> Click &amp; drag on the canvas to draw a ${shapeOrNull} at your chosen size.`
-          : 'Click any node to move or drag its 8 handles to resize. Select a shape on the left to draw directly like Paint.';
+        document.querySelectorAll('#lineButtons [data-draw-line]').forEach((b) => {
+          b.classList.toggle('active', b.getAttribute('data-draw-line') === lineOrNull);
+        });
+        canvas.style.cursor = (shapeOrNull || lineOrNull) ? 'crosshair' : 'default';
+        if (shapeOrNull) {
+          document.getElementById('canvasHint').innerHTML = `<strong>Paint Shape (${shapeOrNull}):</strong> Drag on canvas to draw. Press <strong>Esc</strong> to return to Select.`;
+        } else if (lineOrNull) {
+          document.getElementById('canvasHint').innerHTML = `<strong>Paint Line (${lineOrNull}):</strong> Drag directly from source node (or point) to target node!`;
+        } else {
+          document.getElementById('canvasHint').innerHTML = 'Drag nodes to move or use the 8 handles to resize. Pick any shape or line tool to draw directly like Paint.';
+        }
+        drawEditorCanvas();
       }
 
       function refreshAll() {
@@ -623,33 +687,49 @@
         generateGhtmlCode();
       }
 
-      document.getElementById('btnSelectTool').addEventListener('click', () => {
-        connectMode = false;
-        document.getElementById('btnConnectMode').classList.remove('active');
-        setActiveTool(null);
-      });
+      function findNodeNear(pt, pad = 16) {
+        return [...getSlide().nodes].reverse().find((n) => {
+          const dim = getNodeSize(n);
+          return Math.abs(pt.x - n.x) <= dim.w / 2 + pad && Math.abs(pt.y - n.y) <= dim.h / 2 + pad;
+        });
+      }
+
+      document.getElementById('btnSelectTool').addEventListener('click', () => setActiveTool(null, null));
 
       document.getElementById('shapeButtons').addEventListener('click', (e) => {
         const btn = e.target.closest('[data-add-shape]');
-        if (!btn) return;
-        connectMode = false;
-        document.getElementById('btnConnectMode').classList.remove('active');
-        setActiveTool(btn.getAttribute('data-add-shape'));
+        if (btn) setActiveTool(btn.getAttribute('data-add-shape'), null);
       });
 
-      document.getElementById('btnConnectMode').addEventListener('click', () => {
-        connectMode = !connectMode;
-        connectFromId = null;
-        if (connectMode) setActiveTool(null);
-        document.getElementById('btnConnectMode').classList.toggle('active', connectMode);
-        document.getElementById('canvasHint').innerHTML = connectMode
-          ? '<strong>Connect Mode Active:</strong> Click the <em>source</em> node, then click the <em>destination</em> node.'
-          : 'Click any node to move or drag its 8 handles to resize. Select a shape on the left to draw directly like Paint.';
+      document.getElementById('lineButtons').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-draw-line]');
+        if (btn) setActiveTool(null, btn.getAttribute('data-draw-line'));
+      });
+
+      document.getElementById('btnUndo').addEventListener('click', () => {
+        if (!undoStack.length) return;
+        const prev = JSON.parse(undoStack.pop());
+        slides.length = 0;
+        prev.forEach((s) => slides.push(s));
+        activeSlideIdx = Math.min(activeSlideIdx, slides.length - 1);
+        selectedNodeId = getSlide().nodes[0]?.elementId || null;
+        syncSlideDropdown();
+        syncPropsPanel();
+        refreshAll();
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') setActiveTool(null, null);
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName)) {
+          e.preventDefault();
+          document.getElementById('btnUndo').click();
+        }
       });
 
       document.getElementById('btnDeleteSelected').addEventListener('click', () => {
         const s = getSlide();
         if (!selectedNodeId) return;
+        pushUndo();
         s.nodes = s.nodes.filter((n) => n.elementId !== selectedNodeId);
         s.edges = s.edges.filter((e) => e.fromId !== selectedNodeId && e.toId !== selectedNodeId);
         selectedNodeId = s.nodes[0]?.elementId || null;
@@ -674,6 +754,7 @@
           if (/\.(mp4|webm|ogg)$/i.test(url)) node.video = url;
           else if (/\.(mp3|wav|m4a)$/i.test(url)) node.audio = url;
           else if (url) node.img = url;
+          syncPropsPanel();
           refreshAll();
         });
       });
@@ -694,16 +775,28 @@
       canvas.addEventListener('pointerdown', (e) => {
         const pt = getCanvasPoint(e);
 
-        if (activeDrawShape && !connectMode) {
+        if (activeLineTool) {
+          const startNode = findNodeNear(pt, 14);
+          lineDrag = {
+            fromNodeId: startNode ? startNode.elementId : null,
+            startX: startNode ? startNode.x : pt.x,
+            startY: startNode ? startNode.y : pt.y,
+            curX: pt.x,
+            curY: pt.y
+          };
+          return;
+        }
+
+        if (activeDrawShape) {
           paintDrag = { startX: pt.x, startY: pt.y, curX: pt.x, curY: pt.y };
           return;
         }
 
-        // Check resize handles on currently selected node first
         const selNode = getSlide().nodes.find((n) => n.elementId === selectedNodeId);
-        if (selNode && !connectMode) {
-          const hHit = getResizeHandles(selNode).find((h) => Math.abs(pt.x - h.x) <= 8 && Math.abs(pt.y - h.y) <= 8);
+        if (selNode) {
+          const hHit = getResizeHandles(selNode).find((h) => Math.abs(pt.x - h.x) <= 9 && Math.abs(pt.y - h.y) <= 9);
           if (hHit) {
+            pushUndo();
             const dim = getNodeSize(selNode);
             resizeState = {
               nodeId: selNode.elementId,
@@ -719,36 +812,15 @@
           }
         }
 
-        const hit = [...getSlide().nodes].reverse().find((n) => {
-          const dim = getNodeSize(n);
-          return Math.abs(pt.x - n.x) <= dim.w / 2 && Math.abs(pt.y - n.y) <= dim.h / 2;
-        });
+        const hit = findNodeNear(pt, 0);
         if (!hit) {
           selectedNodeId = null;
+          syncPropsPanel();
           drawEditorCanvas();
           return;
         }
 
-        if (connectMode) {
-          if (!connectFromId) {
-            connectFromId = hit.elementId;
-            selectedNodeId = hit.elementId;
-            drawEditorCanvas();
-          } else if (connectFromId !== hit.elementId) {
-            getSlide().edges.push({
-              fromId: connectFromId,
-              toId: hit.elementId,
-              arrowType: document.getElementById('connTypeSelect').value,
-              label: ''
-            });
-            connectFromId = null;
-            connectMode = false;
-            document.getElementById('btnConnectMode').classList.remove('active');
-            refreshAll();
-          }
-          return;
-        }
-
+        pushUndo();
         selectedNodeId = hit.elementId;
         draggingId = hit.elementId;
         dragOffX = pt.x - hit.x;
@@ -759,6 +831,12 @@
 
       canvas.addEventListener('pointermove', (e) => {
         const pt = getCanvasPoint(e);
+        if (lineDrag) {
+          lineDrag.curX = pt.x;
+          lineDrag.curY = pt.y;
+          drawEditorCanvas();
+          return;
+        }
         if (paintDrag) {
           paintDrag.curX = pt.x;
           paintDrag.curY = pt.y;
@@ -794,8 +872,37 @@
         }
       });
 
-      window.addEventListener('pointerup', () => {
+      window.addEventListener('pointerup', (e) => {
+        if (lineDrag && activeLineTool) {
+          const pt = getCanvasPoint(e);
+          const s = getSlide();
+          const dist = Math.hypot(pt.x - lineDrag.startX, pt.y - lineDrag.startY);
+          if (dist >= 14) {
+            pushUndo();
+            let fromId = lineDrag.fromNodeId;
+            if (!fromId) {
+              fromId = `pt_${Date.now().toString(36).slice(-4)}a`;
+              s.nodes.push({ elementId: fromId, shape: 'Circle', label: '•', width: 22, height: 22, bg: '#475569', color: '#ffffff', x: Math.round(lineDrag.startX), y: Math.round(lineDrag.startY), lineStyle: 'solid', img: '', audio: '', video: '' });
+            }
+            const endNode = findNodeNear(pt, 16);
+            let toId = endNode ? endNode.elementId : null;
+            if (!toId) {
+              toId = `pt_${Date.now().toString(36).slice(-4)}b`;
+              s.nodes.push({ elementId: toId, shape: 'Circle', label: '•', width: 22, height: 22, bg: '#475569', color: '#ffffff', x: Math.round(pt.x), y: Math.round(pt.y), lineStyle: 'solid', img: '', audio: '', video: '' });
+            }
+            if (fromId !== toId) {
+              s.edges.push({ fromId, toId, arrowType: activeLineTool, label: '' });
+            }
+            lineDrag = null;
+            refreshAll();
+          } else {
+            lineDrag = null;
+            drawEditorCanvas();
+          }
+          return;
+        }
         if (paintDrag && activeDrawShape) {
+          pushUndo();
           const rw = Math.abs(paintDrag.curX - paintDrag.startX);
           const rh = Math.abs(paintDrag.curY - paintDrag.startY);
           const isClick = rw < 18 && rh < 18;
@@ -837,7 +944,44 @@
         }
       });
 
+      // Right-Side Mind Map Quick Builder
+      document.getElementById('btnMmToggleMode').addEventListener('click', () => {
+        document.getElementById('diagMode').value = 'mindmap';
+        generateGhtmlCode();
+      });
+
+      document.getElementById('btnMmAddChildren').addEventListener('click', () => {
+        const input = document.getElementById('mmChildrenInput');
+        const names = input.value.split(',').map((t) => t.trim()).filter(Boolean);
+        if (!names.length) return;
+        const s = getSlide();
+        let parent = s.nodes.find((n) => n.elementId === selectedNodeId) || s.nodes[0];
+        if (!parent) return;
+        pushUndo();
+        document.getElementById('diagMode').value = 'mindmap';
+        const palette = ['#bfe4ee', '#cee6b8', '#fbd8bf', '#cfc6e3', '#fde68a'];
+        names.forEach((name, idx) => {
+          const cid = `mm_${Date.now().toString(36).slice(-4)}_${idx}`;
+          s.nodes.push({
+            elementId: cid,
+            shape: 'RoundedRect',
+            label: name,
+            sublabel: '',
+            bg: palette[idx % palette.length],
+            color: '#0f172a',
+            x: Math.min(canvas.width - 90, parent.x + 220),
+            y: Math.max(50, Math.min(canvas.height - 50, parent.y + (idx - (names.length - 1) / 2) * 85)),
+            lineStyle: 'solid',
+            img: '', audio: '', video: ''
+          });
+          s.edges.push({ fromId: parent.elementId, toId: cid, arrowType: 'straight', label: '' });
+        });
+        input.value = '';
+        refreshAll();
+      });
+
       document.getElementById('btnAddSlide').addEventListener('click', () => {
+        pushUndo();
         slides.push({
           title: `Slide ${slides.length + 1}`,
           nodes: [{ elementId: `s${slides.length + 1}_n1`, shape: 'Oval', label: `Slide ${slides.length + 1} Root`, sublabel: '', bg: '#93b9e6', color: '#0f172a', x: 220, y: 200, lineStyle: 'solid', img: '', audio: '', video: '' }],
@@ -858,15 +1002,18 @@
       });
 
       document.getElementById('btnClearSlide').addEventListener('click', () => {
+        pushUndo();
         getSlide().nodes = [];
         getSlide().edges = [];
         selectedNodeId = null;
+        syncPropsPanel();
         refreshAll();
       });
 
       document.getElementById('btnImportCode').addEventListener('click', () => {
         const raw = codeBox.value.trim();
         if (!raw || !window.DPGDiagramEngine) return;
+        pushUndo();
         const match = raw.match(/<\s*(dpg-diagram|block-diagram|dpg-mindmap|mind-map)\b([^>]*)>([\s\S]*?)<\s*\/\s*\1\s*>/i);
         const inner = match ? match[3] : raw;
         const parsed = window.DPGDiagramEngine.parseCustomDiagramMarkup(inner, {});
@@ -915,84 +1062,121 @@
         });
       });
 
-      document.getElementById('btnPresetMindmap').addEventListener('click', () => {
-        document.getElementById('diagTitle').value = 'AI & Expert System Mind Map';
-        document.getElementById('diagMode').value = 'mindmap';
+      document.getElementById('presetSelect').addEventListener('change', (e) => {
+        const val = e.target.value;
+        if (!val) return;
+        pushUndo();
         slides.length = 0;
-        slides.push({
-          title: 'AI & Expert System Mind Map',
-          nodes: [
-            { elementId: 'ai_root', shape: 'Oval', label: 'AI & Expert Systems', sublabel: '', bg: '#93b9e6', color: '#0f172a', x: 140, y: 220, lineStyle: 'solid', img: '', audio: '', video: '' },
-            { elementId: 'es_kb', shape: 'Cylinder', label: 'Knowledge Base', sublabel: '', bg: '#cfc6e3', color: '#0f172a', x: 380, y: 100, lineStyle: 'solid', img: '', audio: '', video: '' },
-            { elementId: 'es_ie', shape: 'RoundedRect', label: 'Inference Engine', sublabel: '', bg: '#bfe4ee', color: '#0f172a', x: 380, y: 220, lineStyle: 'solid', img: '', audio: '', video: '' },
-            { elementId: 'es_ui', shape: 'Hexagon', label: 'User Interface', sublabel: '', bg: '#cee6b8', color: '#0f172a', x: 380, y: 340, lineStyle: 'solid', img: '', audio: '', video: '' },
-            { elementId: 'kb_facts', shape: 'Note', label: 'Domain Facts', sublabel: '', bg: '#fde68a', color: '#0f172a', x: 640, y: 60, lineStyle: 'solid', img: '', audio: '', video: '' },
-            { elementId: 'kb_rules', shape: 'Note', label: 'IF-THEN Rules', sublabel: '', bg: '#fbd8bf', color: '#0f172a', x: 640, y: 140, lineStyle: 'solid', img: '', audio: '', video: '' },
-            { elementId: 'ie_fwd', shape: 'Rectangle', label: 'Forward Chaining', sublabel: '', bg: '#bfe4ee', color: '#0f172a', x: 640, y: 220, lineStyle: 'solid', img: '', audio: '', video: '' },
-            { elementId: 'ie_bwd', shape: 'Rectangle', label: 'Backward Chaining', sublabel: '', bg: '#cee6b8', color: '#0f172a', x: 640, y: 300, lineStyle: 'solid', img: '', audio: '', video: '' }
-          ],
-          edges: [
-            { fromId: 'ai_root', toId: 'es_kb', arrowType: 'straight', label: '' },
-            { fromId: 'ai_root', toId: 'es_ie', arrowType: 'straight', label: '' },
-            { fromId: 'ai_root', toId: 'es_ui', arrowType: 'straight', label: '' },
-            { fromId: 'es_kb', toId: 'kb_facts', arrowType: 'dashed', label: '' },
-            { fromId: 'es_kb', toId: 'kb_rules', arrowType: 'dashed', label: '' },
-            { fromId: 'es_ie', toId: 'ie_fwd', arrowType: 'straight', label: '' },
-            { fromId: 'es_ie', toId: 'ie_bwd', arrowType: 'straight', label: '' }
-          ]
-        });
-        activeSlideIdx = 0; selectedNodeId = 'ai_root';
-        syncSlideDropdown(); syncPropsPanel(); refreshAll();
-      });
-
-      document.getElementById('btnPresetTransformer').addEventListener('click', () => {
-        document.getElementById('diagTitle').value = 'Transformer Architecture (GHTML)';
-        document.getElementById('diagMode').value = 'standard';
-        slides.length = 0;
-        slides.push({
-          title: 'Transformer Encoder-Decoder',
-          nodes: [
-            { elementId: 'tr_in', shape: 'Parallelogram', label: 'Input Embeddings', sublabel: '+ Positional Enc', bg: '#bfe4ee', color: '#0f172a', x: 130, y: 220, lineStyle: 'solid', img: '', audio: '', video: '' },
-            { elementId: 'tr_mha', shape: 'RoundedRect', label: 'Multi-Head Attention', sublabel: 'Q, K, V Scaled Dot', bg: '#fbd8bf', color: '#0f172a', x: 340, y: 140, lineStyle: 'solid', img: '', audio: '', video: '' },
-            { elementId: 'tr_ffn', shape: 'Trapezoid', label: 'Feed Forward Net', sublabel: 'Add & Norm', bg: '#cee6b8', color: '#0f172a', x: 340, y: 300, lineStyle: 'solid', img: '', audio: '', video: '' },
-            { elementId: 'tr_dec', shape: 'Hexagon', label: 'Decoder Cross-Attn', sublabel: 'Masked + Output', bg: '#cfc6e3', color: '#0f172a', x: 560, y: 220, lineStyle: 'solid', img: '', audio: '', video: '' },
-            { elementId: 'tr_out', shape: 'Oval', label: 'Linear + Softmax', sublabel: 'Next Token Prob', bg: '#93b9e6', color: '#0f172a', x: 760, y: 220, lineStyle: 'solid', img: '', audio: '', video: '' }
-          ],
-          edges: [
-            { fromId: 'tr_in', toId: 'tr_mha', arrowType: 'straight', label: '' },
-            { fromId: 'tr_mha', toId: 'tr_ffn', arrowType: 'dashed', label: 'Residual' },
-            { fromId: 'tr_ffn', toId: 'tr_dec', arrowType: 'straight', label: '' },
-            { fromId: 'tr_dec', toId: 'tr_out', arrowType: 'thick', label: '' }
-          ]
-        });
-        activeSlideIdx = 0; selectedNodeId = 'tr_in';
-        syncSlideDropdown(); syncPropsPanel(); refreshAll();
-      });
-
-      document.getElementById('btnPresetCarousel').addEventListener('click', () => {
-        document.getElementById('diagTitle').value = 'Multi-Slide Carousel (7s Autoplay)';
-        document.getElementById('diagMode').value = 'standard';
-        slides.length = 0;
-        slides.push(
-          {
-            title: 'Slide 1: Client Request',
+        if (val === 'coupling') {
+          document.getElementById('diagTitle').value = 'Loose vs Tight Coupling';
+          document.getElementById('diagMode').value = 'standard';
+          slides.push(
+            {
+              title: 'Loose Coupling',
+              nodes: [
+                { elementId: 'la', shape: 'RoundedRect', label: 'Module A', width: 130, height: 85, bg: '#93b9e6', color: '#0f172a', x: 180, y: 120, lineStyle: 'solid', img: '', audio: '', video: '' },
+                { elementId: 'lb', shape: 'RoundedRect', label: 'Module B', width: 130, height: 85, bg: '#cee6b8', color: '#0f172a', x: 460, y: 120, lineStyle: 'solid', img: '', audio: '', video: '' },
+                { elementId: 'abs', shape: 'Circle', label: 'Abstraction layer', width: 96, height: 96, bg: '#cbd5e1', color: '#0f172a', x: 320, y: 230, lineStyle: 'solid', img: '', audio: '', video: '' },
+                { elementId: 'lc', shape: 'RoundedRect', label: 'Module C', width: 130, height: 85, bg: '#fde68a', color: '#0f172a', x: 180, y: 340, lineStyle: 'solid', img: '', audio: '', video: '' },
+                { elementId: 'ld', shape: 'RoundedRect', label: 'Module D', width: 130, height: 85, bg: '#fbd8bf', color: '#0f172a', x: 460, y: 340, lineStyle: 'solid', img: '', audio: '', video: '' }
+              ],
+              edges: [
+                { fromId: 'la', toId: 'abs', arrowType: 'straight', label: '' },
+                { fromId: 'lb', toId: 'abs', arrowType: 'straight', label: '' },
+                { fromId: 'lc', toId: 'abs', arrowType: 'straight', label: '' },
+                { fromId: 'ld', toId: 'abs', arrowType: 'straight', label: '' }
+              ]
+            },
+            {
+              title: 'Tight Coupling',
+              nodes: [
+                { elementId: 'ta', shape: 'RoundedRect', label: 'Module A', width: 130, height: 85, bg: '#93b9e6', color: '#0f172a', x: 180, y: 120, lineStyle: 'solid', img: '', audio: '', video: '' },
+                { elementId: 'tb', shape: 'RoundedRect', label: 'Module B', width: 130, height: 85, bg: '#cee6b8', color: '#0f172a', x: 480, y: 120, lineStyle: 'solid', img: '', audio: '', video: '' },
+                { elementId: 'tc', shape: 'RoundedRect', label: 'Module C', width: 130, height: 85, bg: '#fde68a', color: '#0f172a', x: 180, y: 340, lineStyle: 'solid', img: '', audio: '', video: '' },
+                { elementId: 'td', shape: 'RoundedRect', label: 'Module D', width: 130, height: 85, bg: '#fbd8bf', color: '#0f172a', x: 480, y: 340, lineStyle: 'solid', img: '', audio: '', video: '' }
+              ],
+              edges: [
+                { fromId: 'ta', toId: 'tb', arrowType: 'bidirectional', label: '' },
+                { fromId: 'tc', toId: 'td', arrowType: 'bidirectional', label: '' },
+                { fromId: 'ta', toId: 'tc', arrowType: 'bidirectional', label: '' },
+                { fromId: 'tb', toId: 'td', arrowType: 'bidirectional', label: '' },
+                { fromId: 'ta', toId: 'td', arrowType: 'bidirectional', label: '' },
+                { fromId: 'tb', toId: 'tc', arrowType: 'bidirectional', label: '' }
+              ]
+            }
+          );
+        } else if (val === 'mindmap') {
+          document.getElementById('diagTitle').value = 'AI & Expert System Mind Map';
+          document.getElementById('diagMode').value = 'mindmap';
+          slides.push({
+            title: 'AI & Expert System Mind Map',
             nodes: [
-              { elementId: 'c1_u', shape: 'Actor', label: 'Student', sublabel: '', bg: '#bfe4ee', color: '#0f172a', x: 180, y: 220, lineStyle: 'solid', img: '', audio: '', video: '' },
-              { elementId: 'c1_s', shape: 'Cloud', label: 'Edge CDN', sublabel: '', bg: '#93b9e6', color: '#0f172a', x: 460, y: 220, lineStyle: 'solid', img: '', audio: '', video: '' }
+              { elementId: 'ai_root', shape: 'Oval', label: 'AI & Expert Systems', sublabel: '', bg: '#93b9e6', color: '#0f172a', x: 140, y: 220, lineStyle: 'solid', img: '', audio: '', video: '' },
+              { elementId: 'es_kb', shape: 'Cylinder', label: 'Knowledge Base', sublabel: '', bg: '#cfc6e3', color: '#0f172a', x: 380, y: 100, lineStyle: 'solid', img: '', audio: '', video: '' },
+              { elementId: 'es_ie', shape: 'RoundedRect', label: 'Inference Engine', sublabel: '', bg: '#bfe4ee', color: '#0f172a', x: 380, y: 220, lineStyle: 'solid', img: '', audio: '', video: '' },
+              { elementId: 'es_ui', shape: 'Hexagon', label: 'User Interface', sublabel: '', bg: '#cee6b8', color: '#0f172a', x: 380, y: 340, lineStyle: 'solid', img: '', audio: '', video: '' },
+              { elementId: 'kb_facts', shape: 'Note', label: 'Domain Facts', sublabel: '', bg: '#fde68a', color: '#0f172a', x: 640, y: 60, lineStyle: 'solid', img: '', audio: '', video: '' },
+              { elementId: 'kb_rules', shape: 'Note', label: 'IF-THEN Rules', sublabel: '', bg: '#fbd8bf', color: '#0f172a', x: 640, y: 140, lineStyle: 'solid', img: '', audio: '', video: '' },
+              { elementId: 'ie_fwd', shape: 'Rectangle', label: 'Forward Chaining', sublabel: '', bg: '#bfe4ee', color: '#0f172a', x: 640, y: 220, lineStyle: 'solid', img: '', audio: '', video: '' },
+              { elementId: 'ie_bwd', shape: 'Rectangle', label: 'Backward Chaining', sublabel: '', bg: '#cee6b8', color: '#0f172a', x: 640, y: 300, lineStyle: 'solid', img: '', audio: '', video: '' }
             ],
-            edges: [{ fromId: 'c1_u', toId: 'c1_s', arrowType: 'straight', label: 'HTTPS' }]
-          },
-          {
-            title: 'Slide 2: Backend & Storage',
+            edges: [
+              { fromId: 'ai_root', toId: 'es_kb', arrowType: 'straight', label: '' },
+              { fromId: 'ai_root', toId: 'es_ie', arrowType: 'straight', label: '' },
+              { fromId: 'ai_root', toId: 'es_ui', arrowType: 'straight', label: '' },
+              { fromId: 'es_kb', toId: 'kb_facts', arrowType: 'dashed', label: '' },
+              { fromId: 'es_kb', toId: 'kb_rules', arrowType: 'dashed', label: '' },
+              { fromId: 'es_ie', toId: 'ie_fwd', arrowType: 'straight', label: '' },
+              { fromId: 'es_ie', toId: 'ie_bwd', arrowType: 'straight', label: '' }
+            ]
+          });
+        } else if (val === 'transformer') {
+          document.getElementById('diagTitle').value = 'Transformer Architecture';
+          document.getElementById('diagMode').value = 'standard';
+          slides.push({
+            title: 'Transformer Encoder-Decoder',
             nodes: [
-              { elementId: 'c2_a', shape: 'Hexagon', label: 'Node API', sublabel: '', bg: '#fbd8bf', color: '#0f172a', x: 200, y: 220, lineStyle: 'solid', img: '', audio: '', video: '' },
-              { elementId: 'c2_d', shape: 'Cylinder', label: 'Firestore DB', sublabel: '', bg: '#cfc6e3', color: '#0f172a', x: 500, y: 220, lineStyle: 'solid', img: '', audio: '', video: '' }
+              { elementId: 'tr_in', shape: 'Parallelogram', label: 'Input Embeddings', sublabel: '+ Positional Enc', bg: '#bfe4ee', color: '#0f172a', x: 130, y: 220, lineStyle: 'solid', img: '', audio: '', video: '' },
+              { elementId: 'tr_mha', shape: 'RoundedRect', label: 'Multi-Head Attention', sublabel: 'Q, K, V Scaled Dot', bg: '#fbd8bf', color: '#0f172a', x: 340, y: 140, lineStyle: 'solid', img: '', audio: '', video: '' },
+              { elementId: 'tr_ffn', shape: 'Trapezoid', label: 'Feed Forward Net', sublabel: 'Add & Norm', bg: '#cee6b8', color: '#0f172a', x: 340, y: 300, lineStyle: 'solid', img: '', audio: '', video: '' },
+              { elementId: 'tr_dec', shape: 'Hexagon', label: 'Decoder Cross-Attn', sublabel: 'Masked + Output', bg: '#cfc6e3', color: '#0f172a', x: 560, y: 220, lineStyle: 'solid', img: '', audio: '', video: '' },
+              { elementId: 'tr_out', shape: 'Oval', label: 'Linear + Softmax', sublabel: 'Next Token Prob', bg: '#93b9e6', color: '#0f172a', x: 760, y: 220, lineStyle: 'solid', img: '', audio: '', video: '' }
             ],
-            edges: [{ fromId: 'c2_a', toId: 'c2_d', arrowType: 'bidirectional', label: 'Sync' }]
-          }
-        );
-        activeSlideIdx = 0; selectedNodeId = 'c1_u';
-        syncSlideDropdown(); syncPropsPanel(); refreshAll();
+            edges: [
+              { fromId: 'tr_in', toId: 'tr_mha', arrowType: 'straight', label: '' },
+              { fromId: 'tr_mha', toId: 'tr_ffn', arrowType: 'dashed', label: 'Residual' },
+              { fromId: 'tr_ffn', toId: 'tr_dec', arrowType: 'straight', label: '' },
+              { fromId: 'tr_dec', toId: 'tr_out', arrowType: 'thick', label: '' }
+            ]
+          });
+        } else if (val === 'carousel') {
+          document.getElementById('diagTitle').value = 'Multi-Slide Carousel (7s Autoplay)';
+          document.getElementById('diagMode').value = 'standard';
+          slides.push(
+            {
+              title: 'Slide 1: Client Request',
+              nodes: [
+                { elementId: 'c1_u', shape: 'Actor', label: 'Student', sublabel: '', bg: '#bfe4ee', color: '#0f172a', x: 180, y: 220, lineStyle: 'solid', img: '', audio: '', video: '' },
+                { elementId: 'c1_s', shape: 'Cloud', label: 'Edge CDN', sublabel: '', bg: '#93b9e6', color: '#0f172a', x: 460, y: 220, lineStyle: 'solid', img: '', audio: '', video: '' }
+              ],
+              edges: [{ fromId: 'c1_u', toId: 'c1_s', arrowType: 'straight', label: 'HTTPS' }]
+            },
+            {
+              title: 'Slide 2: Backend & Storage',
+              nodes: [
+                { elementId: 'c2_a', shape: 'Hexagon', label: 'Node API', sublabel: '', bg: '#fbd8bf', color: '#0f172a', x: 200, y: 220, lineStyle: 'solid', img: '', audio: '', video: '' },
+                { elementId: 'c2_d', shape: 'Cylinder', label: 'Firestore DB', sublabel: '', bg: '#cfc6e3', color: '#0f172a', x: 500, y: 220, lineStyle: 'solid', img: '', audio: '', video: '' }
+              ],
+              edges: [{ fromId: 'c2_a', toId: 'c2_d', arrowType: 'bidirectional', label: 'Sync' }]
+            }
+          );
+        }
+        activeSlideIdx = 0;
+        selectedNodeId = getSlide().nodes[0]?.elementId || null;
+        e.target.value = '';
+        syncSlideDropdown();
+        syncPropsPanel();
+        refreshAll();
       });
 
       syncSlideDropdown();
