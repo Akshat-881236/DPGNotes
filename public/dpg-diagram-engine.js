@@ -25,12 +25,22 @@
 
   const SHAPE_TAGS = new Set([
     'rectangle', 'dpg-rectangle',
+    'roundedrect', 'dpg-rounded-rect', 'rounded-rect',
     'oval', 'dpg-oval',
     'hexagon', 'dpg-hexagon',
     'diamond', 'dpg-diamond',
     'circle', 'dpg-circle',
     'parallelogram', 'dpg-parallelogram',
-    'cylinder', 'dpg-cylinder'
+    'cylinder', 'dpg-cylinder',
+    'database', 'dpg-database',
+    'trapezoid', 'dpg-trapezoid',
+    'triangle', 'dpg-triangle',
+    'cloud', 'dpg-cloud',
+    'document', 'dpg-document',
+    'note', 'dpg-note',
+    'actor', 'dpg-actor',
+    'group', 'dpg-group', 'layer', 'dpg-layer',
+    'image', 'dpg-image', 'audio', 'dpg-audio', 'video', 'dpg-video', 'media', 'dpg-media'
   ]);
 
   const ARROW_TAGS = new Set([
@@ -39,7 +49,8 @@
     'arrtoup', 'dpg-arr-to-up', 'arr-to-up'
   ]);
 
-  const CONTAINER_TAGS = new Set(['dpg-diagram', 'block-diagram', 'blockdiagram']);
+  const CONTAINER_TAGS = new Set(['dpg-diagram', 'block-diagram', 'blockdiagram', 'dpg-mindmap', 'mind-map']);
+  const IMAGE_CACHE = new Map();
 
   const TOKEN_CACHE = new Map();
   let mermaidInitDone = false;
@@ -295,7 +306,76 @@
         align-items: center;
         gap: 4px;
       }
+      .dpg-slide-controls {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        background: rgba(15, 23, 42, 0.72);
+        border: 1px solid rgba(148, 163, 184, 0.28);
+        border-radius: 7px;
+        padding: 2px 5px;
+      }
+      .dpg-slide-counter {
+        font-size: 0.7rem;
+        font-weight: 700;
+        color: #cbd5e1;
+        padding: 0 4px;
+        white-space: nowrap;
+      }
+      .dpg-slide-btn {
+        background: rgba(255, 255, 255, 0.08);
+        color: #e2e8f0;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 4px;
+        height: 22px;
+        min-width: 22px;
+        padding: 0 5px;
+        font-size: 0.72rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 3px;
+        cursor: pointer;
+      }
+      .dpg-slide-btn:hover {
+        background: rgba(56, 189, 248, 0.28);
+        color: #ffffff;
+      }
+      .dpg-slide-btn.is-paused {
+        background: rgba(245, 158, 11, 0.25);
+        border-color: rgba(245, 158, 11, 0.5);
+        color: #fde68a;
+      }
+      .dpg-media-strip {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        padding: 10px 14px;
+        background: rgba(15, 23, 42, 0.05);
+        border-top: 1px solid rgba(148, 163, 184, 0.25);
+      }
+      .dpg-media-item {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        background: rgba(255, 255, 255, 0.9);
+        border: 1px solid rgba(148, 163, 184, 0.35);
+        border-radius: 8px;
+        padding: 8px 10px;
+        max-width: 280px;
+        font-size: 0.75rem;
+        color: #0f172a;
+      }
+      .dpg-media-item audio,
+      .dpg-media-item video {
+        max-width: 100%;
+        border-radius: 6px;
+      }
       @media print {
+        .dpg-slide-controls,
+        .dpg-media-strip {
+          display: none !important;
+        }
         .dpg-diagram-card {
           break-inside: avoid !important;
           page-break-inside: avoid !important;
@@ -424,19 +504,65 @@
     if (clean === 'arrtodown' || clean === 'arr-to-down') return 'ArrToDown';
     if (clean === 'arrtoup' || clean === 'arr-to-up') return 'ArrToUp';
     if (clean === 'arrow') return 'Arrow';
+    if (clean === 'roundedrect' || clean === 'rounded-rect') return 'RoundedRect';
     if (clean === 'oval') return 'Oval';
     if (clean === 'hexagon') return 'Hexagon';
     if (clean === 'diamond') return 'Diamond';
     if (clean === 'circle') return 'Circle';
     if (clean === 'parallelogram') return 'Parallelogram';
-    if (clean === 'cylinder') return 'Cylinder';
+    if (clean === 'cylinder' || clean === 'database') return 'Cylinder';
+    if (clean === 'trapezoid') return 'Trapezoid';
+    if (clean === 'triangle') return 'Triangle';
+    if (clean === 'cloud') return 'Cloud';
+    if (clean === 'document') return 'Document';
+    if (clean === 'note') return 'Note';
+    if (clean === 'actor') return 'Actor';
+    if (clean === 'group' || clean === 'layer') return 'Group';
+    if (clean === 'image' || clean === 'audio' || clean === 'video' || clean === 'media') return 'Media';
     return 'Rectangle';
+  }
+
+  function extractSlidesFromMarkup(innerMarkup) {
+    const slides = [];
+    const slideRe = /<\s*(dpg-slide|slide|diagram-slide)\b([^>]*)>([\s\S]*?)<\s*\/\s*\1\s*>/gi;
+    let m;
+    while ((m = slideRe.exec(innerMarkup)) !== null) {
+      slides.push({ attrs: parseTagAttributes(m[2] || ''), body: m[3] || '' });
+    }
+    if (slides.length > 0) return slides;
+
+    const nestedRe = /<\s*(dpg-diagram|block-diagram|blockdiagram)\b([^>]*)>([\s\S]*?)<\s*\/\s*\1\s*>/gi;
+    while ((m = nestedRe.exec(innerMarkup)) !== null) {
+      slides.push({ attrs: parseTagAttributes(m[2] || ''), body: m[3] || '' });
+    }
+    return slides.length > 1 ? slides : null;
   }
 
   /**
    * Parses custom DPGNotes diagram tags from raw HTML/markup string safely (handling self-closing <Rectangle .../>).
    */
   function parseCustomDiagramMarkup(innerMarkup, containerAttrs = {}) {
+    const multiSlides = extractSlidesFromMarkup(innerMarkup);
+    if (multiSlides && multiSlides.length > 1) {
+      const parsedSlides = multiSlides.map((s, idx) => {
+        const mergedAttrs = {
+          ...containerAttrs,
+          ...s.attrs,
+          title: s.attrs.title || `${containerAttrs.title || 'DPGNotes Block Diagram'} (${idx + 1}/${multiSlides.length})`
+        };
+        return parseSingleDiagramMarkup(s.body, mergedAttrs);
+      });
+      return {
+        ...parsedSlides[0],
+        autoplay: containerAttrs.autoplay !== 'false',
+        interval: Math.max(1500, Number(containerAttrs.interval || 7000)),
+        slides: parsedSlides
+      };
+    }
+    return parseSingleDiagramMarkup(innerMarkup, containerAttrs);
+  }
+
+  function parseSingleDiagramMarkup(innerMarkup, containerAttrs = {}) {
     const nodes = [];
     const edges = [];
     const tagRe = /<\s*([a-zA-Z][a-zA-Z0-9-]*)\b([^>]*?)(?:\/\s*>|>([\s\S]*?)<\s*\/\s*\1\s*>)/gi;
@@ -447,7 +573,11 @@
       const rawTag = m[1];
       const tagLower = rawTag.toLowerCase();
       const attrs = parseTagAttributes(m[2] || '');
-      const bodyText = (m[3] || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+      const rawBody = m[3] || '';
+      const imgChildMatch = rawBody.match(/<\s*img\b[^>]*src\s*=\s*["']([^"']+)["'][^>]*>/i);
+      const audioChildMatch = rawBody.match(/<\s*audio\b[^>]*src\s*=\s*["']([^"']+)["'][^>]*>/i);
+      const videoChildMatch = rawBody.match(/<\s*video\b[^>]*src\s*=\s*["']([^"']+)["'][^>]*>/i);
+      const bodyText = decodeHtmlEntities(rawBody.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim());
       const typeName = normalizeShapeType(tagLower);
 
       const elementId = attrs['element-id'] || attrs.id || `el_${++orderIdx}`;
@@ -460,6 +590,11 @@
       const bg = attrs.bg || attrs['background-color'] || attrs.fill || parseStyleProp(attrs.style, 'background-color') || parseStyleProp(attrs.style, 'background') || '';
       const fontColor = attrs.color || attrs['font-color'] || parseStyleProp(attrs.style, 'color') || '';
       const borderColor = attrs['border-color'] || attrs.stroke || parseStyleProp(attrs.style, 'border-color') || '';
+      const rawTagClean = tagLower.replace(/^dpg-/, '');
+      const imgSrc = attrs.img || attrs.image || (rawTagClean === 'image' ? attrs.src : '') || (imgChildMatch ? imgChildMatch[1] : '');
+      const audioSrc = attrs.audio || (rawTagClean === 'audio' ? attrs.src : '') || (audioChildMatch ? audioChildMatch[1] : '');
+      const videoSrc = attrs.video || (rawTagClean === 'video' ? attrs.src : '') || (videoChildMatch ? videoChildMatch[1] : '');
+      const mediaType = attrs['media-type'] || (videoSrc ? 'video' : audioSrc ? 'audio' : imgSrc ? 'image' : '');
 
       const baseItem = {
         tagName: rawTag,
@@ -492,7 +627,17 @@
         scale: attrs.scale !== undefined ? Number(attrs.scale) : null,
         size: attrs.size ? String(attrs.size).toLowerCase().trim() : '',
         arrowLength: attrs['arrow-length'] !== undefined ? Number(attrs['arrow-length']) : (attrs.length !== undefined ? Number(attrs.length) : null),
-        gap: attrs.gap !== undefined ? Number(attrs.gap) : null
+        gap: attrs.gap !== undefined ? Number(attrs.gap) : null,
+        lineStyle: attrs['line-style'] || attrs['stroke-dash'] || '',
+        strokeWidth: attrs['stroke-width'] !== undefined ? Number(attrs['stroke-width']) : null,
+        radius: attrs.radius !== undefined ? Number(attrs.radius) : (attrs.rx !== undefined ? Number(attrs.rx) : null),
+        sublabel: attrs.sublabel || '',
+        badge: attrs.badge || '',
+        opacity: attrs.opacity !== undefined ? Number(attrs.opacity) : 1,
+        img: imgSrc,
+        audio: audioSrc,
+        video: videoSrc,
+        mediaType
       };
 
       if (ARROW_TAGS.has(tagLower)) {
@@ -590,6 +735,7 @@
       direction: (containerAttrs.direction || containerAttrs.dir || 'LR').toUpperCase(),
       colGap: containerAttrs['col-gap'] !== undefined ? Number(containerAttrs['col-gap']) : (containerAttrs.gap !== undefined ? Number(containerAttrs.gap) : null),
       responsive: containerAttrs.responsive ? String(containerAttrs.responsive).toLowerCase() : 'auto',
+      mode: (containerAttrs.mode || (containerAttrs.mindmap === 'true' ? 'mindmap' : '')).toLowerCase(),
       actionTokenId: containerAttrs['action-token-id'] || '',
       nodes,
       edges: dedupedEdges
@@ -629,9 +775,11 @@
       return `<pre class="language-${escapeHtml(cleanLang)}"><code class="language-${escapeHtml(cleanLang)}">${escapeHtml(codeBody.trim())}</code></pre>`;
     });
 
-    // 3. Transform <dpg-diagram>...</dpg-diagram> or <block-diagram>...</block-diagram> blocks
-    content = content.replace(/<\s*(dpg-diagram|block-diagram|BlockDiagram)\b([^>]*)>([\s\S]*?)<\s*\/\s*\1\s*>/gi, function (_, _tag, attrStr, inner) {
-      const spec = parseCustomDiagramMarkup(inner, parseTagAttributes(attrStr));
+    // 3. Transform <dpg-diagram>, <block-diagram>, or <dpg-mindmap> blocks
+    content = content.replace(/<\s*(dpg-diagram|block-diagram|BlockDiagram|dpg-mindmap|mind-map)\b([^>]*)>([\s\S]*?)<\s*\/\s*\1\s*>/gi, function (_, tag, attrStr, inner) {
+      const attrs = parseTagAttributes(attrStr);
+      if (/mind/i.test(tag) && !attrs.mode) attrs.mode = 'mindmap';
+      const spec = parseCustomDiagramMarkup(inner, attrs);
       const encoded = encodeURIComponent(JSON.stringify(spec));
       return `<div class="dpg-canvas-diagram-host" data-diagram-spec="${encoded}"></div>`;
     });
@@ -698,21 +846,39 @@
   function computeNodeDimensions(n, fontSize = 14, ctx = null) {
     const defaultAspect = {
       Rectangle: 2.55,
+      RoundedRect: 2.45,
       Oval: 1.92,
       Hexagon: 2.02,
       Diamond: 1.75,
       Circle: 1.0,
       Parallelogram: 2.35,
-      Cylinder: 1.65
+      Cylinder: 1.65,
+      Trapezoid: 2.25,
+      Triangle: 1.35,
+      Cloud: 1.95,
+      Document: 2.1,
+      Note: 2.1,
+      Actor: 1.15,
+      Group: 2.6,
+      Media: 1.9
     };
     const baseAreas = {
       Rectangle: 7400,
+      RoundedRect: 7800,
       Oval: 14600,
       Hexagon: 16200,
       Diamond: 12200,
       Circle: 8400,
       Parallelogram: 9000,
-      Cylinder: 9600
+      Cylinder: 9600,
+      Trapezoid: 9200,
+      Triangle: 9400,
+      Cloud: 12000,
+      Document: 9000,
+      Note: 8800,
+      Actor: 8600,
+      Group: 11000,
+      Media: 12800
     };
     const sizeMultMap = { xs: 0.76, sm: 0.88, md: 1.0, lg: 1.24, xl: 1.48 };
     const sizeMult = (n.scale && isFinite(n.scale) && n.scale > 0)
@@ -751,10 +917,12 @@
       })() : estimateTextWidthPx(ln, fontSize);
       return Math.max(mx, lw);
     }, 0);
-    const insetPad = (n.shape === 'Hexagon' || n.shape === 'Oval' || n.shape === 'Diamond') ? 48 : 32;
-    const minContentH = Math.max(44, lines.length * (fontSize + 5) + ((n.shape === 'Oval' || n.shape === 'Hexagon' || n.shape === 'Diamond') ? 38 : 22));
+    const insetPad = (n.shape === 'Hexagon' || n.shape === 'Oval' || n.shape === 'Diamond' || n.shape === 'Cloud') ? 48 : 32;
+    const extraImgH = n.img ? 58 : 0;
+    const extraSubH = n.sublabel ? 24 : 0;
+    const minContentH = Math.max(44, lines.length * (fontSize + 5) + ((n.shape === 'Oval' || n.shape === 'Hexagon' || n.shape === 'Diamond') ? 38 : 22) + extraImgH + extraSubH);
 
-    const w = Math.round(Math.max(targetW, maxLineW + insetPad));
+    const w = Math.round(Math.max(targetW, maxLineW + insetPad, n.img ? 136 : 0));
     const h = Math.round(Math.max(targetH, minContentH));
     return { w, h };
   }
@@ -768,7 +936,7 @@
     const nodeMap = new Map();
     nodes.forEach((n) => nodeMap.set(n.elementId, n));
 
-    const hasExplicitCoords = nodes.some((n) => n.x !== null && n.y !== null && isFinite(n.x) && isFinite(n.y));
+    const hasExplicitCoords = spec.mode !== 'mindmap' && nodes.some((n) => n.x !== null && n.y !== null && isFinite(n.x) && isFinite(n.y));
     const colMap = new Map();
     const rowMap = new Map();
 
@@ -879,13 +1047,21 @@
     };
 
     if (hasExplicitCoords) {
-      logicalW = Math.max(460, Math.min(880, availW));
-      logicalH = Math.max(320, ...nodes.map((n) => (n.y <= 100 ? (n.y / 100) * 420 : n.y) + 80));
-      isPannable = logicalW > availW + 4;
+      logicalW = Math.round(Math.max(460, availW, ...nodes.map((n) => {
+        const dim = sizedDims.get(n.elementId) || { w: 140, h: 56 };
+        const px = n.x <= 100 ? (n.x / 100) * availW : n.x;
+        return px + dim.w / 2 + 40;
+      })));
+      logicalH = Math.round(Math.max(320, ...nodes.map((n) => {
+        const dim = sizedDims.get(n.elementId) || { w: 140, h: 56 };
+        const py = n.y <= 100 ? (n.y / 100) * 420 : n.y;
+        return py + dim.h / 2 + 44;
+      })));
+      isPannable = logicalW > availW + 4 || logicalH > 680;
       nodes.forEach((n, idx) => {
         const dim = sizedDims.get(n.elementId);
-        const cx = n.x <= 100 ? (n.x / 100) * logicalW : n.x;
-        const cy = n.y <= 100 ? (n.y / 100) * logicalH : n.y;
+        const cx = n.x <= 100 ? (n.x / 100) * availW : n.x;
+        const cy = n.y <= 100 ? (n.y / 100) * 420 : n.y;
         const fill = n.bg || defaultBgMap[n.shape] || '#e2e8f0';
         placed.set(n.elementId, { ...n, cx, cy, w: dim.w, h: dim.h, fill, fontColor: n.fontColor || pickContrastTextColor(fill), stroke: n.borderColor || '#6b7280', fontSize: baseFontSize, index: idx });
       });
@@ -1124,18 +1300,45 @@
   /**
    * Draws individual geometric primitives onto HTML5 Canvas 2D Context (`ctx`).
    */
-  function drawShapePrimitive(ctx, node) {
+  function getOrLoadDiagramImage(src, onLoadCb) {
+    if (!src) return null;
+    let entry = IMAGE_CACHE.get(src);
+    if (!entry) {
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      entry = { img, loaded: false, failed: false, callbacks: [] };
+      IMAGE_CACHE.set(src, entry);
+      img.onload = () => {
+        entry.loaded = true;
+        entry.callbacks.splice(0).forEach((cb) => { try { cb(); } catch (_) {} });
+      };
+      img.onerror = () => { entry.failed = true; entry.callbacks.length = 0; };
+      img.src = src;
+    }
+    if (!entry.loaded && !entry.failed && typeof onLoadCb === 'function' && !entry.callbacks.includes(onLoadCb)) {
+      entry.callbacks.push(onLoadCb);
+    }
+    return entry.loaded ? entry.img : null;
+  }
+
+  function drawShapePrimitive(ctx, node, options = {}) {
     const { cx, cy, w, h, fill, stroke, shape } = node;
     const x = cx - w / 2;
     const y = cy - h / 2;
 
     ctx.save();
+    if (node.opacity !== undefined && isFinite(node.opacity)) {
+      ctx.globalAlpha = Math.max(0.1, Math.min(1, node.opacity));
+    }
     ctx.shadowColor = 'rgba(15, 23, 42, 0.14)';
     ctx.shadowBlur = 8;
     ctx.shadowOffsetY = 3;
     ctx.fillStyle = fill;
     ctx.strokeStyle = stroke;
-    ctx.lineWidth = 2.2;
+    ctx.lineWidth = node.strokeWidth && isFinite(node.strokeWidth) ? node.strokeWidth : 2.2;
+    const sDash = String(node.lineStyle || '').toLowerCase();
+    if (sDash === 'dashed' || shape === 'Group') ctx.setLineDash([7, 5]);
+    else if (sDash === 'dotted') ctx.setLineDash([2, 4]);
     ctx.beginPath();
 
     if (shape === 'Oval') {
@@ -1165,6 +1368,43 @@
       ctx.lineTo(x + w - skew, y + h);
       ctx.lineTo(x, y + h);
       ctx.closePath();
+    } else if (shape === 'Trapezoid') {
+      const inset = Math.min(24, w * 0.18);
+      ctx.moveTo(x + inset, y);
+      ctx.lineTo(x + w - inset, y);
+      ctx.lineTo(x + w, y + h);
+      ctx.lineTo(x, y + h);
+      ctx.closePath();
+    } else if (shape === 'Triangle') {
+      ctx.moveTo(cx, y);
+      ctx.lineTo(x + w, y + h);
+      ctx.lineTo(x, y + h);
+      ctx.closePath();
+    } else if (shape === 'Cloud') {
+      ctx.moveTo(x + w * 0.22, y + h * 0.78);
+      ctx.bezierCurveTo(x, y + h * 0.78, x, y + h * 0.35, x + w * 0.22, y + h * 0.32);
+      ctx.bezierCurveTo(x + w * 0.25, y + h * 0.05, x + w * 0.62, y + h * 0.02, x + w * 0.68, y + h * 0.25);
+      ctx.bezierCurveTo(x + w * 0.96, y + h * 0.22, x + w, y + h * 0.75, x + w * 0.78, y + h * 0.78);
+      ctx.closePath();
+    } else if (shape === 'Document') {
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + w, y);
+      ctx.lineTo(x + w, y + h - 10);
+      ctx.quadraticCurveTo(x + w * 0.75, y + h - 20, cx, y + h - 8);
+      ctx.quadraticCurveTo(x + w * 0.25, y + h + 4, x, y + h - 10);
+      ctx.closePath();
+    } else if (shape === 'Note') {
+      const fold = 14;
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + w - fold, y);
+      ctx.lineTo(x + w, y + fold);
+      ctx.lineTo(x + w, y + h);
+      ctx.lineTo(x, y + h);
+      ctx.closePath();
+    } else if (shape === 'Actor') {
+      const radius = 10;
+      if (typeof ctx.roundRect === 'function') ctx.roundRect(x, y, w, h, radius);
+      else ctx.rect(x, y, w, h);
     } else if (shape === 'Cylinder') {
       const rx = w / 2;
       const ry = Math.min(12, h * 0.18);
@@ -1174,7 +1414,9 @@
       ctx.lineTo(x, y + ry);
       ctx.closePath();
     } else {
-      const radius = 3;
+      const radius = shape === 'RoundedRect' || shape === 'Group' || shape === 'Media'
+        ? (node.radius || 14)
+        : (node.radius || 4);
       if (typeof ctx.roundRect === 'function') {
         ctx.roundRect(x, y, w, h, radius);
       } else {
@@ -1190,10 +1432,120 @@
       ctx.beginPath();
       ctx.ellipse(cx, y + Math.min(12, h * 0.18), w / 2, Math.min(12, h * 0.18), 0, 0, Math.PI, false);
       ctx.stroke();
+    } else if (shape === 'Note') {
+      const fold = 14;
+      ctx.beginPath();
+      ctx.moveTo(x + w - fold, y);
+      ctx.lineTo(x + w - fold, y + fold);
+      ctx.lineTo(x + w, y + fold);
+      ctx.stroke();
+    } else if (shape === 'Actor') {
+      ctx.beginPath();
+      ctx.arc(cx, y + 14, 7, 0, Math.PI * 2);
+      ctx.moveTo(cx, y + 21);
+      ctx.lineTo(cx, y + 34);
+      ctx.moveTo(cx - 10, y + 26);
+      ctx.lineTo(cx + 10, y + 26);
+      ctx.stroke();
     }
     ctx.restore();
 
-    drawWrappedLabel(ctx, node.label, cx, cy, w, node.fontColor, node.fontSize || (w < 115 ? 12 : 14));
+    let textCenterY = cy;
+    if (node.img) {
+      const loadedImg = getOrLoadDiagramImage(node.img, options.onMediaLoad);
+      const imgBoxW = Math.min(w - 20, 96);
+      const imgBoxH = 44;
+      const imgY = y + 8;
+      if (loadedImg) {
+        const scale = Math.min(imgBoxW / loadedImg.width, imgBoxH / loadedImg.height);
+        const dw = Math.round(loadedImg.width * scale);
+        const dh = Math.round(loadedImg.height * scale);
+        ctx.drawImage(loadedImg, cx - dw / 2, imgY + (imgBoxH - dh) / 2, dw, dh);
+      } else {
+        ctx.save();
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.08)';
+        ctx.fillRect(cx - imgBoxW / 2, imgY, imgBoxW, imgBoxH);
+        ctx.restore();
+      }
+      textCenterY = y + imgBoxH + (h - imgBoxH) / 2;
+    } else if (shape === 'Actor') {
+      textCenterY = cy + 12;
+    }
+
+    const baseFs = node.fontSize || (w < 115 ? 12 : 14);
+    drawWrappedLabel(ctx, node.label, cx, node.sublabel ? textCenterY - 10 : textCenterY, w, node.fontColor, baseFs);
+
+    if (node.sublabel) {
+      ctx.save();
+      ctx.font = `500 ${Math.max(10, baseFs - 2.5)}px 'Outfit', sans-serif`;
+      ctx.fillStyle = node.fontColor || '#334155';
+      ctx.globalAlpha = 0.82;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(node.sublabel, cx, y + h - 13, w - 16);
+      ctx.restore();
+    }
+
+    if (node.badge) {
+      ctx.save();
+      const bText = String(node.badge);
+      ctx.font = "700 10px 'Outfit', sans-serif";
+      const bw = Math.max(24, ctx.measureText(bText).width + 12);
+      const bx = x + w - bw - 4;
+      const by = y - 9;
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      if (typeof ctx.roundRect === 'function') ctx.roundRect(bx, by, bw, 17, 8);
+      else ctx.rect(bx, by, bw, 17);
+      ctx.fill();
+      ctx.fillStyle = '#f8fafc';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(bText, bx + bw / 2, by + 8.5);
+      ctx.restore();
+    }
+
+    if (options.mindmapMeta && options.mindmapMeta.has(node.elementId)) {
+      const mm = options.mindmapMeta.get(node.elementId);
+      if (mm.totalChildren > 0) {
+        ctx.save();
+        ctx.fillStyle = '#6366f1';
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(cx, y - 2, 11, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        ctx.font = "700 11px 'Outfit', sans-serif";
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(String(mm.totalChildren), cx, y - 1.5);
+        ctx.restore();
+
+        const btnX = x + w + 2;
+        const btnY = cy;
+        const btnR = 11;
+        ctx.save();
+        ctx.fillStyle = mm.expanded ? '#f59e0b' : '#10b981';
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(btnX, btnY, btnR, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        ctx.font = "800 15px 'Outfit', sans-serif";
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(mm.expanded ? '−' : '+', btnX, btnY + 0.5);
+        ctx.restore();
+
+        if (Array.isArray(options.mindmapHits)) {
+          options.mindmapHits.push({ nodeId: node.elementId, cx: btnX, cy: btnY, r: btnR + 6 });
+        }
+      }
+    }
   }
 
   function drawArrowHead(ctx, tipX, tipY, angleRad, color, size = 10) {
@@ -1280,10 +1632,12 @@
 
     ctx.save();
     ctx.strokeStyle = strokeColor;
-    ctx.lineWidth = 2.2;
+    ctx.lineWidth = edge.strokeWidth && isFinite(edge.strokeWidth) ? edge.strokeWidth : (type === 'thick' ? 3.6 : 2.2);
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
-    if (type === 'dashed') ctx.setLineDash([6, 5]);
+    const lineStyle = String(edge.lineStyle || '').toLowerCase();
+    if (type === 'dashed' || lineStyle === 'dashed') ctx.setLineDash([7, 5]);
+    else if (type === 'dotted' || lineStyle === 'dotted') ctx.setLineDash([2, 5]);
 
     ctx.beginPath();
     ctx.moveTo(pStart.x, pStart.y);
@@ -1297,11 +1651,19 @@
       ctx.lineTo(pEnd.x, pEnd.y);
     }
     ctx.stroke();
+    if (type === 'double') {
+      ctx.lineWidth = 1.2;
+      ctx.strokeStyle = '#f4efe0';
+      ctx.stroke();
+    }
     ctx.restore();
 
-    drawArrowHead(ctx, pEnd.x, pEnd.y, endAngle, strokeColor, 10);
-    if (type === 'bidirectional') {
-      drawArrowHead(ctx, pStart.x, pStart.y, endAngle + Math.PI, strokeColor, 10);
+    const isMinusLine = type === 'minus' || type === 'line' || type === 'none' || type === 'undirected';
+    if (!isMinusLine) {
+      drawArrowHead(ctx, pEnd.x, pEnd.y, endAngle, strokeColor, 10);
+      if (type === 'bidirectional') {
+        drawArrowHead(ctx, pStart.x, pStart.y, endAngle + Math.PI, strokeColor, 10);
+      }
     }
 
     if (edge.label && labelPos) {
@@ -1374,12 +1736,73 @@
     });
 
     // Draw shapes cleanly over edge terminals
+    const mindmapHits = [];
     layout.placed.forEach((node) => {
-      drawShapePrimitive(ctx, node);
+      drawShapePrimitive(ctx, node, {
+        mindmapMeta: options.mindmapMeta || null,
+        mindmapHits,
+        onMediaLoad: options.onMediaLoad || null
+      });
     });
+
+    canvas._dpgMindmapHits = mindmapHits;
+    canvas._dpgLogicalW = layout.logicalW;
+    canvas._dpgLogicalH = layout.logicalH;
 
     ctx.restore();
     return layout;
+  }
+
+  function filterMindmapSpec(fullSpec, expandedIds) {
+    const nodes = fullSpec.nodes || [];
+    const edges = fullSpec.edges || [];
+    if (!nodes.length) return { spec: fullSpec, mindmapMeta: new Map() };
+
+    const childrenMap = new Map();
+    const inDegree = new Map();
+    nodes.forEach((n) => {
+      childrenMap.set(n.elementId, []);
+      inDegree.set(n.elementId, 0);
+    });
+    edges.forEach((e) => {
+      if (childrenMap.has(e.fromId) && inDegree.has(e.toId) && e.fromId !== e.toId) {
+        childrenMap.get(e.fromId).push(e.toId);
+        inDegree.set(e.toId, (inDegree.get(e.toId) || 0) + 1);
+      }
+    });
+
+    const roots = nodes.filter((n) => (inDegree.get(n.elementId) || 0) === 0).map((n) => n.elementId);
+    if (!roots.length) roots.push(nodes[0].elementId);
+
+    const visibleIds = new Set();
+    const queue = [...roots];
+    while (queue.length > 0) {
+      const id = queue.shift();
+      if (visibleIds.has(id)) continue;
+      visibleIds.add(id);
+      if (expandedIds && expandedIds.has(id)) {
+        (childrenMap.get(id) || []).forEach((cid) => {
+          if (!visibleIds.has(cid)) queue.push(cid);
+        });
+      }
+    }
+
+    const mindmapMeta = new Map();
+    visibleIds.forEach((id) => {
+      mindmapMeta.set(id, {
+        totalChildren: (childrenMap.get(id) || []).length,
+        expanded: Boolean(expandedIds && expandedIds.has(id))
+      });
+    });
+
+    return {
+      spec: {
+        ...fullSpec,
+        nodes: nodes.filter((n) => visibleIds.has(n.elementId)),
+        edges: edges.filter((e) => visibleIds.has(e.fromId) && visibleIds.has(e.toId))
+      },
+      mindmapMeta
+    };
   }
 
   /**
@@ -1543,25 +1966,46 @@
     if (!spec || !Array.isArray(spec.nodes)) return;
     hostEl.setAttribute('data-dpg-mounted', '1');
 
+    const slides = (Array.isArray(spec.slides) && spec.slides.length > 1) ? spec.slides : [spec];
+    const hasSlides = slides.length > 1;
+    let currentSlideIdx = 0;
+    let autoPlayPaused = spec.autoplay === false;
+    let autoPlayTimer = null;
+    const expandedIds = new Set();
+
+    const getActiveSlide = () => slides[currentSlideIdx] || spec;
+    const activeInitial = getActiveSlide();
+
     const card = document.createElement('div');
     card.className = 'dpg-diagram-card';
-    card.style.background = spec.bg || '#f4efe0';
+    card.style.background = activeInitial.bg || '#f4efe0';
 
     const tokens = [
       spec.actionTokenId,
-      ...spec.nodes.map((n) => n.actionTokenId),
-      ...(spec.edges || []).map((e) => e.actionTokenId)
+      ...slides.flatMap((s) => [s.actionTokenId, ...(s.nodes || []).map((n) => n.actionTokenId), ...(s.edges || []).map((e) => e.actionTokenId)])
     ].filter(Boolean);
 
     const badgeId = `dpgTokBadge_${Math.random().toString(36).slice(2, 8)}`;
+    const slideControlsHtml = hasSlides ? `
+      <div class="dpg-slide-controls" title="Multiple Diagrams Carousel (7s Autoplay)">
+        <button type="button" class="dpg-slide-btn" data-slide-action="prev" aria-label="Previous Diagram"><i class="ri-arrow-left-s-line"></i></button>
+        <span class="dpg-slide-counter">1 / ${slides.length}</span>
+        <button type="button" class="dpg-slide-btn" data-slide-action="next" aria-label="Next Diagram"><i class="ri-arrow-right-s-line"></i></button>
+        <button type="button" class="dpg-slide-btn ${autoPlayPaused ? 'is-paused' : ''}" data-slide-action="toggle-play" aria-label="Toggle Autoplay" title="${autoPlayPaused ? 'Resume Autoplay' : 'Pause Autoplay'}">
+          <i class="${autoPlayPaused ? 'ri-play-fill' : 'ri-pause-fill'}"></i>
+        </button>
+      </div>
+    ` : '';
+
     card.innerHTML = `
       <div class="dpg-diagram-toolbar">
         <div class="dpg-diagram-title">
           <i class="ri-shape-2-line" style="color:#38bdf8; flex-shrink:0;"></i>
-          <span class="dpg-diagram-title-text">${escapeHtml(spec.title || 'DPGNotes Block Diagram')}</span>
+          <span class="dpg-diagram-title-text">${escapeHtml(activeInitial.title || 'DPGNotes Block Diagram')}</span>
           <span id="${badgeId}" class="dpg-token-badge">${tokens.length ? 'Verifying Tag...' : 'Draft Block'}</span>
         </div>
         <div class="dpg-diagram-actions">
+          ${slideControlsHtml}
           <div class="dpg-diag-pan-controls" title="Drag diagram or use arrows to move Left / Right / Up / Down">
             <button type="button" class="dpg-pan-btn" data-pan="left" aria-label="Move Left"><i class="ri-arrow-left-s-line"></i></button>
             <button type="button" class="dpg-pan-btn" data-pan="up" aria-label="Move Up"><i class="ri-arrow-up-s-line"></i></button>
@@ -1575,6 +2019,7 @@
       <div class="dpg-diagram-stage">
         <canvas></canvas>
       </div>
+      <div class="dpg-media-strip" style="display:none;"></div>
     `;
 
     hostEl.innerHTML = '';
@@ -1583,6 +2028,26 @@
     const stage = card.querySelector('.dpg-diagram-stage');
     const canvas = card.querySelector('canvas');
     const panControls = card.querySelector('.dpg-diag-pan-controls');
+    const titleTextEl = card.querySelector('.dpg-diagram-title-text');
+    const slideCounterEl = card.querySelector('.dpg-slide-counter');
+    const mediaStripEl = card.querySelector('.dpg-media-strip');
+
+    const syncMediaStrip = (slideSpec) => {
+      if (!mediaStripEl) return;
+      const mediaNodes = (slideSpec.nodes || []).filter((n) => n.audio || n.video);
+      if (!mediaNodes.length) {
+        mediaStripEl.style.display = 'none';
+        mediaStripEl.innerHTML = '';
+        return;
+      }
+      mediaStripEl.style.display = 'flex';
+      mediaStripEl.innerHTML = mediaNodes.map((n) => {
+        const mediaHtml = n.video
+          ? `<video controls preload="metadata" src="${escapeHtml(n.video)}"></video>`
+          : `<audio controls preload="metadata" src="${escapeHtml(n.audio)}"></audio>`;
+        return `<div class="dpg-media-item"><strong>${escapeHtml(n.label || n.elementId)}</strong>${mediaHtml}</div>`;
+      }).join('');
+    };
 
     let lastRenderedWidth = 0;
     let lastPrintState = false;
@@ -1596,18 +2061,100 @@
       if (!force && w === lastRenderedWidth && printActive === lastPrintState) return;
       lastRenderedWidth = w;
       lastPrintState = printActive;
-      renderDiagramToCanvas(canvas, spec, w, stage, panControls, { isPrint: printActive });
+
+      const baseSlide = getActiveSlide();
+      card.style.background = baseSlide.bg || '#f4efe0';
+      if (titleTextEl) titleTextEl.textContent = baseSlide.title || 'DPGNotes Block Diagram';
+      if (slideCounterEl) slideCounterEl.textContent = `${currentSlideIdx + 1} / ${slides.length}`;
+      syncMediaStrip(baseSlide);
+
+      let renderSpec = baseSlide;
+      let mindmapMeta = null;
+      if (baseSlide.mode === 'mindmap') {
+        const filtered = filterMindmapSpec(baseSlide, expandedIds);
+        renderSpec = filtered.spec;
+        mindmapMeta = filtered.mindmapMeta;
+      }
+
+      renderDiagramToCanvas(canvas, renderSpec, w, stage, panControls, {
+        isPrint: printActive,
+        mindmapMeta,
+        onMediaLoad: () => redraw(true)
+      });
     };
     redraw(true);
+
+    const stopAutoplay = () => {
+      if (autoPlayTimer) {
+        clearInterval(autoPlayTimer);
+        autoPlayTimer = null;
+      }
+    };
+    const startAutoplay = () => {
+      stopAutoplay();
+      if (!hasSlides || autoPlayPaused || isPrintActive()) return;
+      autoPlayTimer = setInterval(() => {
+        if (!document.body.contains(card)) {
+          stopAutoplay();
+          return;
+        }
+        currentSlideIdx = (currentSlideIdx + 1) % slides.length;
+        redraw(true);
+      }, spec.interval || 7000);
+    };
+    startAutoplay();
+
+    if (hasSlides) {
+      const prevBtn = card.querySelector('[data-slide-action="prev"]');
+      const nextBtn = card.querySelector('[data-slide-action="next"]');
+      const toggleBtn = card.querySelector('[data-slide-action="toggle-play"]');
+      if (prevBtn) prevBtn.addEventListener('click', () => {
+        currentSlideIdx = (currentSlideIdx - 1 + slides.length) % slides.length;
+        redraw(true);
+        startAutoplay();
+      });
+      if (nextBtn) nextBtn.addEventListener('click', () => {
+        currentSlideIdx = (currentSlideIdx + 1) % slides.length;
+        redraw(true);
+        startAutoplay();
+      });
+      if (toggleBtn) toggleBtn.addEventListener('click', () => {
+        autoPlayPaused = !autoPlayPaused;
+        toggleBtn.classList.toggle('is-paused', autoPlayPaused);
+        toggleBtn.title = autoPlayPaused ? 'Resume Autoplay' : 'Pause Autoplay';
+        toggleBtn.innerHTML = `<i class="${autoPlayPaused ? 'ri-play-fill' : 'ri-pause-fill'}"></i>`;
+        if (autoPlayPaused) stopAutoplay();
+        else startAutoplay();
+      });
+    }
+
+    canvas.addEventListener('click', (e) => {
+      const hits = canvas._dpgMindmapHits;
+      if (!Array.isArray(hits) || !hits.length) return;
+      const rect = canvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const logicalW = canvas._dpgLogicalW || rect.width;
+      const logicalH = canvas._dpgLogicalH || rect.height;
+      const lx = ((e.clientX - rect.left) / rect.width) * logicalW;
+      const ly = ((e.clientY - rect.top) / rect.height) * logicalH;
+      const hit = hits.find((h) => Math.hypot(lx - h.cx, ly - h.cy) <= h.r);
+      if (hit) {
+        if (expandedIds.has(hit.nodeId)) expandedIds.delete(hit.nodeId);
+        else expandedIds.add(hit.nodeId);
+        redraw(true);
+      }
+    });
 
     if (typeof global.addEventListener === 'function') {
       global.addEventListener('beforeprint', () => {
         isPrinting = true;
+        stopAutoplay();
         redraw(true);
       });
       global.addEventListener('afterprint', () => {
         isPrinting = false;
         redraw(true);
+        startAutoplay();
       });
     }
     if (typeof global.matchMedia === 'function') {
@@ -1615,7 +2162,9 @@
       if (printMql && typeof printMql.addEventListener === 'function') {
         printMql.addEventListener('change', (e) => {
           isPrinting = Boolean(e.matches);
+          if (isPrinting) stopAutoplay();
           redraw(true);
+          if (!isPrinting) startAutoplay();
         });
       }
     }
@@ -1755,12 +2304,14 @@
     // 1. Mount pre-parsed canvas hosts
     scope.querySelectorAll('.dpg-canvas-diagram-host:not([data-dpg-mounted="1"])').forEach(mountCanvasHost);
 
-    // 2. Mount raw <dpg-diagram> / <block-diagram> placed directly inside standalone HTML pages
-    scope.querySelectorAll('dpg-diagram:not([data-dpg-mounted="1"]), block-diagram:not([data-dpg-mounted="1"])').forEach((rawNode) => {
+    // 2. Mount raw <dpg-diagram> / <block-diagram> / <dpg-mindmap> placed directly inside standalone HTML pages
+    scope.querySelectorAll('dpg-diagram:not([data-dpg-mounted="1"]), block-diagram:not([data-dpg-mounted="1"]), dpg-mindmap:not([data-dpg-mounted="1"]), mind-map:not([data-dpg-mounted="1"])').forEach((rawNode) => {
+      if (rawNode.parentElement && rawNode.parentElement.closest('dpg-diagram, block-diagram, dpg-mindmap, mind-map')) return;
       const attrs = {};
       Array.from(rawNode.attributes || []).forEach((a) => {
         attrs[a.name.toLowerCase()] = a.value;
       });
+      if (/mind/i.test(rawNode.tagName) && !attrs.mode) attrs.mode = 'mindmap';
       const spec = parseCustomDiagramMarkup(rawNode.innerHTML, attrs);
       rawNode.setAttribute('data-dpg-mounted', '1');
       const host = document.createElement('div');
@@ -1871,7 +2422,8 @@
         <button type="button" class="sol-palette-btn dpg-palette-diag-btn" style="color:#86efac; border-color:rgba(134,239,172,0.35); background:rgba(134,239,172,0.08);" onclick="window.insertDiagramQuickTag('${tId}', 'ArrToUp', '${cId}')" title="Insert Bottom-In Upward Orthogonal Arrow (<ArrToUp>)"><i class="ri-corner-right-up-line"></i> ArrToUp</button>
         <button type="button" class="sol-palette-btn dpg-palette-diag-btn" style="color:#f472b6; border-color:rgba(244,114,182,0.35); background:rgba(244,114,182,0.1);" onclick="window.insertDiagramQuickTag('${tId}', 'Mermaid', '${cId}')" title="Insert Mermaid Flowchart Block"><i class="ri-flow-chart"></i> Mermaid</button>
         <button type="button" class="sol-palette-btn dpg-palette-diag-btn" style="color:#a5b4fc; border-color:rgba(99,102,241,0.45); background:rgba(99,102,241,0.16);" onclick="window.insertDiagramQuickTag('${tId}', 'BlockPreset', '${cId}')" title="Insert Full Agent-Environment Block Diagram Preset"><i class="ri-layout-grid-line"></i> Block Preset</button>
-        <a href="/overview/index.html#module-13" target="_blank" style="margin-left:auto; font-size:0.7rem; color:#93c5fd; text-decoration:none; display:inline-flex; align-items:center; gap:3px;" title="Read Block Diagram Formatting Docs"><i class="ri-book-2-line"></i> Diagram Docs</a>
+        <a href="/canvas-draw.html" target="_blank" style="margin-left:auto; font-size:0.7rem; color:#34d399; text-decoration:none; display:inline-flex; align-items:center; gap:3px; font-weight:700;" title="Open Visual Canvas Draw Studio"><i class="ri-artboard-line"></i> Canvas Draw</a>
+        <a href="/overview/index.html#module-13" target="_blank" style="font-size:0.7rem; color:#93c5fd; text-decoration:none; display:inline-flex; align-items:center; gap:3px;" title="Read Block Diagram Formatting Docs"><i class="ri-book-2-line"></i> Diagram Docs</a>
       </div>
     `;
   }

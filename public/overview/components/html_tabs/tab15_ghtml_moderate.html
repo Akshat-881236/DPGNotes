@@ -1,0 +1,177 @@
+<article class="overview-blog-article" data-tab="15">
+  <header class="blog-header">
+    <div class="blog-tag-badge">
+      <i class="ri-stack-line"></i> Module 15 of 16 &bull; GHTML Moderate Level Lab
+    </div>
+    <h1 class="blog-main-title">GHTML Moderate Level: 6 Interactive Sandbox Programs</h1>
+    <div class="blog-meta-row">
+      <span class="blog-meta-item"><i class="ri-code-box-line"></i> 6 Live Sandboxes</span>
+      <span class="blog-meta-item"><i class="ri-save-line"></i> Edit, Run &amp; Save Versions</span>
+    </div>
+    <p class="blog-lead-paragraph">
+      Explore intermediate <strong>GHTML</strong> features: orthogonal port routing, bidirectional &amp; curved loops, sublabels, badges, multimedia nodes (<code>img</code>, <code>audio</code>, <code>video</code>), and multi-slide carousels with 7-second circular autoplay.
+    </p>
+  </header>
+
+  <div class="blog-body">
+    <h2>Program 1: Orthogonal Ports (ArrToDown &amp; ArrToUp)</h2>
+    <div class="ghtml-sandbox" data-sb-id="ghtml_mod_1">
+      <div class="ghtml-sb-toolbar">
+        <div class="ghtml-sb-tabs">
+          <button type="button" class="ghtml-sb-tab-btn active" data-sb-tab="html">HTML (GHTML)</button>
+          <button type="button" class="ghtml-sb-tab-btn" data-sb-tab="css">CSS</button>
+          <button type="button" class="ghtml-sb-tab-btn" data-sb-tab="js">JS</button>
+        </div>
+        <div class="ghtml-sb-actions">
+          <select class="ghtml-sb-versions"></select>
+          <button type="button" class="ghtml-sb-btn ghtml-sb-btn-run" data-sb-action="run"><i class="ri-play-fill"></i> Run</button>
+          <button type="button" class="ghtml-sb-btn ghtml-sb-btn-save" data-sb-action="save"><i class="ri-save-line"></i> Save Version</button>
+          <button type="button" class="ghtml-sb-btn" data-sb-action="reset">Reset</button>
+        </div>
+      </div>
+      <div class="ghtml-sb-editor-pane" data-sb-pane="html"><textarea class="ghtml-sb-textarea" data-sb-lang="html">&lt;dpg-diagram title="Orthogonal Port Routing" bg="#f4efe0" direction="LR"&gt;
+  &lt;Rectangle element-id="k" bg="#fbd8bf"&gt;Knowledge&lt;/Rectangle&gt;
+  &lt;Rectangle element-id="g" bg="#cee6b8"&gt;Goals&lt;/Rectangle&gt;
+  &lt;Oval element-id="ag" bg="#93b9e6"&gt;Agent&lt;/Oval&gt;
+  &lt;ArrToDown element-id="k" destination-block-id="ag"&gt;&lt;/ArrToDown&gt;
+  &lt;ArrToUp element-id="g" destination-block-id="ag"&gt;&lt;/ArrToUp&gt;
+&lt;/dpg-diagram&gt;</textarea></div>
+      <div class="ghtml-sb-editor-pane" data-sb-pane="css" style="display:none;"><textarea class="ghtml-sb-textarea" data-sb-lang="css">/* Custom CSS */</textarea></div>
+      <div class="ghtml-sb-editor-pane" data-sb-pane="js" style="display:none;"><textarea class="ghtml-sb-textarea" data-sb-lang="js">// Optional JS</textarea></div>
+      <iframe class="ghtml-sb-frame" title="Moderate Program 1"></iframe>
+    </div>
+
+    <h2>Program 2: Bidirectional &amp; Curved Feedback Loop</h2>
+    <div class="ghtml-sandbox" data-sb-id="ghtml_mod_2">
+      <div class="ghtml-sb-toolbar">
+        <div class="ghtml-sb-tabs">
+          <button type="button" class="ghtml-sb-tab-btn active" data-sb-tab="html">HTML (GHTML)</button>
+          <button type="button" class="ghtml-sb-tab-btn" data-sb-tab="css">CSS</button>
+          <button type="button" class="ghtml-sb-tab-btn" data-sb-tab="js">JS</button>
+        </div>
+        <div class="ghtml-sb-actions">
+          <select class="ghtml-sb-versions"></select>
+          <button type="button" class="ghtml-sb-btn ghtml-sb-btn-run" data-sb-action="run"><i class="ri-play-fill"></i> Run</button>
+          <button type="button" class="ghtml-sb-btn ghtml-sb-btn-save" data-sb-action="save"><i class="ri-save-line"></i> Save Version</button>
+          <button type="button" class="ghtml-sb-btn" data-sb-action="reset">Reset</button>
+        </div>
+      </div>
+      <div class="ghtml-sb-editor-pane" data-sb-pane="html"><textarea class="ghtml-sb-textarea" data-sb-lang="html">&lt;dpg-diagram title="Control Loop Feedback" bg="#f4efe0" direction="LR"&gt;
+  &lt;RoundedRect element-id="ctrl" bg="#bfe4ee"&gt;Controller&lt;/RoundedRect&gt;
+  &lt;Hexagon element-id="plant" bg="#cfc6e3"&gt;Plant System&lt;/Hexagon&gt;
+  &lt;Arrow element-id="ctrl" destination-block-id="plant" arrow-type="bidirectional"&gt;Signal&lt;/Arrow&gt;
+  &lt;Arrow element-id="plant" destination-block-id="ctrl" arrow-type="curved"&gt;Feedback&lt;/Arrow&gt;
+&lt;/dpg-diagram&gt;</textarea></div>
+      <div class="ghtml-sb-editor-pane" data-sb-pane="css" style="display:none;"><textarea class="ghtml-sb-textarea" data-sb-lang="css">/* Custom CSS */</textarea></div>
+      <div class="ghtml-sb-editor-pane" data-sb-pane="js" style="display:none;"><textarea class="ghtml-sb-textarea" data-sb-lang="js">// Optional JS</textarea></div>
+      <iframe class="ghtml-sb-frame" title="Moderate Program 2"></iframe>
+    </div>
+
+    <h2>Program 3: Sublabels, Badges &amp; Thick / Double Lines</h2>
+    <div class="ghtml-sandbox" data-sb-id="ghtml_mod_3">
+      <div class="ghtml-sb-toolbar">
+        <div class="ghtml-sb-tabs">
+          <button type="button" class="ghtml-sb-tab-btn active" data-sb-tab="html">HTML (GHTML)</button>
+          <button type="button" class="ghtml-sb-tab-btn" data-sb-tab="css">CSS</button>
+          <button type="button" class="ghtml-sb-tab-btn" data-sb-tab="js">JS</button>
+        </div>
+        <div class="ghtml-sb-actions">
+          <select class="ghtml-sb-versions"></select>
+          <button type="button" class="ghtml-sb-btn ghtml-sb-btn-run" data-sb-action="run"><i class="ri-play-fill"></i> Run</button>
+          <button type="button" class="ghtml-sb-btn ghtml-sb-btn-save" data-sb-action="save"><i class="ri-save-line"></i> Save Version</button>
+          <button type="button" class="ghtml-sb-btn" data-sb-action="reset">Reset</button>
+        </div>
+      </div>
+      <div class="ghtml-sb-editor-pane" data-sb-pane="html"><textarea class="ghtml-sb-textarea" data-sb-lang="html">&lt;dpg-diagram title="Sublabels &amp; Badges" bg="#f4efe0" direction="LR"&gt;
+  &lt;RoundedRect element-id="n1" bg="#bfe4ee" sublabel="JWT + TLS 1.3" badge="AUTH"&gt;API Gateway&lt;/RoundedRect&gt;
+  &lt;Trapezoid element-id="n2" bg="#fde68a" sublabel="v2.4 Cluster" badge="GPU"&gt;Inference Node&lt;/Trapezoid&gt;
+  &lt;Arrow element-id="n1" destination-block-id="n2" arrow-type="thick"&gt;gRPC&lt;/Arrow&gt;
+&lt;/dpg-diagram&gt;</textarea></div>
+      <div class="ghtml-sb-editor-pane" data-sb-pane="css" style="display:none;"><textarea class="ghtml-sb-textarea" data-sb-lang="css">/* Custom CSS */</textarea></div>
+      <div class="ghtml-sb-editor-pane" data-sb-pane="js" style="display:none;"><textarea class="ghtml-sb-textarea" data-sb-lang="js">// Optional JS</textarea></div>
+      <iframe class="ghtml-sb-frame" title="Moderate Program 3"></iframe>
+    </div>
+
+    <h2>Program 4: Multimedia Image Node</h2>
+    <div class="ghtml-sandbox" data-sb-id="ghtml_mod_4">
+      <div class="ghtml-sb-toolbar">
+        <div class="ghtml-sb-tabs">
+          <button type="button" class="ghtml-sb-tab-btn active" data-sb-tab="html">HTML (GHTML)</button>
+          <button type="button" class="ghtml-sb-tab-btn" data-sb-tab="css">CSS</button>
+          <button type="button" class="ghtml-sb-tab-btn" data-sb-tab="js">JS</button>
+        </div>
+        <div class="ghtml-sb-actions">
+          <select class="ghtml-sb-versions"></select>
+          <button type="button" class="ghtml-sb-btn ghtml-sb-btn-run" data-sb-action="run"><i class="ri-play-fill"></i> Run</button>
+          <button type="button" class="ghtml-sb-btn ghtml-sb-btn-save" data-sb-action="save"><i class="ri-save-line"></i> Save Version</button>
+          <button type="button" class="ghtml-sb-btn" data-sb-action="reset">Reset</button>
+        </div>
+      </div>
+      <div class="ghtml-sb-editor-pane" data-sb-pane="html"><textarea class="ghtml-sb-textarea" data-sb-lang="html">&lt;dpg-diagram title="Image Embedded in Diagram Node" bg="#f4efe0" direction="LR"&gt;
+  &lt;Image element-id="img1" src="/ANH.png" bg="#ffffff"&gt;DPGNotes Brand&lt;/Image&gt;
+  &lt;RoundedRect element-id="cdn" bg="#cee6b8"&gt;Edge CDN Cache&lt;/RoundedRect&gt;
+  &lt;Arrow element-id="img1" destination-block-id="cdn"&gt;Deliver&lt;/Arrow&gt;
+&lt;/dpg-diagram&gt;</textarea></div>
+      <div class="ghtml-sb-editor-pane" data-sb-pane="css" style="display:none;"><textarea class="ghtml-sb-textarea" data-sb-lang="css">/* Custom CSS */</textarea></div>
+      <div class="ghtml-sb-editor-pane" data-sb-pane="js" style="display:none;"><textarea class="ghtml-sb-textarea" data-sb-lang="js">// Optional JS</textarea></div>
+      <iframe class="ghtml-sb-frame" title="Moderate Program 4"></iframe>
+    </div>
+
+    <h2>Program 5: Multimedia Audio &amp; Video Nodes</h2>
+    <div class="ghtml-sandbox" data-sb-id="ghtml_mod_5">
+      <div class="ghtml-sb-toolbar">
+        <div class="ghtml-sb-tabs">
+          <button type="button" class="ghtml-sb-tab-btn active" data-sb-tab="html">HTML (GHTML)</button>
+          <button type="button" class="ghtml-sb-tab-btn" data-sb-tab="css">CSS</button>
+          <button type="button" class="ghtml-sb-tab-btn" data-sb-tab="js">JS</button>
+        </div>
+        <div class="ghtml-sb-actions">
+          <select class="ghtml-sb-versions"></select>
+          <button type="button" class="ghtml-sb-btn ghtml-sb-btn-run" data-sb-action="run"><i class="ri-play-fill"></i> Run</button>
+          <button type="button" class="ghtml-sb-btn ghtml-sb-btn-save" data-sb-action="save"><i class="ri-save-line"></i> Save Version</button>
+          <button type="button" class="ghtml-sb-btn" data-sb-action="reset">Reset</button>
+        </div>
+      </div>
+      <div class="ghtml-sb-editor-pane" data-sb-pane="html"><textarea class="ghtml-sb-textarea" data-sb-lang="html">&lt;dpg-diagram title="Audio &amp; Video Interactive Nodes" bg="#f4efe0" direction="LR"&gt;
+  &lt;Audio element-id="aud1" src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3" bg="#bfe4ee"&gt;Lecture Audio&lt;/Audio&gt;
+  &lt;RoundedRect element-id="tr" bg="#fde68a"&gt;Speech-to-Text&lt;/RoundedRect&gt;
+  &lt;Arrow element-id="aud1" destination-block-id="tr"&gt;Transcribe&lt;/Arrow&gt;
+&lt;/dpg-diagram&gt;</textarea></div>
+      <div class="ghtml-sb-editor-pane" data-sb-pane="css" style="display:none;"><textarea class="ghtml-sb-textarea" data-sb-lang="css">/* Custom CSS */</textarea></div>
+      <div class="ghtml-sb-editor-pane" data-sb-pane="js" style="display:none;"><textarea class="ghtml-sb-textarea" data-sb-lang="js">// Optional JS</textarea></div>
+      <iframe class="ghtml-sb-frame" title="Moderate Program 5"></iframe>
+    </div>
+
+    <h2>Program 6: 2-Slide Autoplay Carousel (7s Circular)</h2>
+    <div class="ghtml-sandbox" data-sb-id="ghtml_mod_6">
+      <div class="ghtml-sb-toolbar">
+        <div class="ghtml-sb-tabs">
+          <button type="button" class="ghtml-sb-tab-btn active" data-sb-tab="html">HTML (GHTML)</button>
+          <button type="button" class="ghtml-sb-tab-btn" data-sb-tab="css">CSS</button>
+          <button type="button" class="ghtml-sb-tab-btn" data-sb-tab="js">JS</button>
+        </div>
+        <div class="ghtml-sb-actions">
+          <select class="ghtml-sb-versions"></select>
+          <button type="button" class="ghtml-sb-btn ghtml-sb-btn-run" data-sb-action="run"><i class="ri-play-fill"></i> Run</button>
+          <button type="button" class="ghtml-sb-btn ghtml-sb-btn-save" data-sb-action="save"><i class="ri-save-line"></i> Save Version</button>
+          <button type="button" class="ghtml-sb-btn" data-sb-action="reset">Reset</button>
+        </div>
+      </div>
+      <div class="ghtml-sb-editor-pane" data-sb-pane="html"><textarea class="ghtml-sb-textarea" data-sb-lang="html">&lt;dpg-diagram title="Multi-Diagram Carousel" bg="#f4efe0" autoplay="true" interval="7000"&gt;
+  &lt;dpg-slide title="Slide 1: Frontend Tier"&gt;
+    &lt;Actor element-id="u" bg="#bfe4ee"&gt;User&lt;/Actor&gt;
+    &lt;RoundedRect element-id="ui" bg="#93b9e6"&gt;Browser SPA&lt;/RoundedRect&gt;
+    &lt;Arrow element-id="u" destination-block-id="ui"&gt;Interact&lt;/Arrow&gt;
+  &lt;/dpg-slide&gt;
+  &lt;dpg-slide title="Slide 2: Cloud Backend"&gt;
+    &lt;Hexagon element-id="api" bg="#fbd8bf"&gt;Node API&lt;/Hexagon&gt;
+    &lt;Cylinder element-id="db" bg="#cfc6e3"&gt;Firestore&lt;/Cylinder&gt;
+    &lt;Arrow element-id="api" destination-block-id="db" arrow-type="bidirectional"&gt;Query&lt;/Arrow&gt;
+  &lt;/dpg-slide&gt;
+&lt;/dpg-diagram&gt;</textarea></div>
+      <div class="ghtml-sb-editor-pane" data-sb-pane="css" style="display:none;"><textarea class="ghtml-sb-textarea" data-sb-lang="css">/* Custom CSS */</textarea></div>
+      <div class="ghtml-sb-editor-pane" data-sb-pane="js" style="display:none;"><textarea class="ghtml-sb-textarea" data-sb-lang="js">// Optional JS</textarea></div>
+      <iframe class="ghtml-sb-frame" title="Moderate Program 6"></iframe>
+    </div>
+  </div>
+</article>

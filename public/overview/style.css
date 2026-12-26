@@ -1393,3 +1393,102 @@ pre code,
     font-size: 1.25rem;
   }
 }
+
+/* GHTML Interactive Sandboxes (Tabs 14, 15, 16) */
+.ghtml-sandbox {
+  margin: 1.5rem 0 2.25rem;
+  background: #0b1120;
+  border: 1px solid rgba(99, 102, 241, 0.35);
+  border-radius: 14px;
+  overflow: hidden;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.ghtml-sb-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 14px;
+  background: rgba(30, 41, 59, 0.85);
+  border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+}
+.ghtml-sb-tabs {
+  display: inline-flex;
+  gap: 6px;
+}
+.ghtml-sb-tab-btn {
+  background: rgba(255, 255, 255, 0.06);
+  color: #cbd5e1;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  border-radius: 6px;
+  padding: 4px 10px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.ghtml-sb-tab-btn.active {
+  background: #6366f1;
+  border-color: #6366f1;
+  color: #ffffff;
+}
+.ghtml-sb-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.ghtml-sb-versions {
+  background: #060912;
+  color: #e2e8f0;
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: 0.76rem;
+}
+.ghtml-sb-btn {
+  background: rgba(255, 255, 255, 0.08);
+  color: #e2e8f0;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  border-radius: 6px;
+  padding: 4px 10px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.ghtml-sb-btn-run {
+  background: #10b981;
+  border-color: #10b981;
+  color: #052e16;
+}
+.ghtml-sb-btn-save {
+  background: #38bdf8;
+  border-color: #38bdf8;
+  color: #082f49;
+}
+.ghtml-sb-textarea {
+  width: 100%;
+  min-height: 155px;
+  background: #060912;
+  color: #e2e8f0;
+  border: none;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+  padding: 12px 14px;
+  font-family: var(--font-code);
+  font-size: 0.8rem;
+  line-height: 1.5;
+  resize: vertical;
+  box-sizing: border-box;
+}
+.ghtml-sb-frame {
+  width: 100%;
+  min-height: 360px;
+  border: none;
+  background: #0f172a;
+  display: block;
+}

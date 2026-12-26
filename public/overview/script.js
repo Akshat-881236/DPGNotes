@@ -142,7 +142,31 @@ export const MODULE_GROUPS = [
         title: "Block Diagram Markup Language, 2D Canvas (ctx) & Mermaid",
         icon: "ri-shape-2-line",
         readTime: "20 min read",
-        desc: "Detailed tutorial on DPGNotes custom diagram tags (Rectangle, Oval, Hexagon, Arrow, ArrToDown, ArrToUp), HTML5 ctx rendering, Mermaid autoformatting & Firestore token verification."
+        desc: "Detailed tutorial on DPGNotes GHTML diagram tags, multi-slide carousels, dynamic mind maps, multimedia nodes, Canvas Draw Studio & token verification."
+      },
+      {
+        id: 14,
+        slug: "ghtml-basic-sandbox",
+        title: "GHTML Basic Level: 6 Interactive Sandbox Programs",
+        icon: "ri-seedling-line",
+        readTime: "15 min lab",
+        desc: "6 beginner Graphical HTML (GHTML) programs with live HTML, CSS, JS Sandbox (Edit, Run & Save Versions)."
+      },
+      {
+        id: 15,
+        slug: "ghtml-moderate-sandbox",
+        title: "GHTML Moderate Level: 6 Interactive Sandbox Programs",
+        icon: "ri-stack-line",
+        readTime: "20 min lab",
+        desc: "6 intermediate GHTML programs covering orthogonal routing, multimedia nodes, sublabels, badges & multi-slide carousels."
+      },
+      {
+        id: 16,
+        slug: "ghtml-advance-sandbox",
+        title: "GHTML Advance Level: 6 Interactive Sandbox Programs",
+        icon: "ri-cpu-line",
+        readTime: "25 min lab",
+        desc: "6 advanced GHTML programs featuring Dynamic Mind Maps, Transformer Architecture, JS-driven diagrams & multi-slide print workflows."
       }
     ]
   }
@@ -1053,7 +1077,10 @@ const COMPONENT_FILE_MAP = {
   10: 'components/html_tabs/tab10_contributor_rbac.html',
   11: 'components/html_tabs/tab11_legal_compliance.html',
   12: 'components/html_tabs/tab12_devops_cicd.html',
-  13: 'components/html_tabs/tab13_block_diagram_engine.html'
+  13: 'components/html_tabs/tab13_block_diagram_engine.html',
+  14: 'components/html_tabs/tab14_ghtml_basic.html',
+  15: 'components/html_tabs/tab15_ghtml_moderate.html',
+  16: 'components/html_tabs/tab16_ghtml_advance.html'
 };
 function buildBreadcrumbsHtml(tab) {
   return `
@@ -1083,7 +1110,7 @@ function buildFooterNavHtml(tab) {
         <i class="ri-dashboard-line"></i> Contributor Dashboard
       </a>
 
-      ${tab.id < 13 ? `
+      ${tab.id < 16 ? `
         <button type="button" class="header-nav-link" style="background:linear-gradient(135deg, #6366f1, #8b5cf6); color:#ffffff; border:none;" onclick="window.switchTab(${tab.id + 1})">
           Next: Module ${tab.id + 1} <i class="ri-arrow-right-line"></i>
         </button>
@@ -1099,6 +1126,7 @@ async function renderTabContent(tab) {
     if (window.DPGDiagramEngine && typeof window.DPGDiagramEngine.mountAll === 'function') {
       setTimeout(() => window.DPGDiagramEngine.mountAll(container), 0);
     }
+    initGhtmlSandboxes(container);
     return;
   }
   const compPath = COMPONENT_FILE_MAP[tab.id];
@@ -1114,6 +1142,7 @@ async function renderTabContent(tab) {
           if (window.DPGDiagramEngine && typeof window.DPGDiagramEngine.mountAll === 'function') {
             setTimeout(() => window.DPGDiagramEngine.mountAll(container), 0);
           }
+          initGhtmlSandboxes(container);
           return;
         }
       }
@@ -1353,7 +1382,7 @@ async function renderTabContent(tab) {
           <i class="ri-dashboard-line"></i> Contributor Dashboard
         </a>
 
-        ${tab.id < 12 ? `
+        ${tab.id < 16 ? `
           <button type="button" class="header-nav-link" style="background:linear-gradient(135deg, #6366f1, #8b5cf6); color:#ffffff; border:none;" onclick="window.switchTab(${tab.id + 1})">
             Next: Module ${tab.id + 1} <i class="ri-arrow-right-line"></i>
           </button>
@@ -1459,7 +1488,7 @@ function grantClearanceAccess() {
   const urlParams = new URLSearchParams(window.location.search);
   const hashModMatch = String(window.location.hash || '').match(/module-(\d+)/i);
   const requestedTab = parseInt(urlParams.get("tab") || urlParams.get("module") || (hashModMatch ? hashModMatch[1] : "1"), 10);
-  const validTab = (requestedTab >= 1 && requestedTab <= 13) ? requestedTab : 1;
+  const validTab = (requestedTab >= 1 && requestedTab <= 16) ? requestedTab : 1;
   window.switchTab(validTab);
 }
 async function logReadHistory(activeTabName) {
@@ -1476,4 +1505,109 @@ async function logReadHistory(activeTabName) {
   } catch(err) {
     console.warn("Read history logging failed (non-blocking):", err.message);
   }
+}
+
+function initGhtmlSandboxes(container) {
+  if (!container) return;
+  const boxes = container.querySelectorAll('.ghtml-sandbox');
+  if (!boxes.length) return;
+
+  boxes.forEach((box) => {
+    if (box.getAttribute('data-sb-init') === '1') return;
+    box.setAttribute('data-sb-init', '1');
+
+    const sbId = box.getAttribute('data-sb-id') || `sb_${Math.random().toString(36).slice(2, 7)}`;
+    const storageKey = `dpg_ghtml_sb_versions_${sbId}`;
+    const htmlArea = box.querySelector('[data-sb-lang="html"]');
+    const cssArea = box.querySelector('[data-sb-lang="css"]');
+    const jsArea = box.querySelector('[data-sb-lang="js"]');
+    const iframe = box.querySelector('.ghtml-sb-frame');
+    const verSelect = box.querySelector('.ghtml-sb-versions');
+    const runBtn = box.querySelector('[data-sb-action="run"]');
+    const saveBtn = box.querySelector('[data-sb-action="save"]');
+    const resetBtn = box.querySelector('[data-sb-action="reset"]');
+    const tabBtns = box.querySelectorAll('[data-sb-tab]');
+
+    const defaultState = {
+      html: htmlArea ? htmlArea.value : '',
+      css: cssArea ? cssArea.value : '',
+      js: jsArea ? jsArea.value : ''
+    };
+
+    const loadVersions = () => {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(storageKey) || '[]');
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (_) {
+        return [];
+      }
+    };
+
+    const syncVersionsDropdown = (selectedIdx = -1) => {
+      if (!verSelect) return;
+      const versions = loadVersions();
+      verSelect.innerHTML = `<option value="-1">Default (v1.0)</option>` + versions.map((v, i) => `<option value="${i}">${escapeHtml(v.name)}</option>`).join('');
+      verSelect.value = String(selectedIdx);
+    };
+
+    const runSandbox = () => {
+      if (!iframe) return;
+      const h = htmlArea ? htmlArea.value : '';
+      const c = cssArea ? cssArea.value : '';
+      const j = jsArea ? jsArea.value : '';
+      const safeJs = j.replace(/<\/script/gi, '<\\/script');
+      iframe.srcdoc = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link href="https://cdn.jsdelivr.net/npm/remixicon@4.2.0/fonts/remixicon.css" rel="stylesheet"><script src="/dpg-diagram-engine.js?v=1.0.2"><\/script><style>body{font-family:Inter,system-ui,sans-serif;margin:12px;background:#0f172a;color:#f8fafc;}${c}</style></head><body>${h}<script>${safeJs}<\/script></body></html>`;
+    };
+
+    tabBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const lang = btn.getAttribute('data-sb-tab');
+        tabBtns.forEach((b) => b.classList.toggle('active', b === btn));
+        box.querySelectorAll('.ghtml-sb-editor-pane').forEach((pane) => {
+          pane.style.display = pane.getAttribute('data-sb-pane') === lang ? 'block' : 'none';
+        });
+      });
+    });
+
+    if (runBtn) runBtn.addEventListener('click', runSandbox);
+    if (resetBtn) resetBtn.addEventListener('click', () => {
+      if (htmlArea) htmlArea.value = defaultState.html;
+      if (cssArea) cssArea.value = defaultState.css;
+      if (jsArea) jsArea.value = defaultState.js;
+      if (verSelect) verSelect.value = '-1';
+      runSandbox();
+    });
+    if (saveBtn) saveBtn.addEventListener('click', () => {
+      const versions = loadVersions();
+      const stamp = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      versions.push({
+        name: `Saved v${versions.length + 2}.0 (${stamp})`,
+        html: htmlArea ? htmlArea.value : '',
+        css: cssArea ? cssArea.value : '',
+        js: jsArea ? jsArea.value : ''
+      });
+      localStorage.setItem(storageKey, JSON.stringify(versions));
+      syncVersionsDropdown(versions.length - 1);
+    });
+    if (verSelect) verSelect.addEventListener('change', () => {
+      const idx = Number(verSelect.value);
+      if (idx < 0) {
+        if (htmlArea) htmlArea.value = defaultState.html;
+        if (cssArea) cssArea.value = defaultState.css;
+        if (jsArea) jsArea.value = defaultState.js;
+      } else {
+        const versions = loadVersions();
+        const v = versions[idx];
+        if (v) {
+          if (htmlArea) htmlArea.value = v.html;
+          if (cssArea) cssArea.value = v.css;
+          if (jsArea) jsArea.value = v.js;
+        }
+      }
+      runSandbox();
+    });
+
+    syncVersionsDropdown(-1);
+    runSandbox();
+  });
 }

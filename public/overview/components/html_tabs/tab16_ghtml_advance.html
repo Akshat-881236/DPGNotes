@@ -1,0 +1,205 @@
+<article class="overview-blog-article" data-tab="16">
+  <header class="blog-header">
+    <div class="blog-tag-badge">
+      <i class="ri-cpu-line"></i> Module 16 of 16 &bull; GHTML Advance Level Lab
+    </div>
+    <h1 class="blog-main-title">GHTML Advance Level: 6 Interactive Sandbox Programs</h1>
+    <div class="blog-meta-row">
+      <span class="blog-meta-item"><i class="ri-code-box-line"></i> 6 Live Sandboxes</span>
+      <span class="blog-meta-item"><i class="ri-save-line"></i> Edit, Run &amp; Save Versions</span>
+    </div>
+    <p class="blog-lead-paragraph">
+      Master advanced <strong>GHTML</strong> systems: Dynamic Interactive Mind Maps (click <code>+</code> to expand branches), Heavy Transformer Architectures, 3-Slide Autoplay Carousels, and JavaScript-driven diagram generation.
+    </p>
+  </header>
+
+  <div class="blog-body">
+    <h2>Program 1: Dynamic Mind Map (Click + to Expand 3 Branches)</h2>
+    <div class="ghtml-sandbox" data-sb-id="ghtml_adv_1">
+      <div class="ghtml-sb-toolbar">
+        <div class="ghtml-sb-tabs">
+          <button type="button" class="ghtml-sb-tab-btn active" data-sb-tab="html">HTML (GHTML)</button>
+          <button type="button" class="ghtml-sb-tab-btn" data-sb-tab="css">CSS</button>
+          <button type="button" class="ghtml-sb-tab-btn" data-sb-tab="js">JS</button>
+        </div>
+        <div class="ghtml-sb-actions">
+          <select class="ghtml-sb-versions"></select>
+          <button type="button" class="ghtml-sb-btn ghtml-sb-btn-run" data-sb-action="run"><i class="ri-play-fill"></i> Run</button>
+          <button type="button" class="ghtml-sb-btn ghtml-sb-btn-save" data-sb-action="save"><i class="ri-save-line"></i> Save Version</button>
+          <button type="button" class="ghtml-sb-btn" data-sb-action="reset">Reset</button>
+        </div>
+      </div>
+      <div class="ghtml-sb-editor-pane" data-sb-pane="html"><textarea class="ghtml-sb-textarea" data-sb-lang="html">&lt;dpg-diagram title="Dynamic Mind Map (Click + on Box A)" bg="#f4efe0" mode="mindmap" direction="LR"&gt;
+  &lt;Oval element-id="A" bg="#93b9e6"&gt;Box A: AI Systems&lt;/Oval&gt;
+  &lt;RoundedRect element-id="B1" bg="#bfe4ee"&gt;Machine Learning&lt;/RoundedRect&gt;
+  &lt;RoundedRect element-id="B2" bg="#cee6b8"&gt;Expert Systems&lt;/RoundedRect&gt;
+  &lt;RoundedRect element-id="B3" bg="#fbd8bf"&gt;Computer Vision&lt;/RoundedRect&gt;
+  &lt;Hexagon element-id="C1" bg="#cfc6e3"&gt;Supervised&lt;/Hexagon&gt;
+  &lt;Hexagon element-id="C2" bg="#fde68a"&gt;Unsupervised&lt;/Hexagon&gt;
+  &lt;Arrow element-id="A" destination-block-id="B1"&gt;&lt;/Arrow&gt;
+  &lt;Arrow element-id="A" destination-block-id="B2"&gt;&lt;/Arrow&gt;
+  &lt;Arrow element-id="A" destination-block-id="B3"&gt;&lt;/Arrow&gt;
+  &lt;Arrow element-id="B1" destination-block-id="C1" arrow-type="dashed"&gt;&lt;/Arrow&gt;
+  &lt;Arrow element-id="B1" destination-block-id="C2" arrow-type="dashed"&gt;&lt;/Arrow&gt;
+&lt;/dpg-diagram&gt;</textarea></div>
+      <div class="ghtml-sb-editor-pane" data-sb-pane="css" style="display:none;"><textarea class="ghtml-sb-textarea" data-sb-lang="css">/* Custom CSS */</textarea></div>
+      <div class="ghtml-sb-editor-pane" data-sb-pane="js" style="display:none;"><textarea class="ghtml-sb-textarea" data-sb-lang="js">// Click + on Box A to expand 3 shapes, then + on Machine Learning!</textarea></div>
+      <iframe class="ghtml-sb-frame" title="Advance Program 1"></iframe>
+    </div>
+
+    <h2>Program 2: &lt;dpg-mindmap&gt; Multi-Level Knowledge Tree</h2>
+    <div class="ghtml-sandbox" data-sb-id="ghtml_adv_2">
+      <div class="ghtml-sb-toolbar">
+        <div class="ghtml-sb-tabs">
+          <button type="button" class="ghtml-sb-tab-btn active" data-sb-tab="html">HTML (GHTML)</button>
+          <button type="button" class="ghtml-sb-tab-btn" data-sb-tab="css">CSS</button>
+          <button type="button" class="ghtml-sb-tab-btn" data-sb-tab="js">JS</button>
+        </div>
+        <div class="ghtml-sb-actions">
+          <select class="ghtml-sb-versions"></select>
+          <button type="button" class="ghtml-sb-btn ghtml-sb-btn-run" data-sb-action="run"><i class="ri-play-fill"></i> Run</button>
+          <button type="button" class="ghtml-sb-btn ghtml-sb-btn-save" data-sb-action="save"><i class="ri-save-line"></i> Save Version</button>
+          <button type="button" class="ghtml-sb-btn" data-sb-action="reset">Reset</button>
+        </div>
+      </div>
+      <div class="ghtml-sb-editor-pane" data-sb-pane="html"><textarea class="ghtml-sb-textarea" data-sb-lang="html">&lt;dpg-mindmap title="Data Structures Mind Map" bg="#f4efe0" direction="LR"&gt;
+  &lt;Rectangle element-id="ds" bg="#93b9e6"&gt;Data Structures&lt;/Rectangle&gt;
+  &lt;RoundedRect element-id="lin" bg="#bfe4ee"&gt;Linear&lt;/RoundedRect&gt;
+  &lt;RoundedRect element-id="non" bg="#cee6b8"&gt;Non-Linear&lt;/RoundedRect&gt;
+  &lt;Circle element-id="arr" bg="#fde68a"&gt;Array&lt;/Circle&gt;
+  &lt;Circle element-id="stk" bg="#fbd8bf"&gt;Stack&lt;/Circle&gt;
+  &lt;Circle element-id="tr" bg="#cfc6e3"&gt;Trees&lt;/Circle&gt;
+  &lt;Circle element-id="gr" bg="#bfe4ee"&gt;Graphs&lt;/Circle&gt;
+  &lt;Arrow element-id="ds" destination-block-id="lin"&gt;&lt;/Arrow&gt;
+  &lt;Arrow element-id="ds" destination-block-id="non"&gt;&lt;/Arrow&gt;
+  &lt;Arrow element-id="lin" destination-block-id="arr"&gt;&lt;/Arrow&gt;
+  &lt;Arrow element-id="lin" destination-block-id="stk"&gt;&lt;/Arrow&gt;
+  &lt;Arrow element-id="non" destination-block-id="tr"&gt;&lt;/Arrow&gt;
+  &lt;Arrow element-id="non" destination-block-id="gr"&gt;&lt;/Arrow&gt;
+&lt;/dpg-mindmap&gt;</textarea></div>
+      <div class="ghtml-sb-editor-pane" data-sb-pane="css" style="display:none;"><textarea class="ghtml-sb-textarea" data-sb-lang="css">/* Custom CSS */</textarea></div>
+      <div class="ghtml-sb-editor-pane" data-sb-pane="js" style="display:none;"><textarea class="ghtml-sb-textarea" data-sb-lang="js">// Optional JS</textarea></div>
+      <iframe class="ghtml-sb-frame" title="Advance Program 2"></iframe>
+    </div>
+
+    <h2>Program 3: Heavy Diagram — Transformer Architecture</h2>
+    <div class="ghtml-sandbox" data-sb-id="ghtml_adv_3">
+      <div class="ghtml-sb-toolbar">
+        <div class="ghtml-sb-tabs">
+          <button type="button" class="ghtml-sb-tab-btn active" data-sb-tab="html">HTML (GHTML)</button>
+          <button type="button" class="ghtml-sb-tab-btn" data-sb-tab="css">CSS</button>
+          <button type="button" class="ghtml-sb-tab-btn" data-sb-tab="js">JS</button>
+        </div>
+        <div class="ghtml-sb-actions">
+          <select class="ghtml-sb-versions"></select>
+          <button type="button" class="ghtml-sb-btn ghtml-sb-btn-run" data-sb-action="run"><i class="ri-play-fill"></i> Run</button>
+          <button type="button" class="ghtml-sb-btn ghtml-sb-btn-save" data-sb-action="save"><i class="ri-save-line"></i> Save Version</button>
+          <button type="button" class="ghtml-sb-btn" data-sb-action="reset">Reset</button>
+        </div>
+      </div>
+      <div class="ghtml-sb-editor-pane" data-sb-pane="html"><textarea class="ghtml-sb-textarea" data-sb-lang="html">&lt;dpg-diagram title="Transformer Encoder-Decoder Architecture" bg="#f4efe0" direction="LR"&gt;
+  &lt;Parallelogram element-id="emb" bg="#bfe4ee" sublabel="+ Positional Enc"&gt;Input Embeddings&lt;/Parallelogram&gt;
+  &lt;RoundedRect element-id="mha" bg="#fbd8bf" sublabel="Q, K, V Attention" badge="N×"&gt;Multi-Head Attention&lt;/RoundedRect&gt;
+  &lt;Trapezoid element-id="ffn" bg="#cee6b8" sublabel="Add &amp; Norm"&gt;Feed Forward&lt;/Trapezoid&gt;
+  &lt;Hexagon element-id="dec" bg="#cfc6e3" sublabel="Masked Cross-Attn"&gt;Decoder Block&lt;/Hexagon&gt;
+  &lt;Oval element-id="out" bg="#93b9e6" sublabel="Token Probabilities"&gt;Linear + Softmax&lt;/Oval&gt;
+  &lt;Arrow element-id="emb" destination-block-id="mha" arrow-type="thick"&gt;Embed&lt;/Arrow&gt;
+  &lt;Arrow element-id="mha" destination-block-id="ffn" arrow-type="dashed"&gt;Residual&lt;/Arrow&gt;
+  &lt;Arrow element-id="ffn" destination-block-id="dec"&gt;Memory&lt;/Arrow&gt;
+  &lt;Arrow element-id="dec" destination-block-id="out" arrow-type="thick"&gt;Logits&lt;/Arrow&gt;
+&lt;/dpg-diagram&gt;</textarea></div>
+      <div class="ghtml-sb-editor-pane" data-sb-pane="css" style="display:none;"><textarea class="ghtml-sb-textarea" data-sb-lang="css">/* Custom CSS */</textarea></div>
+      <div class="ghtml-sb-editor-pane" data-sb-pane="js" style="display:none;"><textarea class="ghtml-sb-textarea" data-sb-lang="js">// Optional JS</textarea></div>
+      <iframe class="ghtml-sb-frame" title="Advance Program 3"></iframe>
+    </div>
+
+    <h2>Program 4: 3-Slide Circular Autoplay Pipeline</h2>
+    <div class="ghtml-sandbox" data-sb-id="ghtml_adv_4">
+      <div class="ghtml-sb-toolbar">
+        <div class="ghtml-sb-tabs">
+          <button type="button" class="ghtml-sb-tab-btn active" data-sb-tab="html">HTML (GHTML)</button>
+          <button type="button" class="ghtml-sb-tab-btn" data-sb-tab="css">CSS</button>
+          <button type="button" class="ghtml-sb-tab-btn" data-sb-tab="js">JS</button>
+        </div>
+        <div class="ghtml-sb-actions">
+          <select class="ghtml-sb-versions"></select>
+          <button type="button" class="ghtml-sb-btn ghtml-sb-btn-run" data-sb-action="run"><i class="ri-play-fill"></i> Run</button>
+          <button type="button" class="ghtml-sb-btn ghtml-sb-btn-save" data-sb-action="save"><i class="ri-save-line"></i> Save Version</button>
+          <button type="button" class="ghtml-sb-btn" data-sb-action="reset">Reset</button>
+        </div>
+      </div>
+      <div class="ghtml-sb-editor-pane" data-sb-pane="html"><textarea class="ghtml-sb-textarea" data-sb-lang="html">&lt;dpg-diagram title="3-Stage CI/CD Carousel" bg="#f4efe0" autoplay="true" interval="7000"&gt;
+  &lt;dpg-slide title="Stage 1: Commit &amp; Lint"&gt;
+    &lt;Actor element-id="dev" bg="#bfe4ee"&gt;Developer&lt;/Actor&gt;
+    &lt;RoundedRect element-id="git" bg="#93b9e6"&gt;Git Push&lt;/RoundedRect&gt;
+    &lt;Arrow element-id="dev" destination-block-id="git"&gt;&lt;/Arrow&gt;
+  &lt;/dpg-slide&gt;
+  &lt;dpg-slide title="Stage 2: Automated Test"&gt;
+    &lt;Hexagon element-id="ci" bg="#fde68a"&gt;GitHub Actions&lt;/Hexagon&gt;
+    &lt;Diamond element-id="qa" bg="#cee6b8"&gt;Tests Pass?&lt;/Diamond&gt;
+    &lt;Arrow element-id="ci" destination-block-id="qa"&gt;&lt;/Arrow&gt;
+  &lt;/dpg-slide&gt;
+  &lt;dpg-slide title="Stage 3: Edge Deploy"&gt;
+    &lt;Cloud element-id="fb" bg="#cfc6e3"&gt;Firebase Hosting&lt;/Cloud&gt;
+    &lt;Oval element-id="live" bg="#cee6b8"&gt;Live CDN&lt;/Oval&gt;
+    &lt;Arrow element-id="fb" destination-block-id="live"&gt;&lt;/Arrow&gt;
+  &lt;/dpg-slide&gt;
+&lt;/dpg-diagram&gt;</textarea></div>
+      <div class="ghtml-sb-editor-pane" data-sb-pane="css" style="display:none;"><textarea class="ghtml-sb-textarea" data-sb-lang="css">/* Custom CSS */</textarea></div>
+      <div class="ghtml-sb-editor-pane" data-sb-pane="js" style="display:none;"><textarea class="ghtml-sb-textarea" data-sb-lang="js">// Optional JS</textarea></div>
+      <iframe class="ghtml-sb-frame" title="Advance Program 4"></iframe>
+    </div>
+
+    <h2>Program 5: Dynamic JS-Generated GHTML Diagram</h2>
+    <div class="ghtml-sandbox" data-sb-id="ghtml_adv_5">
+      <div class="ghtml-sb-toolbar">
+        <div class="ghtml-sb-tabs">
+          <button type="button" class="ghtml-sb-tab-btn active" data-sb-tab="html">HTML (GHTML)</button>
+          <button type="button" class="ghtml-sb-tab-btn" data-sb-tab="css">CSS</button>
+          <button type="button" class="ghtml-sb-tab-btn" data-sb-tab="js">JS</button>
+        </div>
+        <div class="ghtml-sb-actions">
+          <select class="ghtml-sb-versions"></select>
+          <button type="button" class="ghtml-sb-btn ghtml-sb-btn-run" data-sb-action="run"><i class="ri-play-fill"></i> Run</button>
+          <button type="button" class="ghtml-sb-btn ghtml-sb-btn-save" data-sb-action="save"><i class="ri-save-line"></i> Save Version</button>
+          <button type="button" class="ghtml-sb-btn" data-sb-action="reset">Reset</button>
+        </div>
+      </div>
+      <div class="ghtml-sb-editor-pane" data-sb-pane="html"><textarea class="ghtml-sb-textarea" data-sb-lang="html">&lt;div id="dynHost"&gt;&lt;/div&gt;</textarea></div>
+      <div class="ghtml-sb-editor-pane" data-sb-pane="css" style="display:none;"><textarea class="ghtml-sb-textarea" data-sb-lang="css">/* Custom CSS */</textarea></div>
+      <div class="ghtml-sb-editor-pane" data-sb-pane="js" style="display:none;"><textarea class="ghtml-sb-textarea" data-sb-lang="js">const stages = ['Fetch', 'Parse', 'Layout', 'Render'];
+const nodes = stages.map((s, i) => `&lt;RoundedRect element-id="st${i}" bg="#bfe4ee"&gt;${s}&lt;/RoundedRect&gt;`).join('');
+const edges = stages.slice(0, -1).map((_, i) => `&lt;Arrow element-id="st${i}" destination-block-id="st${i+1}"&gt;&lt;/Arrow&gt;`).join('');
+document.getElementById('dynHost').innerHTML = `&lt;dpg-diagram title="JS-Generated Pipeline" bg="#f4efe0"&gt;${nodes}${edges}&lt;/dpg-diagram&gt;`;
+if (window.DPGDiagramEngine) window.DPGDiagramEngine.mountAll(document.getElementById('dynHost'));</textarea></div>
+      <iframe class="ghtml-sb-frame" title="Advance Program 5"></iframe>
+    </div>
+
+    <h2>Program 6: Group Container &amp; Print-Current-Slide Test</h2>
+    <div class="ghtml-sandbox" data-sb-id="ghtml_adv_6">
+      <div class="ghtml-sb-toolbar">
+        <div class="ghtml-sb-tabs">
+          <button type="button" class="ghtml-sb-tab-btn active" data-sb-tab="html">HTML (GHTML)</button>
+          <button type="button" class="ghtml-sb-tab-btn" data-sb-tab="css">CSS</button>
+          <button type="button" class="ghtml-sb-tab-btn" data-sb-tab="js">JS</button>
+        </div>
+        <div class="ghtml-sb-actions">
+          <select class="ghtml-sb-versions"></select>
+          <button type="button" class="ghtml-sb-btn ghtml-sb-btn-run" data-sb-action="run"><i class="ri-play-fill"></i> Run</button>
+          <button type="button" class="ghtml-sb-btn ghtml-sb-btn-save" data-sb-action="save"><i class="ri-save-line"></i> Save Version</button>
+          <button type="button" class="ghtml-sb-btn" data-sb-action="reset">Reset</button>
+        </div>
+      </div>
+      <div class="ghtml-sb-editor-pane" data-sb-pane="html"><textarea class="ghtml-sb-textarea" data-sb-lang="html">&lt;dpg-diagram title="Group Layer &amp; Minus Line" bg="#f4efe0" direction="LR"&gt;
+  &lt;Group element-id="grp" bg="#e2e8f0" sublabel="VPC Subnet"&gt;Security Boundary&lt;/Group&gt;
+  &lt;RoundedRect element-id="app" bg="#bfe4ee"&gt;App Server&lt;/RoundedRect&gt;
+  &lt;Cylinder element-id="db" bg="#cfc6e3"&gt;Primary DB&lt;/Cylinder&gt;
+  &lt;Arrow element-id="grp" destination-block-id="app" arrow-type="minus" line-style="dotted"&gt;&lt;/Arrow&gt;
+  &lt;Arrow element-id="app" destination-block-id="db" arrow-type="double"&gt;&lt;/Arrow&gt;
+&lt;/dpg-diagram&gt;</textarea></div>
+      <div class="ghtml-sb-editor-pane" data-sb-pane="css" style="display:none;"><textarea class="ghtml-sb-textarea" data-sb-lang="css">/* Custom CSS */</textarea></div>
+      <div class="ghtml-sb-editor-pane" data-sb-pane="js" style="display:none;"><textarea class="ghtml-sb-textarea" data-sb-lang="js">// Optional JS</textarea></div>
+      <iframe class="ghtml-sb-frame" title="Advance Program 6"></iframe>
+    </div>
+  </div>
+</article>

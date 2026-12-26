@@ -2632,11 +2632,14 @@ html[data-theme="light"] pre span[style*="color: #fb923c"] {
   .sol-navbar,
   .ad-slot-wrapper,
   .sol-engagement-bar,
-  #solutionEndRecommendations,
   #solutionViewport > div:first-child,
   #btnEditSolution,
   button[onclick*="window.print"] {
     display: none !important;
+  }
+  #solutionEndRecommendations {
+    break-inside: avoid;
+    page-break-inside: avoid;
   }
   .sol-container {
     max-width: 100% !important;

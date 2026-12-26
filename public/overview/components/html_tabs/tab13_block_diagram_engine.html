@@ -152,5 +152,14 @@
       <li><strong>Analytical Perimeter Port Intersection:</strong> Connectors resolve exact edge intersections via ellipse equations <code>dx = rx&radic;(1 - (dy/ry)&sup2;)</code> and polygon slope geometry <code>dx = hw - (|dy|/hh)&middot;inset</code> for sub-pixel flush attachment.</li>
       <li><strong>Clean Presentation &amp; HiDPI Export:</strong> Renders onto <code>devicePixelRatio</code>-scaled <code>&lt;canvas&gt;</code> without cluttering formatted diagrams with unnecessary technical specification tables underneath.</li>
     </ol>
+
+    <h2 id="sec-6-13">6. GHTML v2 Capabilities: Multi-Slide Carousels, Dynamic Mind Maps, Multimedia &amp; Canvas Draw Studio</h2>
+    <p>DPGNotes Graphical HTML (<strong>GHTML</strong>) extends standard block diagrams with interactive multi-diagram carousels, collapsible mind maps, multimedia embedding, and heavy-diagram shapes (such as Transformer Encoder/Decoder blocks):</p>
+    <ul>
+      <li><strong>Multi-Slide Carousel (<code>&lt;dpg-slide&gt;</code>):</strong> Place multiple <code>&lt;dpg-slide title="..."&gt;...&lt;/dpg-slide&gt;</code> blocks inside one <code>&lt;dpg-diagram&gt;</code>. Autoplay rotates circularly every 7 seconds, with manual Prev/Next/Pause controls. In Print Preview, only the currently facing diagram is printed.</li>
+      <li><strong>Dynamic Mind Map (<code>mode="mindmap"</code> or <code>&lt;dpg-mindmap&gt;</code>):</strong> Initially shows only the root shape with a top child-count circle and a <code>+</code> button. Clicking <code>+</code> expands its child nodes (and nested <code>+</code> nodes) interactively.</li>
+      <li><strong>Multimedia &amp; New Shapes/Lines:</strong> Embed <code>img</code>, <code>audio</code>, and <code>video</code> inside any node; use <code>&lt;RoundedRect&gt;</code>, <code>&lt;Trapezoid&gt;</code>, <code>&lt;Triangle&gt;</code>, <code>&lt;Cloud&gt;</code>, <code>&lt;Document&gt;</code>, <code>&lt;Note&gt;</code>, <code>&lt;Actor&gt;</code>, <code>&lt;Group&gt;</code>, plus <code>arrow-type="dashed | dotted | minus | thick | double"</code>.</li>
+      <li><strong>Visual Studio &amp; Interactive Labs:</strong> Use <a href="/canvas-draw.html" target="_blank">Canvas Draw Studio</a> (login required) to draw and export GHTML code, and explore 18 live runnable programs in <a href="?tab=14" onclick="event.preventDefault(); window.switchTab(14);">Module 14 (Basic)</a>, <a href="?tab=15" onclick="event.preventDefault(); window.switchTab(15);">Module 15 (Moderate)</a>, and <a href="?tab=16" onclick="event.preventDefault(); window.switchTab(16);">Module 16 (Advance)</a>.</li>
+    </ul>
   </div>
 </article>
