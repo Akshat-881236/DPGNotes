@@ -40,6 +40,14 @@
     'note', 'dpg-note',
     'actor', 'dpg-actor',
     'group', 'dpg-group', 'layer', 'dpg-layer',
+    'entity', 'dpg-entity',
+    'weakentity', 'dpg-weak-entity', 'weak-entity',
+    'attribute', 'dpg-attribute',
+    'keyattribute', 'dpg-key-attribute', 'key-attribute',
+    'multivaluedattribute', 'dpg-multivalued-attribute', 'multivalued-attribute',
+    'derivedattribute', 'dpg-derived-attribute', 'derived-attribute',
+    'relationship', 'dpg-relationship',
+    'weakrelationship', 'dpg-weak-relationship', 'weak-relationship',
     'image', 'dpg-image', 'audio', 'dpg-audio', 'video', 'dpg-video', 'media', 'dpg-media'
   ]);
 
@@ -518,6 +526,14 @@
     if (clean === 'note') return 'Note';
     if (clean === 'actor') return 'Actor';
     if (clean === 'group' || clean === 'layer') return 'Group';
+    if (clean === 'entity') return 'Entity';
+    if (clean === 'weakentity' || clean === 'weak-entity') return 'WeakEntity';
+    if (clean === 'attribute') return 'Attribute';
+    if (clean === 'keyattribute' || clean === 'key-attribute') return 'KeyAttribute';
+    if (clean === 'multivaluedattribute' || clean === 'multivalued-attribute') return 'MultivaluedAttribute';
+    if (clean === 'derivedattribute' || clean === 'derived-attribute') return 'DerivedAttribute';
+    if (clean === 'relationship') return 'Relationship';
+    if (clean === 'weakrelationship' || clean === 'weak-relationship') return 'WeakRelationship';
     if (clean === 'image' || clean === 'audio' || clean === 'video' || clean === 'media') return 'Media';
     return 'Rectangle';
   }
@@ -860,6 +876,14 @@
       Note: 2.1,
       Actor: 1.15,
       Group: 2.6,
+      Entity: 2.45,
+      WeakEntity: 2.45,
+      Attribute: 1.95,
+      KeyAttribute: 1.95,
+      MultivaluedAttribute: 1.95,
+      DerivedAttribute: 1.95,
+      Relationship: 1.85,
+      WeakRelationship: 1.85,
       Media: 1.9
     };
     const baseAreas = {
@@ -878,6 +902,14 @@
       Note: 8800,
       Actor: 8600,
       Group: 11000,
+      Entity: 7400,
+      WeakEntity: 7800,
+      Attribute: 8200,
+      KeyAttribute: 8400,
+      MultivaluedAttribute: 8600,
+      DerivedAttribute: 8400,
+      Relationship: 11200,
+      WeakRelationship: 11600,
       Media: 12800
     };
     const sizeMultMap = { xs: 0.76, sm: 0.88, md: 1.0, lg: 1.24, xl: 1.48 };
@@ -1241,7 +1273,7 @@
     if (side === 'left' || side === 'right') {
       const dy = Math.max(-hh * 0.85, Math.min(hh * 0.85, offset));
       let dx = hw;
-      if (node.shape === 'Oval') {
+      if (node.shape === 'Oval' || node.shape === 'Attribute' || node.shape === 'KeyAttribute' || node.shape === 'MultivaluedAttribute' || node.shape === 'DerivedAttribute') {
         dx = hw * Math.sqrt(Math.max(0.05, 1 - Math.pow(dy / hh, 2)));
       } else if (node.shape === 'Circle') {
         const r = Math.min(hw, hh);
@@ -1249,7 +1281,7 @@
       } else if (node.shape === 'Hexagon') {
         const inset = Math.min(26, node.w * 0.16);
         dx = hw - (Math.abs(dy) / Math.max(1, hh)) * inset;
-      } else if (node.shape === 'Diamond') {
+      } else if (node.shape === 'Diamond' || node.shape === 'Relationship' || node.shape === 'WeakRelationship') {
         dx = hw * (1 - Math.abs(dy) / Math.max(1, hh));
       }
       return { x: side === 'left' ? node.cx - dx : node.cx + dx, y: node.cy + dy };
@@ -1257,12 +1289,12 @@
 
     const dx = Math.max(-hw * 0.85, Math.min(hw * 0.85, offset));
     let dy = hh;
-    if (node.shape === 'Oval') {
+    if (node.shape === 'Oval' || node.shape === 'Attribute' || node.shape === 'KeyAttribute' || node.shape === 'MultivaluedAttribute' || node.shape === 'DerivedAttribute') {
       dy = hh * Math.sqrt(Math.max(0.05, 1 - Math.pow(dx / hw, 2)));
     } else if (node.shape === 'Circle') {
       const r = Math.min(hw, hh);
       dy = r * Math.sqrt(Math.max(0.05, 1 - Math.pow(dx / r, 2)));
-    } else if (node.shape === 'Diamond') {
+    } else if (node.shape === 'Diamond' || node.shape === 'Relationship' || node.shape === 'WeakRelationship') {
       dy = hh * (1 - Math.abs(dx) / Math.max(1, hw));
     }
     return { x: node.cx + dx, y: side === 'top' ? node.cy - dy : node.cy + dy };
@@ -1337,11 +1369,11 @@
     ctx.strokeStyle = stroke;
     ctx.lineWidth = node.strokeWidth && isFinite(node.strokeWidth) ? node.strokeWidth : 2.2;
     const sDash = String(node.lineStyle || '').toLowerCase();
-    if (sDash === 'dashed' || shape === 'Group') ctx.setLineDash([7, 5]);
+    if (sDash === 'dashed' || shape === 'Group' || shape === 'DerivedAttribute') ctx.setLineDash([7, 5]);
     else if (sDash === 'dotted') ctx.setLineDash([2, 4]);
     ctx.beginPath();
 
-    if (shape === 'Oval') {
+    if (shape === 'Oval' || shape === 'Attribute' || shape === 'KeyAttribute' || shape === 'MultivaluedAttribute' || shape === 'DerivedAttribute') {
       ctx.ellipse(cx, cy, w / 2, h / 2, 0, 0, Math.PI * 2);
     } else if (shape === 'Circle') {
       const r = Math.min(w, h) / 2;
@@ -1355,7 +1387,7 @@
       ctx.lineTo(x + inset, y + h);
       ctx.lineTo(x, cy);
       ctx.closePath();
-    } else if (shape === 'Diamond') {
+    } else if (shape === 'Diamond' || shape === 'Relationship' || shape === 'WeakRelationship') {
       ctx.moveTo(cx, y);
       ctx.lineTo(x + w, cy);
       ctx.lineTo(cx, y + h);
@@ -1432,6 +1464,22 @@
       ctx.beginPath();
       ctx.ellipse(cx, y + Math.min(12, h * 0.18), w / 2, Math.min(12, h * 0.18), 0, 0, Math.PI, false);
       ctx.stroke();
+    } else if (shape === 'WeakEntity') {
+      ctx.beginPath();
+      ctx.rect(x + 4, y + 4, Math.max(8, w - 8), Math.max(8, h - 8));
+      ctx.stroke();
+    } else if (shape === 'MultivaluedAttribute') {
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, Math.max(6, w / 2 - 4.5), Math.max(6, h / 2 - 4.5), 0, 0, Math.PI * 2);
+      ctx.stroke();
+    } else if (shape === 'WeakRelationship') {
+      ctx.beginPath();
+      ctx.moveTo(cx, y + 5);
+      ctx.lineTo(x + w - 7, cy);
+      ctx.lineTo(cx, y + h - 5);
+      ctx.lineTo(x + 7, cy);
+      ctx.closePath();
+      ctx.stroke();
     } else if (shape === 'Note') {
       const fold = 14;
       ctx.beginPath();
@@ -1474,6 +1522,20 @@
 
     const baseFs = node.fontSize || (w < 115 ? 12 : 14);
     drawWrappedLabel(ctx, node.label, cx, node.sublabel ? textCenterY - 10 : textCenterY, w, node.fontColor, baseFs);
+
+    if (shape === 'KeyAttribute' && node.label) {
+      ctx.save();
+      ctx.font = `600 ${baseFs}px 'Outfit', 'Georgia', serif`;
+      const uw = Math.min(w - 24, ctx.measureText(node.label).width);
+      const uy = (node.sublabel ? textCenterY - 10 : textCenterY) + baseFs * 0.52;
+      ctx.strokeStyle = node.fontColor || '#0f172a';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(cx - uw / 2, uy);
+      ctx.lineTo(cx + uw / 2, uy);
+      ctx.stroke();
+      ctx.restore();
+    }
 
     if (node.sublabel) {
       ctx.save();
@@ -2400,6 +2462,17 @@
         `    <Arrow element-id="s2_a_${uniq}" destination-block-id="s2_b_${uniq}" action-token-id="${tokA}"></Arrow>\n` +
         `  </dpg-slide>\n` +
         `</dpg-diagram>\n`;
+    } else if (kind === 'ERModel') {
+      const tokA = tokenId;
+      snippet = `\n<dpg-diagram id="er_${uniq}" title="Entity-Relationship (ER) Model" bg="#f4efe0" direction="LR" action-token-id="${tokA}">\n` +
+        `  <KeyAttribute element-id="er_id_${uniq}" action-token-id="${tokA}" bg="#fde68a">Student_ID</KeyAttribute>\n` +
+        `  <Entity element-id="er_stu_${uniq}" action-token-id="${tokA}" bg="#bfe4ee">Student</Entity>\n` +
+        `  <Relationship element-id="er_rel_${uniq}" action-token-id="${tokA}" bg="#fbd8bf">Enrolls</Relationship>\n` +
+        `  <Entity element-id="er_crs_${uniq}" action-token-id="${tokA}" bg="#cee6b8">Course</Entity>\n` +
+        `  <Arrow element-id="er_id_${uniq}" destination-block-id="er_stu_${uniq}" arrow-type="minus" action-token-id="${tokA}"></Arrow>\n` +
+        `  <Arrow element-id="er_stu_${uniq}" destination-block-id="er_rel_${uniq}" arrow-type="minus" action-token-id="${tokA}">M</Arrow>\n` +
+        `  <Arrow element-id="er_rel_${uniq}" destination-block-id="er_crs_${uniq}" arrow-type="minus" action-token-id="${tokA}">N</Arrow>\n` +
+        `</dpg-diagram>\n`;
     } else if (kind === 'Arrow') {
       snippet = `<Arrow id="tag_${uniq}" element-id="${prevBlockId}" destination-block-id="${elementId}" action-token-id="${tokenId}" arrow-type="straight" arrow-length="130" inline-arrow-out-id="${arrowId}_out" inline-arrow-in-id="${arrowId}_in" noa-count="1">Flow Label</Arrow>`;
     } else if (kind === 'ArrToDown') {
@@ -2450,6 +2523,7 @@
         <button type="button" class="sol-palette-btn dpg-palette-diag-btn" style="color:#a5b4fc; border-color:rgba(99,102,241,0.45); background:rgba(99,102,241,0.16);" onclick="window.insertDiagramQuickTag('${tId}', 'BlockPreset', '${cId}')" title="Insert Full Agent-Environment Block Diagram Preset"><i class="ri-layout-grid-line"></i> Block Preset</button>
         <button type="button" class="sol-palette-btn dpg-palette-diag-btn" style="color:#34d399; border-color:rgba(16,185,129,0.45); background:rgba(16,185,129,0.14);" onclick="window.insertDiagramQuickTag('${tId}', 'MindMap', '${cId}')" title="Insert Dynamic Expandable Mind Map"><i class="ri-mind-map"></i> Mind Map</button>
         <button type="button" class="sol-palette-btn dpg-palette-diag-btn" style="color:#fbbf24; border-color:rgba(245,158,11,0.45); background:rgba(245,158,11,0.14);" onclick="window.insertDiagramQuickTag('${tId}', 'Carousel', '${cId}')" title="Insert Multi-Slide Carousel Diagram"><i class="ri-slideshow-line"></i> Carousel</button>
+        <button type="button" class="sol-palette-btn dpg-palette-diag-btn" style="color:#38bdf8; border-color:rgba(56,189,248,0.45); background:rgba(56,189,248,0.14);" onclick="window.insertDiagramQuickTag('${tId}', 'ERModel', '${cId}')" title="Insert Entity-Relationship (ER) Model"><i class="ri-flow-chart"></i> ER Model</button>
         <a href="/canvas-draw.html" target="_blank" style="margin-left:auto; font-size:0.7rem; color:#34d399; text-decoration:none; display:inline-flex; align-items:center; gap:3px; font-weight:700;" title="Open Visual Canvas Draw Studio"><i class="ri-artboard-line"></i> Canvas Draw</a>
         <a href="/overview/index.html#module-13" target="_blank" style="font-size:0.7rem; color:#93c5fd; text-decoration:none; display:inline-flex; align-items:center; gap:3px;" title="Read Block Diagram Formatting Docs"><i class="ri-book-2-line"></i> Diagram Docs</a>
       </div>

@@ -279,6 +279,7 @@
     <div class="cd-nav-actions">
       <select id="presetSelect" class="cd-select" style="width:auto; max-width:170px;" aria-label="Load Preset">
         <option value="">Load Preset...</option>
+        <option value="er_sms">ER Model: Student Management</option>
         <option value="coupling">Loose vs Tight Coupling</option>
         <option value="mindmap">AI &amp; Expert Mind Map</option>
         <option value="transformer">Transformer Architecture</option>
@@ -307,6 +308,12 @@
         <button type="button" class="cd-tool-btn" data-add-shape="Group"><i class="ri-group-line"></i> Group Box</button>
         <button type="button" class="cd-tool-btn" data-add-shape="Media"><i class="ri-image-line"></i> Image / Media</button>
         <button type="button" class="cd-tool-btn" data-add-shape="Note"><i class="ri-sticky-note-line"></i> Note</button>
+        <button type="button" class="cd-tool-btn" data-add-shape="Entity"><i class="ri-table-line"></i> ER Entity</button>
+        <button type="button" class="cd-tool-btn" data-add-shape="WeakEntity"><i class="ri-checkbox-multiple-blank-line"></i> Weak Entity</button>
+        <button type="button" class="cd-tool-btn" data-add-shape="KeyAttribute"><i class="ri-key-2-line"></i> Key Attr</button>
+        <button type="button" class="cd-tool-btn" data-add-shape="MultivaluedAttribute"><i class="ri-record-circle-line"></i> Multi Attr</button>
+        <button type="button" class="cd-tool-btn" data-add-shape="DerivedAttribute"><i class="ri-focus-line"></i> Derived Attr</button>
+        <button type="button" class="cd-tool-btn" data-add-shape="Relationship"><i class="ri-diamond-line"></i> ER Relation</button>
       </div>
 
       <h3><i class="ri-arrow-right-up-line"></i> Paint Lines &amp; Arrows</h3>
@@ -319,6 +326,10 @@
         <button type="button" class="cd-tool-btn" data-draw-line="curved"><i class="ri-share-forward-line"></i> Curved</button>
         <button type="button" class="cd-tool-btn" data-draw-line="orthogonal-down"><i class="ri-corner-right-down-line"></i> ArrToDown</button>
         <button type="button" class="cd-tool-btn" data-draw-line="orthogonal-up"><i class="ri-corner-right-up-line"></i> ArrToUp</button>
+      </div>
+      <div class="cd-field">
+        <label>Line / Cardinality Label (Optional)</label>
+        <input type="text" id="lineLabelInput" class="cd-input" placeholder="e.g. 1, N, M, 1:N, Reads" />
       </div>
 
       <div style="display:flex; justify-content:space-between; align-items:center;">
@@ -891,7 +902,8 @@
               s.nodes.push({ elementId: toId, shape: 'Circle', label: '•', width: 22, height: 22, bg: '#475569', color: '#ffffff', x: Math.round(pt.x), y: Math.round(pt.y), lineStyle: 'solid', img: '', audio: '', video: '' });
             }
             if (fromId !== toId) {
-              s.edges.push({ fromId, toId, arrowType: activeLineTool, label: '' });
+              const lbl = (document.getElementById('lineLabelInput')?.value || '').trim();
+              s.edges.push({ fromId, toId, arrowType: activeLineTool, label: lbl });
             }
             lineDrag = null;
             refreshAll();
@@ -1067,7 +1079,38 @@
         if (!val) return;
         pushUndo();
         slides.length = 0;
-        if (val === 'coupling') {
+        if (val === 'er_sms') {
+          document.getElementById('diagTitle').value = 'Student Management System (ER Model)';
+          document.getElementById('diagMode').value = 'standard';
+          slides.push({
+            title: 'Student Management System ER Model',
+            nodes: [
+              { elementId: 'er_stu_id', shape: 'KeyAttribute', label: 'Student_ID', width: 112, height: 46, bg: '#fde68a', color: '#0f172a', x: 100, y: 75, lineStyle: 'solid', img: '', audio: '', video: '' },
+              { elementId: 'er_stu_ph', shape: 'MultivaluedAttribute', label: 'Phone_No', width: 116, height: 46, bg: '#fde68a', color: '#0f172a', x: 245, y: 75, lineStyle: 'solid', img: '', audio: '', video: '' },
+              { elementId: 'er_stu_age', shape: 'DerivedAttribute', label: 'Age', width: 88, height: 44, bg: '#fde68a', color: '#0f172a', x: 100, y: 270, lineStyle: 'solid', img: '', audio: '', video: '' },
+              { elementId: 'er_stu', shape: 'Entity', label: 'Student', width: 130, height: 54, bg: '#bfe4ee', color: '#0f172a', x: 175, y: 175, lineStyle: 'solid', img: '', audio: '', video: '' },
+              { elementId: 'er_enr', shape: 'Relationship', label: 'Enrolls', width: 120, height: 64, bg: '#fbd8bf', color: '#0f172a', x: 385, y: 175, lineStyle: 'solid', img: '', audio: '', video: '' },
+              { elementId: 'er_crs', shape: 'Entity', label: 'Course', width: 130, height: 54, bg: '#cee6b8', color: '#0f172a', x: 595, y: 175, lineStyle: 'solid', img: '', audio: '', video: '' },
+              { elementId: 'er_crs_id', shape: 'KeyAttribute', label: 'Course_ID', width: 112, height: 46, bg: '#fde68a', color: '#0f172a', x: 595, y: 75, lineStyle: 'solid', img: '', audio: '', video: '' },
+              { elementId: 'er_tea', shape: 'Relationship', label: 'Teaches', width: 120, height: 64, bg: '#fbd8bf', color: '#0f172a', x: 775, y: 175, lineStyle: 'solid', img: '', audio: '', video: '' },
+              { elementId: 'er_fac', shape: 'Entity', label: 'Faculty', width: 130, height: 54, bg: '#cfc6e3', color: '#0f172a', x: 775, y: 315, lineStyle: 'solid', img: '', audio: '', video: '' },
+              { elementId: 'er_has', shape: 'WeakRelationship', label: 'Logs', width: 116, height: 62, bg: '#fbd8bf', color: '#0f172a', x: 175, y: 350, lineStyle: 'solid', img: '', audio: '', video: '' },
+              { elementId: 'er_att', shape: 'WeakEntity', label: 'Attendance', width: 136, height: 54, bg: '#e2e8f0', color: '#0f172a', x: 385, y: 350, lineStyle: 'solid', img: '', audio: '', video: '' }
+            ],
+            edges: [
+              { fromId: 'er_stu_id', toId: 'er_stu', arrowType: 'minus', label: '' },
+              { fromId: 'er_stu_ph', toId: 'er_stu', arrowType: 'minus', label: '' },
+              { fromId: 'er_stu_age', toId: 'er_stu', arrowType: 'minus', label: '' },
+              { fromId: 'er_stu', toId: 'er_enr', arrowType: 'minus', label: 'M' },
+              { fromId: 'er_enr', toId: 'er_crs', arrowType: 'minus', label: 'N' },
+              { fromId: 'er_crs_id', toId: 'er_crs', arrowType: 'minus', label: '' },
+              { fromId: 'er_fac', toId: 'er_tea', arrowType: 'minus', label: '1' },
+              { fromId: 'er_tea', toId: 'er_crs', arrowType: 'minus', label: 'N' },
+              { fromId: 'er_stu', toId: 'er_has', arrowType: 'minus', label: '1' },
+              { fromId: 'er_has', toId: 'er_att', arrowType: 'double', label: 'N' }
+            ]
+          });
+        } else if (val === 'coupling') {
           document.getElementById('diagTitle').value = 'Loose vs Tight Coupling';
           document.getElementById('diagMode').value = 'standard';
           slides.push(
