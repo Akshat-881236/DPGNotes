@@ -445,6 +445,7 @@
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
         <button type="button" class="cd-btn" id="btnImportCode" style="flex:1;"><i class="ri-download-line"></i> Import</button>
         <button type="button" class="cd-btn cd-btn-success" id="btnCopyCode" style="flex:1;"><i class="ri-file-copy-line"></i> Copy GHTML</button>
+        <button type="button" class="cd-btn cd-btn-primary" id="btnExportHtml" style="flex:1;"><i class="ri-file-code-line"></i> Export .html</button>
       </div>
       <div id="copyToast" style="display:none; font-size:0.75rem; color:var(--success); text-align:center; font-weight:600;">
         Copied! Paste into Assignment Solution, Practical Solution, or Quiz Generator.
@@ -1106,7 +1107,72 @@
 
       // Copy / Export GHTML Code (-50 DPGCoins ONLY after Contributor confirms)
       const copyCoinsModal = document.getElementById('copyCoinsModal');
+      let pendingExportAction = 'copy';
+
+      function showCopyToast(msg) {
+        const toast = document.getElementById('copyToast');
+        if (!toast) return;
+        toast.textContent = msg;
+        toast.style.display = 'block';
+        setTimeout(() => { toast.style.display = 'none'; }, 2400);
+      }
+
+      function copyTextSynchronously(text) {
+        let copied = false;
+        try {
+          codeBox.focus();
+          codeBox.select();
+          copied = document.execCommand('copy');
+        } catch (_) {}
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          navigator.clipboard.writeText(text).then(() => {
+            showCopyToast('Copied! Paste into Assignment Solution, Practical Solution, or Quiz Generator.');
+          }).catch(() => {
+            if (copied) showCopyToast('Copied! Paste into Assignment Solution, Practical Solution, or Quiz Generator.');
+          });
+        } else if (copied) {
+          showCopyToast('Copied! Paste into Assignment Solution, Practical Solution, or Quiz Generator.');
+        }
+      }
+
+      function exportStandaloneHtml(ghtmlCode) {
+        const diagTitle = (document.getElementById('diagramTitle')?.value || 'DPGNotes GHTML Diagram').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        const htmlContent = `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>${diagTitle}</title>
+  <script src="https://dpgnotes.web.app/dpg-diagram-engine.js?v=1.0.1"><\/script>
+  <style>
+    body { margin: 0; padding: 24px; font-family: system-ui, -apple-system, sans-serif; background: #f4f8fb; color: #0f172a; }
+    .wrap { max-width: 1100px; margin: 0 auto; background: #fff; border: 1px solid #d8e3eb; border-radius: 14px; padding: 20px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+${ghtmlCode}
+  </div>
+</body>
+</html>`;
+        const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'dpg-diagram-export.html';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showCopyToast('Exported dpg-diagram-export.html!');
+      }
+
       document.getElementById('btnCopyCode').addEventListener('click', () => {
+        pendingExportAction = 'copy';
+        if (copyCoinsModal) copyCoinsModal.style.display = 'flex';
+      });
+      document.getElementById('btnExportHtml')?.addEventListener('click', () => {
+        pendingExportAction = 'export';
         if (copyCoinsModal) copyCoinsModal.style.display = 'flex';
       });
       document.getElementById('btnCancelCopyCoins').addEventListener('click', () => {
@@ -1114,20 +1180,22 @@
       });
       document.getElementById('btnConfirmCopyCoins').addEventListener('click', async () => {
         if (copyCoinsModal) copyCoinsModal.style.display = 'none';
+        const ghtmlCode = codeBox.value || '';
+        const actionType = pendingExportAction;
+        if (actionType === 'export') {
+          exportStandaloneHtml(ghtmlCode);
+        } else {
+          copyTextSynchronously(ghtmlCode);
+        }
         if (window.DPGCoinsPolicy && typeof window.DPGCoinsPolicy.deductPolicyCoins === 'function') {
           await window.DPGCoinsPolicy.deductPolicyCoins(50, 'Canvas Draw Studio: Copy / Export GHTML Code (-50 DPGCoins)', {
             service: 'canvas-draw-export',
-            action: 'copy_ghtml'
+            action: actionType === 'export' ? 'export_html' : 'copy_ghtml'
           });
           if (typeof window.DPGCoinsPolicy.showPolicyToast === 'function') {
             window.DPGCoinsPolicy.showPolicyToast('🪙 -50 DPGCoins deducted for GHTML Code Export', '#f59e0b');
           }
         }
-        navigator.clipboard?.writeText(codeBox.value).then(() => {
-          const toast = document.getElementById('copyToast');
-          toast.style.display = 'block';
-          setTimeout(() => { toast.style.display = 'none'; }, 2400);
-        });
       });
 
       document.getElementById('presetSelect').addEventListener('change', (e) => {
