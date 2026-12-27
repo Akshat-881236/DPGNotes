@@ -10,6 +10,7 @@
   <link href="https://cdn.jsdelivr.net/npm/remixicon@4.2.0/fonts/remixicon.css" rel="stylesheet" />
   <link rel="stylesheet" href="/auth-component.css" />
   <script src="/config.js"></script>
+  <script src="/dpgcoins-policy-handler.js?v=1.0.1"></script>
   <script src="/dpg-diagram-engine.js?v=1.0.2"></script>
   <script>
     (function () {
@@ -271,12 +272,27 @@
     </div>
   </div>
 
+  <div id="copyCoinsModal" class="cd-auth-barrier" style="display:none;">
+    <div class="cd-auth-card">
+      <i class="ri-copper-coin-fill" style="font-size:2.4rem; color:var(--warn);"></i>
+      <h2 style="margin:0.6rem 0; font-family:'Outfit',sans-serif;">Confirm GHTML Code Export</h2>
+      <p style="color:var(--muted); font-size:0.9rem; margin-bottom:1.25rem;">
+        Copying / Exporting GHTML Code will deduct <strong style="color:var(--warn);">50 DPGCoins</strong> from your Contributor Vault. Do you want to proceed?
+      </p>
+      <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+        <button type="button" class="cd-btn" id="btnCancelCopyCoins">Cancel</button>
+        <button type="button" class="cd-btn cd-btn-success" id="btnConfirmCopyCoins"><i class="ri-check-line"></i> Confirm &amp; Copy (-50 DPGCoins)</button>
+      </div>
+    </div>
+  </div>
+
   <nav class="cd-nav">
     <a href="/index.html" class="cd-brand">
       <i class="ri-artboard-2-fill"></i>
       <span>DPGNotes <span style="color:var(--accent);">Canvas Draw</span></span>
     </a>
     <div class="cd-nav-actions">
+      <span id="dpgUtilityCoinsPill" class="cd-btn" title="Your DPGCoins Balance" style="border-color:rgba(245,158,11,0.45); color:#fde68a;">🪙 <span>--</span></span>
       <select id="presetSelect" class="cd-select" style="width:auto; max-width:170px;" aria-label="Load Preset">
         <option value="">Load Preset...</option>
         <option value="er_sms">ER Model: Student Management</option>
@@ -1066,7 +1082,47 @@
         refreshAll();
       });
 
+      // Sync initial DPGCoins pill & start 15-minute incremental stay deduction (-60, -120, -180...)
+      if (window.DPGCoinsPolicy && typeof window.DPGCoinsPolicy.getBalance === 'function') {
+        const pillSpan = document.querySelector('#dpgUtilityCoinsPill span');
+        if (pillSpan) pillSpan.textContent = window.DPGCoinsPolicy.getBalance().toLocaleString() + ' Coins';
+      }
+      let canvasStayIntervalCount = 0;
+      setInterval(() => {
+        canvasStayIntervalCount++;
+        const deductAmt = 60 * canvasStayIntervalCount;
+        const mins = canvasStayIntervalCount * 15;
+        if (window.DPGCoinsPolicy && typeof window.DPGCoinsPolicy.deductPolicyCoins === 'function') {
+          window.DPGCoinsPolicy.deductPolicyCoins(deductAmt, `Canvas Draw Studio Stay Fee (${mins} Min Milestone)`, {
+            service: 'canvas-draw-stay',
+            intervalMinutes: mins,
+            intervalCount: canvasStayIntervalCount
+          });
+          if (typeof window.DPGCoinsPolicy.showPolicyToast === 'function') {
+            window.DPGCoinsPolicy.showPolicyToast(`⏳ Canvas Draw (${mins} min): -${deductAmt} DPGCoins`, '#f59e0b');
+          }
+        }
+      }, 15 * 60 * 1000);
+
+      // Copy / Export GHTML Code (-50 DPGCoins ONLY after Contributor confirms)
+      const copyCoinsModal = document.getElementById('copyCoinsModal');
       document.getElementById('btnCopyCode').addEventListener('click', () => {
+        if (copyCoinsModal) copyCoinsModal.style.display = 'flex';
+      });
+      document.getElementById('btnCancelCopyCoins').addEventListener('click', () => {
+        if (copyCoinsModal) copyCoinsModal.style.display = 'none';
+      });
+      document.getElementById('btnConfirmCopyCoins').addEventListener('click', async () => {
+        if (copyCoinsModal) copyCoinsModal.style.display = 'none';
+        if (window.DPGCoinsPolicy && typeof window.DPGCoinsPolicy.deductPolicyCoins === 'function') {
+          await window.DPGCoinsPolicy.deductPolicyCoins(50, 'Canvas Draw Studio: Copy / Export GHTML Code (-50 DPGCoins)', {
+            service: 'canvas-draw-export',
+            action: 'copy_ghtml'
+          });
+          if (typeof window.DPGCoinsPolicy.showPolicyToast === 'function') {
+            window.DPGCoinsPolicy.showPolicyToast('🪙 -50 DPGCoins deducted for GHTML Code Export', '#f59e0b');
+          }
+        }
         navigator.clipboard?.writeText(codeBox.value).then(() => {
           const toast = document.getElementById('copyToast');
           toast.style.display = 'block';
