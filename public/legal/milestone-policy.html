@@ -12,18 +12,20 @@
   <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
   <style>
+    body { background: #0b1120 !important; color: #e2e8f0 !important; margin: 0; }
     .legal-doc-container { max-width: 920px; margin: 2.5rem auto 4rem; padding: 0 1.25rem; }
-    .legal-doc-card { background: rgba(15, 23, 42, 0.72); border: 1px solid rgba(148, 163, 184, 0.16); border-radius: 18px; padding: 2rem; box-shadow: 0 18px 40px rgba(0,0,0,0.35); }
-    .legal-doc-card h1 { font-family: 'Outfit', sans-serif; font-size: clamp(1.6rem, 3vw, 2.2rem); margin: 0 0 0.4rem; }
-    .legal-doc-card h2 { font-family: 'Outfit', sans-serif; font-size: 1.22rem; margin: 1.65rem 0 0.65rem; color: #38bdf8; }
-    .legal-doc-card p, .legal-doc-card li { color: #cbd5e1; line-height: 1.7; font-size: 0.94rem; }
-    .legal-callout-amber { background: rgba(245, 158, 11, 0.1); border-left: 4px solid #f59e0b; padding: 1rem 1.2rem; border-radius: 10px; margin: 1.1rem 0; }
-    .legal-callout-emerald { background: rgba(16, 185, 129, 0.1); border-left: 4px solid #10b981; padding: 1rem 1.2rem; border-radius: 10px; margin: 1.1rem 0; }
+    .legal-doc-card { background: #0f172a !important; border: 1px solid rgba(148, 163, 184, 0.22); border-radius: 18px; padding: 2rem; box-shadow: 0 18px 40px rgba(0,0,0,0.35); color: #e2e8f0; }
+    .legal-doc-card h1 { font-family: 'Outfit', sans-serif; font-size: clamp(1.6rem, 3vw, 2.2rem); margin: 0.4rem 0; color: #f8fafc !important; }
+    .legal-doc-card h2 { font-family: 'Outfit', sans-serif; font-size: 1.22rem; margin: 1.65rem 0 0.65rem; color: #38bdf8 !important; }
+    .legal-doc-card p, .legal-doc-card li { color: #cbd5e1 !important; line-height: 1.7; font-size: 0.94rem; }
+    .legal-callout-amber { background: rgba(245, 158, 11, 0.12); border-left: 4px solid #f59e0b; padding: 1rem 1.2rem; border-radius: 10px; margin: 1.1rem 0; color: #fde68a; }
+    .legal-callout-emerald { background: rgba(16, 185, 129, 0.12); border-left: 4px solid #10b981; padding: 1rem 1.2rem; border-radius: 10px; margin: 1.1rem 0; color: #a7f3d0; }
     .back-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 1.25rem; }
-    .back-btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 10px; background: rgba(99, 102, 241, 0.16); color: #c7d2fe; text-decoration: none; font-weight: 600; font-size: 0.86rem; border: 1px solid rgba(99, 102, 241, 0.35); }
-    table { width: 100%; border-collapse: collapse; margin: 1rem 0; font-size: 0.88rem; }
-    th, td { padding: 10px 12px; border-bottom: 1px solid rgba(255,255,255,0.1); text-align: left; }
-    th { color: #a78bfa; }
+    .back-btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 10px; background: #1e293b !important; color: #e0e7ff !important; text-decoration: none; font-weight: 600; font-size: 0.86rem; border: 1px solid rgba(99, 102, 241, 0.45); }
+    table { width: 100%; border-collapse: collapse; margin: 1rem 0; font-size: 0.88rem; background: #111c33 !important; border-radius: 10px; overflow: hidden; }
+    table tr, table tr:nth-child(even), table tr:nth-child(odd) { background: transparent !important; }
+    th, td { padding: 10px 12px; border-bottom: 1px solid rgba(255,255,255,0.1); text-align: left; color: #e2e8f0 !important; }
+    th { color: #a78bfa !important; background: rgba(99, 102, 241, 0.14) !important; }
   </style>
 </head>
 <body>
