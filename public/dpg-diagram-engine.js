@@ -1079,21 +1079,26 @@
     };
 
     if (hasExplicitCoords) {
-      logicalW = Math.round(Math.max(460, availW, ...nodes.map((n) => {
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+      nodes.forEach((n) => {
         const dim = sizedDims.get(n.elementId) || { w: 140, h: 56 };
         const px = Number(n.x) || 0;
-        return px + dim.w / 2 + 40;
-      })));
-      logicalH = Math.round(Math.max(320, ...nodes.map((n) => {
-        const dim = sizedDims.get(n.elementId) || { w: 140, h: 56 };
         const py = Number(n.y) || 0;
-        return py + dim.h / 2 + 44;
-      })));
+        minX = Math.min(minX, px - dim.w / 2);
+        maxX = Math.max(maxX, px + dim.w / 2);
+        minY = Math.min(minY, py - dim.h / 2);
+        maxY = Math.max(maxY, py + dim.h / 2);
+      });
+      if (!isFinite(minX)) { minX = 0; maxX = 460; minY = 0; maxY = 320; }
+      const shiftX = minX < 40 ? (40 - minX) : 0;
+      const shiftY = minY < 40 ? (40 - minY) : 0;
+      logicalW = Math.round(Math.max(460, availW, maxX + shiftX + 44));
+      logicalH = Math.round(Math.max(320, maxY + shiftY + 48));
       isPannable = logicalW > availW + 4 || logicalH > 680;
       nodes.forEach((n, idx) => {
         const dim = sizedDims.get(n.elementId);
-        const cx = Number(n.x) || 0;
-        const cy = Number(n.y) || 0;
+        const cx = (Number(n.x) || 0) + shiftX;
+        const cy = (Number(n.y) || 0) + shiftY;
         const fill = n.bg || defaultBgMap[n.shape] || '#e2e8f0';
         placed.set(n.elementId, { ...n, cx, cy, w: dim.w, h: dim.h, fill, fontColor: n.fontColor || pickContrastTextColor(fill), stroke: n.borderColor || '#6b7280', fontSize: baseFontSize, index: idx });
       });

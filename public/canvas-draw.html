@@ -218,6 +218,7 @@
       border-radius: 10px;
       padding: 10px;
       min-width: 0;
+      overflow: auto;
     }
     .cd-mm-box {
       background: rgba(16, 185, 129, 0.08);
@@ -411,8 +412,18 @@
         </div>
       </div>
 
-      <div class="cd-hint" id="canvasHint">
-        Click any shape or line tool on the left and drag directly on the canvas like Paint. Press <strong>Esc</strong> or click <strong>Select</strong> to move/resize.
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+        <div class="cd-hint" id="canvasHint" style="flex:1; min-width:220px;">
+          Infinite Canvas: Scroll or use <strong>Pan (Space+Drag)</strong> to expand in any direction. Drag near edges or use <strong>Fit All</strong> anytime.
+        </div>
+        <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+          <button type="button" class="cd-btn" id="btnPanTool" title="Pan Canvas (or hold Space + Drag)"><i class="ri-drag-move-2-line"></i> Pan</button>
+          <button type="button" class="cd-btn" id="btnZoomOut" title="Zoom Out"><i class="ri-zoom-out-line"></i></button>
+          <span id="zoomLabel" style="font-size:0.75rem; font-weight:700; min-width:42px; text-align:center; color:var(--text);">100%</span>
+          <button type="button" class="cd-btn" id="btnZoomIn" title="Zoom In"><i class="ri-zoom-in-line"></i></button>
+          <button type="button" class="cd-btn" id="btnFitView" title="Fit Entire Diagram in View"><i class="ri-fullscreen-line"></i> Fit All</button>
+          <button type="button" class="cd-btn" id="btnResetView" title="Reset View to Origin"><i class="ri-focus-3-line"></i></button>
+        </div>
       </div>
 
       <div class="cd-canvas-stage">
@@ -486,6 +497,10 @@
       let resizeState = null;
       let draggingId = null;
       let dragOffX = 0, dragOffY = 0;
+      let camX = 0, camY = 0, camZoom = 1;
+      let panMode = false;
+      let spaceHeld = false;
+      let panDrag = null;
 
       const canvas = document.getElementById('drawCanvas');
       const ctx = canvas.getContext('2d');
@@ -599,13 +614,35 @@
         ctx.fillStyle = '#f4efe0';
         ctx.fillRect(0, 0, canvas.width, canvas.height);
 
+        ctx.save();
+        ctx.scale(camZoom, camZoom);
+        ctx.translate(-camX, -camY);
+
+        const viewLeft = camX;
+        const viewTop = camY;
+        const viewRight = camX + canvas.width / camZoom;
+        const viewBottom = camY + canvas.height / camZoom;
+        const gridStep = 30;
+        const startGx = Math.floor(viewLeft / gridStep) * gridStep;
+        const startGy = Math.floor(viewTop / gridStep) * gridStep;
+
         ctx.strokeStyle = 'rgba(15, 23, 42, 0.06)';
-        ctx.lineWidth = 1;
-        for (let gx = 0; gx < canvas.width; gx += 30) {
-          ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, canvas.height); ctx.stroke();
+        ctx.lineWidth = 1 / camZoom;
+        for (let gx = startGx; gx <= viewRight; gx += gridStep) {
+          ctx.beginPath(); ctx.moveTo(gx, viewTop); ctx.lineTo(gx, viewBottom); ctx.stroke();
         }
-        for (let gy = 0; gy < canvas.height; gy += 30) {
-          ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(canvas.width, gy); ctx.stroke();
+        for (let gy = startGy; gy <= viewBottom; gy += gridStep) {
+          ctx.beginPath(); ctx.moveTo(viewLeft, gy); ctx.lineTo(viewRight, gy); ctx.stroke();
+        }
+
+        // Subtle origin crosshairs so user can orient anywhere on the infinite canvas
+        ctx.strokeStyle = 'rgba(99, 102, 241, 0.16)';
+        ctx.lineWidth = 1.2 / camZoom;
+        if (viewLeft <= 0 && viewRight >= 0) {
+          ctx.beginPath(); ctx.moveTo(0, viewTop); ctx.lineTo(0, viewBottom); ctx.stroke();
+        }
+        if (viewTop <= 0 && viewBottom >= 0) {
+          ctx.beginPath(); ctx.moveTo(viewLeft, 0); ctx.lineTo(viewRight, 0); ctx.stroke();
         }
 
         const engine = window.DPGDiagramEngine;
@@ -687,26 +724,70 @@
           ctx.stroke();
           ctx.restore();
         }
+        ctx.restore();
+
+        // Viewport HUD
+        const zoomLbl = document.getElementById('zoomLabel');
+        if (zoomLbl) zoomLbl.textContent = `${Math.round(camZoom * 100)}%`;
       }
 
-      function setActiveTool(shapeOrNull, lineOrNull = null) {
+      function setActiveTool(shapeOrNull, lineOrNull = null, isPan = false) {
         activeDrawShape = shapeOrNull;
         activeLineTool = lineOrNull;
-        document.getElementById('btnSelectTool').classList.toggle('active', !shapeOrNull && !lineOrNull);
+        panMode = !!isPan;
+        document.getElementById('btnSelectTool').classList.toggle('active', !shapeOrNull && !lineOrNull && !panMode);
+        document.getElementById('btnPanTool')?.classList.toggle('active', panMode);
         document.querySelectorAll('#shapeButtons [data-add-shape]').forEach((b) => {
           b.classList.toggle('active', b.getAttribute('data-add-shape') === shapeOrNull);
         });
         document.querySelectorAll('#lineButtons [data-draw-line]').forEach((b) => {
           b.classList.toggle('active', b.getAttribute('data-draw-line') === lineOrNull);
         });
-        canvas.style.cursor = (shapeOrNull || lineOrNull) ? 'crosshair' : 'default';
-        if (shapeOrNull) {
-          document.getElementById('canvasHint').innerHTML = `<strong>Paint Shape (${shapeOrNull}):</strong> Drag on canvas to draw. Press <strong>Esc</strong> to return to Select.`;
+        canvas.style.cursor = panMode ? 'grab' : ((shapeOrNull || lineOrNull) ? 'crosshair' : 'default');
+        if (panMode) {
+          document.getElementById('canvasHint').innerHTML = '<strong>Pan Mode:</strong> Drag anywhere on the infinite canvas to move in any direction. Scroll to pan, Ctrl+Scroll to zoom.';
+        } else if (shapeOrNull) {
+          document.getElementById('canvasHint').innerHTML = `<strong>Paint Shape (${shapeOrNull}):</strong> Drag on canvas to draw. Hold <strong>Space</strong> to pan infinitely.`;
         } else if (lineOrNull) {
           document.getElementById('canvasHint').innerHTML = `<strong>Paint Line (${lineOrNull}):</strong> Drag directly from source node (or point) to target node!`;
         } else {
-          document.getElementById('canvasHint').innerHTML = 'Drag nodes to move or use the 8 handles to resize. Pick any shape or line tool to draw directly like Paint.';
+          document.getElementById('canvasHint').innerHTML = 'Infinite Canvas: Scroll or hold <strong>Space + Drag</strong> to expand in any direction. Drag near edges or use <strong>Fit All</strong>.';
         }
+        drawEditorCanvas();
+      }
+
+      function fitViewToNodes() {
+        const s = getSlide();
+        if (!s.nodes.length) {
+          camX = 0; camY = 0; camZoom = 1;
+          drawEditorCanvas();
+          return;
+        }
+        let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+        s.nodes.forEach((n) => {
+          const dim = getNodeSize(n);
+          minX = Math.min(minX, n.x - dim.w / 2);
+          maxX = Math.max(maxX, n.x + dim.w / 2);
+          minY = Math.min(minY, n.y - dim.h / 2);
+          maxY = Math.max(maxY, n.y + dim.h / 2);
+        });
+        const pad = 48;
+        const contentW = Math.max(200, (maxX - minX) + pad * 2);
+        const contentH = Math.max(150, (maxY - minY) + pad * 2);
+        camZoom = Math.min(1.25, Math.max(0.25, Math.min(canvas.width / contentW, canvas.height / contentH)));
+        const cx = (minX + maxX) / 2;
+        const cy = (minY + maxY) / 2;
+        camX = cx - (canvas.width / camZoom) / 2;
+        camY = cy - (canvas.height / camZoom) / 2;
+        drawEditorCanvas();
+      }
+
+      function zoomAtCenter(factor) {
+        const centerWx = camX + (canvas.width / camZoom) / 2;
+        const centerWy = camY + (canvas.height / camZoom) / 2;
+        camZoom = Math.min(2.5, Math.max(0.25, camZoom * factor));
+        camX = centerWx - (canvas.width / camZoom) / 2;
+        camY = centerWy - (canvas.height / camZoom) / 2;
         drawEditorCanvas();
       }
 
@@ -722,7 +803,15 @@
         });
       }
 
-      document.getElementById('btnSelectTool').addEventListener('click', () => setActiveTool(null, null));
+      document.getElementById('btnSelectTool').addEventListener('click', () => setActiveTool(null, null, false));
+      document.getElementById('btnPanTool')?.addEventListener('click', () => setActiveTool(null, null, !panMode));
+      document.getElementById('btnZoomIn')?.addEventListener('click', () => zoomAtCenter(1.2));
+      document.getElementById('btnZoomOut')?.addEventListener('click', () => zoomAtCenter(1 / 1.2));
+      document.getElementById('btnFitView')?.addEventListener('click', fitViewToNodes);
+      document.getElementById('btnResetView')?.addEventListener('click', () => {
+        camX = 0; camY = 0; camZoom = 1;
+        drawEditorCanvas();
+      });
 
       document.getElementById('shapeButtons').addEventListener('click', (e) => {
         const btn = e.target.closest('[data-add-shape]');
@@ -743,14 +832,27 @@
         selectedNodeId = getSlide().nodes[0]?.elementId || null;
         syncSlideDropdown();
         syncPropsPanel();
+        fitViewToNodes();
         refreshAll();
       });
 
       window.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') setActiveTool(null, null);
+        if (e.key === 'Escape') setActiveTool(null, null, false);
+        if (e.code === 'Space' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) {
+          e.preventDefault();
+          spaceHeld = true;
+          if (!panDrag) canvas.style.cursor = 'grab';
+        }
         if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName)) {
           e.preventDefault();
           document.getElementById('btnUndo').click();
+        }
+      });
+
+      window.addEventListener('keyup', (e) => {
+        if (e.code === 'Space') {
+          spaceHeld = false;
+          if (!panDrag) canvas.style.cursor = panMode ? 'grab' : ((activeDrawShape || activeLineTool) ? 'crosshair' : 'default');
         }
       });
 
@@ -792,15 +894,48 @@
         document.getElementById(id).addEventListener('change', generateGhtmlCode);
       });
 
-      function getCanvasPoint(e) {
+      function getScreenPoint(e) {
         const rect = canvas.getBoundingClientRect();
         return {
-          x: ((e.clientX - rect.left) / rect.width) * canvas.width,
-          y: ((e.clientY - rect.top) / rect.height) * canvas.height
+          sx: ((e.clientX - rect.left) / rect.width) * canvas.width,
+          sy: ((e.clientY - rect.top) / rect.height) * canvas.height
         };
       }
 
+      function getCanvasPoint(e) {
+        const { sx, sy } = getScreenPoint(e);
+        return {
+          x: sx / camZoom + camX,
+          y: sy / camZoom + camY
+        };
+      }
+
+      canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+      canvas.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        if (e.ctrlKey || e.metaKey) {
+          const { sx, sy } = getScreenPoint(e);
+          const wx = sx / camZoom + camX;
+          const wy = sy / camZoom + camY;
+          const factor = e.deltaY < 0 ? 1.12 : 1 / 1.12;
+          camZoom = Math.min(2.5, Math.max(0.25, camZoom * factor));
+          camX = wx - sx / camZoom;
+          camY = wy - sy / camZoom;
+        } else {
+          camX += e.deltaX / camZoom;
+          camY += e.deltaY / camZoom;
+        }
+        drawEditorCanvas();
+      }, { passive: false });
+
       canvas.addEventListener('pointerdown', (e) => {
+        if (panMode || spaceHeld || e.button === 1 || e.button === 2) {
+          const { sx, sy } = getScreenPoint(e);
+          panDrag = { startSx: sx, startSy: sy, origCamX: camX, origCamY: camY };
+          canvas.style.cursor = 'grabbing';
+          return;
+        }
         const pt = getCanvasPoint(e);
 
         if (activeLineTool) {
@@ -858,6 +993,14 @@
       });
 
       canvas.addEventListener('pointermove', (e) => {
+        if (panDrag) {
+          const { sx, sy } = getScreenPoint(e);
+          camX = panDrag.origCamX - (sx - panDrag.startSx) / camZoom;
+          camY = panDrag.origCamY - (sy - panDrag.startSy) / camZoom;
+          drawEditorCanvas();
+          return;
+        }
+        const { sx, sy } = getScreenPoint(e);
         const pt = getCanvasPoint(e);
         if (lineDrag) {
           lineDrag.curX = pt.x;
@@ -893,14 +1036,26 @@
         if (!draggingId) return;
         const node = getSlide().nodes.find((n) => n.elementId === draggingId);
         if (node) {
-          const dim = getNodeSize(node);
-          node.x = Math.max(dim.w / 2 + 8, Math.min(canvas.width - dim.w / 2 - 8, pt.x - dragOffX));
-          node.y = Math.max(dim.h / 2 + 8, Math.min(canvas.height - dim.h / 2 - 8, pt.y - dragOffY));
+          // Infinite canvas: allow placing/dragging anywhere in all 4 directions without clamping
+          const edgeMargin = 32;
+          const panStep = 14 / camZoom;
+          if (sx < edgeMargin) camX -= panStep;
+          if (sx > canvas.width - edgeMargin) camX += panStep;
+          if (sy < edgeMargin) camY -= panStep;
+          if (sy > canvas.height - edgeMargin) camY += panStep;
+          const curPt = getCanvasPoint(e);
+          node.x = Math.round(curPt.x - dragOffX);
+          node.y = Math.round(curPt.y - dragOffY);
           drawEditorCanvas();
         }
       });
 
       window.addEventListener('pointerup', (e) => {
+        if (panDrag) {
+          panDrag = null;
+          canvas.style.cursor = (panMode || spaceHeld) ? 'grab' : ((activeDrawShape || activeLineTool) ? 'crosshair' : 'default');
+          return;
+        }
         if (lineDrag && activeLineTool) {
           const pt = getCanvasPoint(e);
           const s = getSlide();
@@ -1020,6 +1175,7 @@
         selectedNodeId = getSlide().nodes[0].elementId;
         syncSlideDropdown();
         syncPropsPanel();
+        fitViewToNodes();
         refreshAll();
       });
 
@@ -1080,6 +1236,7 @@
         selectedNodeId = getSlide().nodes[0]?.elementId || null;
         syncSlideDropdown();
         syncPropsPanel();
+        fitViewToNodes();
         refreshAll();
       });
 
@@ -1343,6 +1500,7 @@ ${ghtmlCode}
         e.target.value = '';
         syncSlideDropdown();
         syncPropsPanel();
+        fitViewToNodes();
         refreshAll();
       });
 
