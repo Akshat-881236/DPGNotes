@@ -501,6 +501,47 @@
       let panMode = false;
       let spaceHeld = false;
       let panDrag = null;
+      let diagramMeta = { id: '', bg: '#f4efe0', gap: null, actionTokenId: '' };
+
+      function parseContainerAttrs(attrText) {
+        const out = {};
+        const re = /([a-zA-Z0-9_-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/g;
+        let m;
+        while ((m = re.exec(attrText || '')) !== null) {
+          out[m[1].toLowerCase()] = m[2] ?? m[3] ?? m[4] ?? '';
+        }
+        return out;
+      }
+
+      function applyTopologicalLayoutToSlide(slide, dir, mode) {
+        if (!window.DPGDiagramEngine || typeof window.DPGDiagramEngine.computeDiagramLayout !== 'function') return;
+        const hasAnyExplicit = slide.nodes.some((n) => n.hasExplicitCoords);
+        if (hasAnyExplicit) return;
+        const spec = {
+          direction: dir || 'LR',
+          colGap: diagramMeta.gap || null,
+          mode: mode || 'standard',
+          nodes: slide.nodes.map((n) => ({
+            ...n,
+            fontColor: n.color || '#0f172a',
+            x: null,
+            y: null
+          })),
+          edges: slide.edges.map((e) => ({ ...e }))
+        };
+        const layout = window.DPGDiagramEngine.computeDiagramLayout(spec, 860, ctx);
+        if (layout && layout.placed) {
+          slide.nodes.forEach((n) => {
+            const p = layout.placed.get(n.elementId);
+            if (p) {
+              n.x = Math.round(p.cx);
+              n.y = Math.round(p.cy);
+              n.width = Math.round(p.w);
+              n.height = Math.round(p.h);
+            }
+          });
+        }
+      }
 
       const canvas = document.getElementById('drawCanvas');
       const ctx = canvas.getContext('2d');
@@ -556,17 +597,25 @@
       }
 
       function buildSingleSlideTags(slide, mode) {
+        const esc = (v) => String(v ?? '').replace(/"/g, '&quot;');
         const nodeLines = slide.nodes.map((n) => {
-          const mediaAttrs = n.video ? ` video="${n.video}"` : n.audio ? ` audio="${n.audio}"` : n.img ? ` img="${n.img}"` : '';
-          const subAttr = n.sublabel ? ` sublabel="${n.sublabel.replace(/"/g, '&quot;')}"` : '';
-          const lsAttr = n.lineStyle && n.lineStyle !== 'solid' ? ` line-style="${n.lineStyle}"` : '';
-          const sizeAttrs = (n.width && n.height) ? ` width="${Math.round(n.width)}" height="${Math.round(n.height)}"` : '';
-          const coordAttrs = mode === 'mindmap' ? '' : ` x="${Math.round(n.x)}" y="${Math.round(n.y)}"`;
-          return `  <${n.shape} element-id="${n.elementId}"${coordAttrs}${sizeAttrs} bg="${n.bg}" color="${n.color || '#0f172a'}"${subAttr}${lsAttr}${mediaAttrs}>${n.label}</${n.shape}>`;
+          const idAttr = n.id ? ` id="${esc(n.id)}"` : '';
+          const colAttr = (n.col !== null && n.col !== undefined && isFinite(n.col)) ? ` col="${n.col}"` : '';
+          const areaAttr = (n.area !== null && n.area !== undefined && isFinite(n.area)) ? ` area="${n.area}"` : '';
+          const mediaAttrs = n.video ? ` video="${esc(n.video)}"` : n.audio ? ` audio="${esc(n.audio)}"` : n.img ? ` img="${esc(n.img)}"` : '';
+          const subAttr = n.sublabel ? ` sublabel="${esc(n.sublabel)}"` : '';
+          const lsAttr = n.lineStyle && n.lineStyle !== 'solid' ? ` line-style="${esc(n.lineStyle)}"` : '';
+          const sizeAttrs = (n.hasExplicitSize && n.width && n.height) ? ` width="${Math.round(n.width)}" height="${Math.round(n.height)}"` : '';
+          const coordAttrs = (mode !== 'mindmap' && n.hasExplicitCoords) ? ` x="${Math.round(n.x)}" y="${Math.round(n.y)}"` : '';
+          const tokenAttr = n.actionTokenId ? ` action-token-id="${esc(n.actionTokenId)}"` : '';
+          return `  <${n.shape}${idAttr} element-id="${esc(n.elementId)}"${colAttr}${areaAttr}${coordAttrs}${sizeAttrs} bg="${esc(n.bg)}" color="${esc(n.color || '#0f172a')}"${subAttr}${lsAttr}${mediaAttrs}${tokenAttr}>${n.label}</${n.shape}>`;
         });
         const edgeLines = slide.edges.map((e) => {
           const tag = e.arrowType === 'orthogonal-down' ? 'ArrToDown' : e.arrowType === 'orthogonal-up' ? 'ArrToUp' : 'Arrow';
-          return `  <${tag} element-id="${e.fromId}" destination-block-id="${e.toId}" arrow-type="${e.arrowType}">${e.label || ''}</${tag}>`;
+          const idAttr = e.id ? ` id="${esc(e.id)}"` : '';
+          const lenAttr = (e.arrowLength !== null && e.arrowLength !== undefined && isFinite(e.arrowLength)) ? ` arrow-length="${e.arrowLength}"` : '';
+          const tokenAttr = e.actionTokenId ? ` action-token-id="${esc(e.actionTokenId)}"` : '';
+          return `  <${tag}${idAttr} element-id="${esc(e.fromId)}" destination-block-id="${esc(e.toId)}" arrow-type="${esc(e.arrowType)}"${lenAttr}${tokenAttr}>${e.label || ''}</${tag}>`;
         });
         return [...nodeLines, ...edgeLines].join('\n');
       }
@@ -575,14 +624,18 @@
         const title = document.getElementById('diagTitle').value.trim() || 'Custom GHTML Diagram';
         const mode = document.getElementById('diagMode').value;
         const dir = document.getElementById('diagDir').value;
+        if (!diagramMeta.id) diagramMeta.id = `diag_${Date.now().toString(36)}`;
         const modeAttr = mode === 'mindmap' ? ' mode="mindmap"' : '';
+        const gapAttr = (diagramMeta.gap !== null && diagramMeta.gap !== undefined && isFinite(diagramMeta.gap)) ? ` gap="${diagramMeta.gap}"` : '';
+        const tokenAttr = diagramMeta.actionTokenId ? ` action-token-id="${diagramMeta.actionTokenId.replace(/"/g, '&quot;')}"` : '';
+        const bgVal = (diagramMeta.bg || '#f4efe0').replace(/"/g, '&quot;');
         let inner = '';
         if (slides.length > 1) {
           inner = slides.map((s, idx) => `<dpg-slide title="${(s.title || `Slide ${idx + 1}`).replace(/"/g, '&quot;')}">\n${buildSingleSlideTags(s, mode)}\n</dpg-slide>`).join('\n');
         } else {
           inner = buildSingleSlideTags(slides[0], mode);
         }
-        const full = `<dpg-diagram id="diag_${Date.now().toString(36)}" title="${title.replace(/"/g, '&quot;')}" bg="#f4efe0" direction="${dir}"${modeAttr}>\n${inner}\n</dpg-diagram>`;
+        const full = `<dpg-diagram id="${diagramMeta.id.replace(/"/g, '&quot;')}" title="${title.replace(/"/g, '&quot;')}" bg="${bgVal}" direction="${dir}"${gapAttr}${modeAttr}${tokenAttr}>\n${inner}\n</dpg-diagram>`;
         codeBox.value = full;
         renderLiveEnginePreview(full);
       }
@@ -890,8 +943,15 @@
       });
 
       ['diagTitle', 'diagMode', 'diagDir'].forEach((id) => {
-        document.getElementById(id).addEventListener('input', generateGhtmlCode);
-        document.getElementById(id).addEventListener('change', generateGhtmlCode);
+        const handler = () => {
+          if (id === 'diagMode' || id === 'diagDir') {
+            applyTopologicalLayoutToSlide(getSlide(), document.getElementById('diagDir').value, document.getElementById('diagMode').value);
+            fitViewToNodes();
+          }
+          generateGhtmlCode();
+        };
+        document.getElementById(id).addEventListener('input', handler);
+        document.getElementById(id).addEventListener('change', handler);
       });
 
       function getScreenPoint(e) {
@@ -1029,6 +1089,8 @@
           node.height = Math.round(newH);
           node.x = Math.round(newX);
           node.y = Math.round(newY);
+          node.hasExplicitCoords = true;
+          node.hasExplicitSize = true;
           syncPropsPanel();
           drawEditorCanvas();
           return;
@@ -1046,6 +1108,7 @@
           const curPt = getCanvasPoint(e);
           node.x = Math.round(curPt.x - dragOffX);
           node.y = Math.round(curPt.y - dragOffY);
+          node.hasExplicitCoords = true;
           drawEditorCanvas();
         }
       });
@@ -1104,6 +1167,8 @@
             sublabel: '',
             width: w,
             height: h,
+            hasExplicitCoords: true,
+            hasExplicitSize: true,
             bg: shape === 'Oval' ? '#93b9e6' : shape === 'Hexagon' ? '#cee6b8' : '#bfe4ee',
             color: '#0f172a',
             x: Math.round(cx),
@@ -1131,6 +1196,8 @@
       // Right-Side Mind Map Quick Builder
       document.getElementById('btnMmToggleMode').addEventListener('click', () => {
         document.getElementById('diagMode').value = 'mindmap';
+        applyTopologicalLayoutToSlide(getSlide(), document.getElementById('diagDir').value, 'mindmap');
+        fitViewToNodes();
         generateGhtmlCode();
       });
 
@@ -1200,39 +1267,70 @@
         if (!raw || !window.DPGDiagramEngine) return;
         pushUndo();
         const match = raw.match(/<\s*(dpg-diagram|block-diagram|dpg-mindmap|mind-map)\b([^>]*)>([\s\S]*?)<\s*\/\s*\1\s*>/i);
+        const containerTag = match ? match[1].toLowerCase() : 'dpg-diagram';
+        const containerAttrs = match ? parseContainerAttrs(match[2] || '') : {};
         const inner = match ? match[3] : raw;
-        const parsed = window.DPGDiagramEngine.parseCustomDiagramMarkup(inner, {});
+        const parsed = window.DPGDiagramEngine.parseCustomDiagramMarkup(inner, containerAttrs);
+
+        diagramMeta = {
+          id: containerAttrs.id || '',
+          bg: containerAttrs.bg || '#f4efe0',
+          gap: containerAttrs.gap !== undefined && isFinite(Number(containerAttrs.gap)) ? Number(containerAttrs.gap) : null,
+          actionTokenId: containerAttrs['action-token-id'] || ''
+        };
+
+        if (containerAttrs.title) document.getElementById('diagTitle').value = containerAttrs.title;
+        if (containerAttrs.direction === 'LR' || containerAttrs.direction === 'TD') {
+          document.getElementById('diagDir').value = containerAttrs.direction;
+        }
+        const isMindmap = containerAttrs.mode === 'mindmap' || containerTag === 'dpg-mindmap' || containerTag === 'mind-map' || parsed.mode === 'mindmap';
+        document.getElementById('diagMode').value = isMindmap ? 'mindmap' : 'standard';
+
         const importedSlides = Array.isArray(parsed.slides) && parsed.slides.length ? parsed.slides : [parsed];
         slides.length = 0;
         importedSlides.forEach((ps, idx) => {
-          slides.push({
+          const slideObj = {
             title: ps.title || `Slide ${idx + 1}`,
-            nodes: (ps.nodes || []).map((n, ni) => ({
-              elementId: n.elementId,
-              shape: n.shape || 'Rectangle',
-              label: n.label || n.elementId,
-              sublabel: n.sublabel || '',
-              bg: n.bg || '#bfe4ee',
-              color: n.fontColor || '#0f172a',
-              x: isFinite(n.x) && n.x !== null ? n.x : 150 + (ni % 4) * 180,
-              y: isFinite(n.y) && n.y !== null ? n.y : 110 + Math.floor(ni / 4) * 110,
-              width: isFinite(n.width) && n.width ? n.width : null,
-              height: isFinite(n.height) && n.height ? n.height : null,
-              lineStyle: n.lineStyle || 'solid',
-              img: n.img || '',
-              audio: n.audio || '',
-              video: n.video || ''
-            })),
+            nodes: (ps.nodes || []).map((n, ni) => {
+              const hasCoord = isFinite(n.x) && n.x !== null && isFinite(n.y) && n.y !== null;
+              const hasSize = isFinite(n.width) && n.width !== null && n.width > 0 && isFinite(n.height) && n.height !== null && n.height > 0;
+              return {
+                id: n.id || '',
+                elementId: n.elementId,
+                shape: n.shape || 'Rectangle',
+                label: n.label || n.elementId,
+                sublabel: n.sublabel || '',
+                bg: n.bg || '#bfe4ee',
+                color: n.fontColor || '#0f172a',
+                col: isFinite(n.col) && n.col !== null ? n.col : null,
+                area: isFinite(n.area) && n.area !== null ? n.area : null,
+                hasExplicitCoords: hasCoord,
+                hasExplicitSize: hasSize,
+                x: hasCoord ? n.x : 150 + (ni % 4) * 180,
+                y: hasCoord ? n.y : 110 + Math.floor(ni / 4) * 110,
+                width: hasSize ? n.width : null,
+                height: hasSize ? n.height : null,
+                lineStyle: n.lineStyle || 'solid',
+                actionTokenId: n.actionTokenId || '',
+                img: n.img || '',
+                audio: n.audio || '',
+                video: n.video || ''
+              };
+            }),
             edges: (ps.edges || []).map((e) => ({
+              id: e.id || '',
               fromId: e.fromId,
               toId: e.toId,
               arrowType: e.arrowType || 'straight',
+              arrowLength: isFinite(e.arrowLength) && e.arrowLength !== null ? e.arrowLength : null,
+              actionTokenId: e.actionTokenId || '',
               label: e.label || ''
             }))
-          });
+          };
+          applyTopologicalLayoutToSlide(slideObj, document.getElementById('diagDir').value, document.getElementById('diagMode').value);
+          slides.push(slideObj);
         });
         activeSlideIdx = 0;
-        if (parsed.mode === 'mindmap') document.getElementById('diagMode').value = 'mindmap';
         selectedNodeId = getSlide().nodes[0]?.elementId || null;
         syncSlideDropdown();
         syncPropsPanel();
