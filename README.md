@@ -174,6 +174,12 @@ To optimize site speed and monitor security anomalies, DPGNotes collects essenti
 *   **Automated Audits:** The backend runs `scanDuplicateProfiles()` and monitors duplicate user profiles. If a profile anomaly is detected, it logs a security violation, triggers an admin warning, and emails the administrator immediately.
 *   **XSS Protection:** All user-generated text inputs (titles, descriptions, tags, and AI inputs) are sanitized on the frontend using `DOMPurify` before rendering to prevent cross-site scripting attacks.
 
+### D. Legal Center, Milestone Policy & Canvas Usage Policy
+The unified Legal Center (`public/legal/index.html`) provides short-form policy summaries alongside dedicated full-specification documents:
+*   **Milestone Policy (`public/legal/milestone-policy.html`):** Meters Guest dwell time on PDFs, Assignment Solutions, and Practical Solutions in 5-minute intervals (`-25`, `-30`, `-35`, `-40+` DPGCoins). **50%** (rounded up via `Math.ceil(amount / 2)`, e.g. `25 -> 13/13`) is awarded to the Respective Contributor and **50%** goes to the Admin Treasury (`its.akshatnetworkhub23@gmail.com`). Resource Owners and signed-in Contributor accounts are exempt.
+*   **Canvas Usage Policy (`public/legal/canvas-policy.html`):** Restricts Canvas Draw Studio (`/canvas-draw.html`) to verified Contributors with a `-20` DPGCoins 4-hour visit fee, `-60` DPGCoins escalating 15-minute stay tariffs, and confirmation-gated `-50` DPGCoins Copy/Export fees while preserving Firestore `action-token-id`s.
+*   **DPGCoins Governance & Quiz Policy (`public/legal/dpgcoins-policy.html`, `public/legal/quiz-policy.html`):** Covers 4-hour visit deduplication, `-5,000` overdraft recovery (`earnCoin.html`), P2P transfers, and UMC-free Quiz Completion rewards (base `30` DPGCoins for 10 questions, scaling per 5-question pair).
+
 ---
 
 ## 6. Real-World Impact & Key Metrics

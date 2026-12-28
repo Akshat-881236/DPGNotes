@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Milestone Policy &amp; 50/50 Beneficiary Split | DPGNotes Legal Center</title>
+  <meta name="description" content="Official DPGNotes Reading &amp; Viewing Milestone Policy: 5-minute dwell time-scale deductions, 50/50 Contributor Beneficiary Split, and Owner/Contributor exemptions.">
+  <link rel="icon" type="image/png" href="../favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    .legal-doc-container { max-width: 920px; margin: 2.5rem auto 4rem; padding: 0 1.25rem; }
+    .legal-doc-card { background: rgba(15, 23, 42, 0.72); border: 1px solid rgba(148, 163, 184, 0.16); border-radius: 18px; padding: 2rem; box-shadow: 0 18px 40px rgba(0,0,0,0.35); }
+    .legal-doc-card h1 { font-family: 'Outfit', sans-serif; font-size: clamp(1.6rem, 3vw, 2.2rem); margin: 0 0 0.4rem; }
+    .legal-doc-card h2 { font-family: 'Outfit', sans-serif; font-size: 1.22rem; margin: 1.65rem 0 0.65rem; color: #38bdf8; }
+    .legal-doc-card p, .legal-doc-card li { color: #cbd5e1; line-height: 1.7; font-size: 0.94rem; }
+    .legal-callout-amber { background: rgba(245, 158, 11, 0.1); border-left: 4px solid #f59e0b; padding: 1rem 1.2rem; border-radius: 10px; margin: 1.1rem 0; }
+    .legal-callout-emerald { background: rgba(16, 185, 129, 0.1); border-left: 4px solid #10b981; padding: 1rem 1.2rem; border-radius: 10px; margin: 1.1rem 0; }
+    .back-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 1.25rem; }
+    .back-btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 10px; background: rgba(99, 102, 241, 0.16); color: #c7d2fe; text-decoration: none; font-weight: 600; font-size: 0.86rem; border: 1px solid rgba(99, 102, 241, 0.35); }
+    table { width: 100%; border-collapse: collapse; margin: 1rem 0; font-size: 0.88rem; }
+    th, td { padding: 10px 12px; border-bottom: 1px solid rgba(255,255,255,0.1); text-align: left; }
+    th { color: #a78bfa; }
+  </style>
+</head>
+<body>
+  <div class="legal-doc-container">
+    <div class="back-bar">
+      <a href="index.html#milestone-policy" class="back-btn"><i class="ri-arrow-left-line"></i> Back to Legal Center</a>
+      <a href="dpgcoins-policy.html" class="back-btn"><i class="ri-copper-coin-line"></i> DPGCoins Governance Policy</a>
+    </div>
+    <article class="legal-doc-card">
+      <span style="display:inline-block; padding:4px 10px; border-radius:999px; background:rgba(56,189,248,0.14); color:#38bdf8; font-size:0.75rem; font-weight:700;">POL-DPG-MILESTONE-2026-V1.0</span>
+      <h1>Reading &amp; Viewing Milestone Policy</h1>
+      <p style="color:#94a3b8; margin-top:0;">Applies to: PDF Viewer (<code>dpgnotes-pdf-viewer.html</code>), Assignment Solution Viewer (<code>AssignmentSolution/index.html</code>), and Practical Solution Viewer (<code>PracticalSolution/index.html</code>)</p>
+
+      <h2>1. Purpose &amp; Scope</h2>
+      <p>DPGNotes operates a sustainable academic economy that compensates original peer contributors while funding platform infrastructure. Continuous study dwell time on educational resources is metered in 5-minute intervals with transparent beneficiary revenue sharing.</p>
+
+      <h2>2. 5-Minute Dwell Milestone Schedule</h2>
+      <table>
+        <thead>
+          <tr><th>Dwell Interval</th><th>Deduction</th><th>Contributor Share (50%)</th><th>Admin Vault Share (50%)</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>0 – 5 Minutes (Entry)</td><td>-20 DPGCoins (4h interval)</td><td>Platform Access Fee</td><td>+20 DPGCoins (Admin Treasury)</td></tr>
+          <tr><td>5 Minutes Milestone</td><td>-25 DPGCoins</td><td>+13 DPGCoins (<code>Math.ceil(12.5)</code>)</td><td>+13 DPGCoins (<code>Math.ceil(12.5)</code>)</td></tr>
+          <tr><td>10 Minutes Milestone</td><td>-30 DPGCoins</td><td>+15 DPGCoins</td><td>+15 DPGCoins</td></tr>
+          <tr><td>15 Minutes Milestone</td><td>-35 DPGCoins</td><td>+18 DPGCoins (<code>Math.ceil(17.5)</code>)</td><td>+18 DPGCoins (<code>Math.ceil(17.5)</code>)</td></tr>
+          <tr><td>20+ Minutes Milestone</td><td>-40 DPGCoins (+5 / 5m)</td><td>50% rounded up (<code>Math.ceil</code>)</td><td>50% rounded up (<code>Math.ceil</code>)</td></tr>
+        </tbody>
+      </table>
+
+      <h2>3. 50/50 Beneficiary Split &amp; Rounding Standard</h2>
+      <div class="legal-callout-emerald">
+        <strong>Beneficiary Revenue Rule:</strong> For every time-scale milestone deducted from a Guest viewer, <strong>50% of the deducted DPGCoins</strong> is credited directly to the <strong>Respective Contributor</strong> who authored/uploaded the resource (<code>milestone_beneficiary_award</code>), and <strong>50%</strong> is routed to the Admin Treasury (<code>its.akshatnetworkhub23@gmail.com</code>). Odd milestone values (such as 25 or 35 DPGCoins) are rounded upward via <code>Math.ceil(amount / 2)</code> so both the Contributor and Admin Vault receive 13 DPGCoins on a 25-coin milestone.
+      </div>
+
+      <h2>4. Contributor &amp; Duplicate-Account Exemption</h2>
+      <div class="legal-callout-amber">
+        <strong>Zero Self-Charge &amp; Duplicate Guard:</strong> Time-scale reading milestones are <strong>never charged</strong> to the Contributor who authored the resource, nor to any signed-in Contributor account (which automated anti-abuse controls treat as a potential duplicate/self-view account). Both client-side policy enforcement (<code>dpgcoins-policy-handler.js</code>) and backend settlement (<code>/api/coins/policy-deduct</code>) enforce this exemption.
+      </div>
+
+      <h2>5. Ledger Auditability &amp; Retention</h2>
+      <p>All contributor beneficiary awards and admin treasury splits are recorded atomically in Firestore under <code>users/{uid}/coins_transactions</code> and are viewable in <strong>Contributor Dashboard &gt; Manage DPGCoins</strong>. Transaction logs follow the platform's 15-day automated storage purge cycle.</p>
+    </article>
+  </div>
+</body>
+</html>

@@ -137,6 +137,8 @@
           <h3 class="group-title">Platform Economy & Virtual Assets</h3>
           <ul class="nav-list">
             <li><a href="#dpgcoins" class="nav-link" data-section="dpgcoins"><i class="ri-copper-coin-line"></i> DPGCoins Governance Policy</a></li>
+            <li><a href="#milestone-policy" class="nav-link" data-section="milestone-policy"><i class="ri-timer-flash-line"></i> Milestone Policy</a></li>
+            <li><a href="#canvas-policy" class="nav-link" data-section="canvas-policy"><i class="ri-artboard-2-line"></i> Canvas Usage Policy</a></li>
           </ul>
         </div>
         <div class="sidebar-group">
@@ -223,6 +225,18 @@
                   <h4>Quiz Policy</h4>
                   <p>Learn candidate single-attempt rules, anti-cheat proctoring, score weighting, and answer key disclosures.</p>
                   <a href="#quiz-policy" class="read-link">Read Quiz Policy <i class="ri-arrow-right-line"></i></a>
+                </div>
+                <div class="policy-card-item">
+                  <i class="ri-timer-flash-fill"></i>
+                  <h4>Milestone Policy</h4>
+                  <p>Understand 5-minute dwell milestones, the 50/50 Contributor Beneficiary Split, and Owner exemptions.</p>
+                  <a href="#milestone-policy" class="read-link">Read Milestone Policy <i class="ri-arrow-right-line"></i></a>
+                </div>
+                <div class="policy-card-item">
+                  <i class="ri-artboard-2-fill"></i>
+                  <h4>Canvas Usage Policy</h4>
+                  <p>Review Canvas Draw Studio contributor access, 15-minute stay fees, and Copy/Export confirmation tariffs.</p>
+                  <a href="#canvas-policy" class="read-link">Read Canvas Policy <i class="ri-arrow-right-line"></i></a>
                 </div>
               </div>
               <div style="background: rgba(99, 102, 241, 0.08); border: 1px solid rgba(99, 102, 241, 0.25); border-radius: 12px; padding: 1.25rem; margin-top: 1.5rem; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem;">
@@ -733,22 +747,13 @@
                 <li><strong>Practical Solutions:</strong> Uniqueness is identified by parameter <code>id=prac_...</code> (e.g., <code>solution_prac::prac_1795020824041_bq1os</code>). Switching to a different practical lab solution deducts <strong>-20 DPGCoins</strong>; re-visiting the same solution within 4 hours is exempt.</li>
               </ul>
 
-              <h2>4. Reading Time-Scale Milestone Deductions</h2>
-              <p>For intensive educational resources (PDF Resources, Assignment Solutions, and Practical Lab Manuals), continuous dwell time is tracked in 5-minute increments according to an automated time-scale formula:</p>
-              <div style="background: rgba(99, 102, 241, 0.06); border: 1px solid rgba(99, 102, 241, 0.25); border-radius: 10px; padding: 1rem; margin: 0.8rem 0; font-size: 0.88rem;">
-                <ul style="margin: 0; padding-left: 1.25rem; color: #cbd5e1;">
-                  <li><strong>Entry Milestone (0 to 5 mins):</strong> Base nominal fee (-20 DPGCoins) covers initial reading.</li>
-                  <li><strong>5-Minute Milestone:</strong> -25 DPGCoins</li>
-                  <li><strong>10-Minute Milestone:</strong> -30 DPGCoins</li>
-                  <li><strong>15-Minute Milestone:</strong> -35 DPGCoins</li>
-                  <li><strong>20-Minute Milestone &amp; Beyond:</strong> -40 DPGCoins, escalating by 5 DPGCoins for every subsequent 5-minute block.</li>
-                </ul>
-              </div>
+              <h2>4. Reading Time-Scale Milestone Deductions &amp; 50/50 Split</h2>
+              <p>For intensive educational resources (PDF Resources, Assignment Solutions, and Practical Lab Manuals), continuous dwell time by Guest viewers is tracked in 5-minute increments (<code>-25</code>, <code>-30</code>, <code>-35</code>, <code>-40...</code> DPGCoins). For each milestone, <strong>50% (rounded up via <code>Math.ceil</code>, e.g., 25 &rarr; 13/13)</strong> is awarded to the Respective Contributor and <strong>50%</strong> to the Admin Treasury. Resource Owners and Contributor accounts are exempt from time-scale milestone deductions. See the <a href="#milestone-policy">Milestone Policy</a> tab for full details.</p>
 
               <h2>5. Academic Assessments &amp; Publishing Rewards</h2>
               <p>Users and Contributors can replenish their vaults through academic activities and original peer content publishing:</p>
               <ul>
-                <li><strong>Quiz Participation:</strong> Starting and successfully submitting a verified academic quiz (<code>/Quizes/index.html?quizId=...</code>) credits starting from <strong>+30 DPGCoins</strong>, scaling upward by +10 DPGCoins for each additional 5-question increment beyond the first 10 questions.</li>
+                <li><strong>Quiz Participation (UMC-Free):</strong> Starting and successfully submitting a verified academic quiz (<code>/Quizes/index.html?quizId=...</code>) with <strong>zero UMC integrity flags</strong> credits starting from <strong>+30 DPGCoins</strong> for the base 10 questions, auto-incrementing for each additional 5-question pair beyond the first 10 questions.</li>
                 <li><strong>PDF Resource Contribution:</strong> Uploading verified syllabus materials awards starting from <strong>+3,000 DPGCoins</strong>, progressively scaled based on verified PDF page count.</li>
                 <li><strong>Admin Quality Review:</strong> Admin resource approval awards an additional <strong>+5,000 DPGCoins</strong>; submission rejection incurs a quality penalty of <strong>-1,500 DPGCoins</strong>.</li>
                 <li><strong>AI Knowledge Model Training:</strong> Training an approved resource via the AI training studio credits <strong>+4,700 DPGCoins</strong> to the trainer's vault.</li>
@@ -787,6 +792,44 @@
 
               <h2>11. AI URL Analyzer Quotas, Plans &amp; Treasury Routing</h2>
               <p>DPGNotes single sign-on supports <strong>AI URL Analyzer</strong> with Firestore history synchronization and plan management: Freemium includes <strong>3 Quick Checks/month</strong>, <strong>1 Full Site Review/month</strong>, and <strong>5 Live Previews/month (max 1/day)</strong>. Contributors may upgrade for 30 days to <strong>Go (&#8377;99 / 79,200 DPGCoins)</strong>, <strong>Pro (&#8377;199 / 1,59,200 DPGCoins)</strong>, or <strong>Plus (&#8377;399 / 3,19,200 DPGCoins)</strong> at <code>1 INR = 800 DPGCoins</code>. Coin purchases auto-activate immediately and credit 100% of redeemed coins to the Admin Treasury (<code>its.akshatnetworkhub23@gmail.com</code>), while manual INR payments via official UPI (<code>9953854901@ybl</code> / <code>9953854901</code>) undergo admin UTR verification.</p>
+            </article>
+            <article id="milestone-policySection" class="policy-section">
+              <h1>Reading &amp; Viewing Milestone Policy</h1>
+              <p class="subtitle">Effective Date: December 28, 2026 &bull; Reference: POL-DPG-MILESTONE-2026-V1.0</p>
+              <div class="detailed-policy-callout">
+                <div class="detailed-policy-callout-content">
+                  <i class="ri-timer-flash-line" style="font-size:2rem; color:var(--primary);"></i>
+                  <div class="detailed-policy-callout-text">
+                    <h4>Complete Milestone &amp; 50/50 Split Specification Available</h4>
+                    <p>View the full milestone schedule, <code>Math.ceil</code> rounding table, and Contributor exemption rules.</p>
+                  </div>
+                </div>
+                <a href="milestone-policy.html" class="detailed-policy-btn">Read Dedicated Milestone Policy <i class="ri-arrow-right-line"></i></a>
+              </div>
+              <p>Continuous dwell time on educational PDFs, Assignment Solutions, and Practical Solutions is metered every 5 minutes (<code>-25</code>, <code>-30</code>, <code>-35</code>, <code>-40+</code> DPGCoins) for Guest viewers:</p>
+              <ul>
+                <li><strong>50/50 Beneficiary Split:</strong> 50% of each milestone deduction is credited to the Respective Contributor of that resource and 50% moves to the Admin Treasury (<code>its.akshatnetworkhub23@gmail.com</code>). Odd amounts round up via <code>Math.ceil(amount / 2)</code> (e.g. 25 &rarr; 13 Contributor / 13 Admin; 30 &rarr; 15 / 15).</li>
+                <li><strong>Owner &amp; Contributor Exemption:</strong> Resource Owners and signed-in Contributor accounts (anti-duplicate guard) are never charged time-scale reading milestones.</li>
+              </ul>
+            </article>
+            <article id="canvas-policySection" class="policy-section">
+              <h1>Canvas Usage &amp; GHTML Studio Policy</h1>
+              <p class="subtitle">Effective Date: December 28, 2026 &bull; Reference: POL-DPG-CANVAS-2026-V1.0</p>
+              <div class="detailed-policy-callout">
+                <div class="detailed-policy-callout-content">
+                  <i class="ri-artboard-2-line" style="font-size:2rem; color:var(--primary);"></i>
+                  <div class="detailed-policy-callout-text">
+                    <h4>Complete Canvas Draw Studio &amp; GHTML Policy Available</h4>
+                    <p>Review full access rules, stay tariffs, confirmation-gated exports, and 220+ semantic entity tag standards.</p>
+                  </div>
+                </div>
+                <a href="canvas-policy.html" class="detailed-policy-btn">Read Dedicated Canvas Policy <i class="ri-arrow-right-line"></i></a>
+              </div>
+              <p>Canvas Draw Studio (<code>/canvas-draw.html</code>) is a Contributor-only workspace for authoring, importing, and exporting GHTML diagrams:</p>
+              <ul>
+                <li><strong>Visit &amp; Stay Tariffs:</strong> -20 DPGCoins nominal visit fee (4h rolling bypass), plus -60, -120, -180... DPGCoins every 15 minutes of continuous studio use.</li>
+                <li><strong>Confirmation-Gated Copy / Export:</strong> Copying GHTML (<code>Ctrl+G</code>) or exporting standalone <code>.html</code> (<code>Ctrl+E+H</code>) deducts <strong>-50 DPGCoins</strong> only after the Contributor explicitly confirms in the dialog, while preserving all Firestore <code>action-token-id</code>s.</li>
+              </ul>
             </article>
             <article id="quiz-policySection" class="policy-section">
               <h1>Quiz Examination & Candidate Telemetry Policy</h1>

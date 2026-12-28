@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Canvas Usage &amp; GHTML Studio Policy | DPGNotes Legal Center</title>
+  <meta name="description" content="Official DPGNotes Canvas Draw Studio &amp; GHTML Usage Policy: Contributor access rules, 15-minute stay tariffs, Copy/Export confirmation fees, and action-token integrity.">
+  <link rel="icon" type="image/png" href="../favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    .legal-doc-container { max-width: 920px; margin: 2.5rem auto 4rem; padding: 0 1.25rem; }
+    .legal-doc-card { background: rgba(15, 23, 42, 0.72); border: 1px solid rgba(148, 163, 184, 0.16); border-radius: 18px; padding: 2rem; box-shadow: 0 18px 40px rgba(0,0,0,0.35); }
+    .legal-doc-card h1 { font-family: 'Outfit', sans-serif; font-size: clamp(1.6rem, 3vw, 2.2rem); margin: 0 0 0.4rem; }
+    .legal-doc-card h2 { font-family: 'Outfit', sans-serif; font-size: 1.22rem; margin: 1.65rem 0 0.65rem; color: #38bdf8; }
+    .legal-doc-card p, .legal-doc-card li { color: #cbd5e1; line-height: 1.7; font-size: 0.94rem; }
+    .legal-callout-indigo { background: rgba(99, 102, 241, 0.1); border-left: 4px solid #6366f1; padding: 1rem 1.2rem; border-radius: 10px; margin: 1.1rem 0; }
+    .back-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 1.25rem; }
+    .back-btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 10px; background: rgba(99, 102, 241, 0.16); color: #c7d2fe; text-decoration: none; font-weight: 600; font-size: 0.86rem; border: 1px solid rgba(99, 102, 241, 0.35); }
+    table { width: 100%; border-collapse: collapse; margin: 1rem 0; font-size: 0.88rem; }
+    th, td { padding: 10px 12px; border-bottom: 1px solid rgba(255,255,255,0.1); text-align: left; }
+    th { color: #a78bfa; }
+  </style>
+</head>
+<body>
+  <div class="legal-doc-container">
+    <div class="back-bar">
+      <a href="index.html#canvas-policy" class="back-btn"><i class="ri-arrow-left-line"></i> Back to Legal Center</a>
+      <a href="../canvas-draw.html" class="back-btn"><i class="ri-artboard-2-line"></i> Open Canvas Draw Studio</a>
+    </div>
+    <article class="legal-doc-card">
+      <span style="display:inline-block; padding:4px 10px; border-radius:999px; background:rgba(56,189,248,0.14); color:#38bdf8; font-size:0.75rem; font-weight:700;">POL-DPG-CANVAS-2026-V1.0</span>
+      <h1>Canvas Draw Studio &amp; GHTML Usage Policy</h1>
+      <p style="color:#94a3b8; margin-top:0;">Applies to: <code>/canvas-draw.html</code> &amp; <code>DPGDiagramEngine</code> (<code>dpg-diagram-engine.js</code>)</p>
+
+      <h2>1. Contributor-Only Access Control</h2>
+      <p>Canvas Draw Studio is restricted to authenticated DPGNotes Contributors. Unauthenticated Guests are presented with a login barrier and redirected to <code>/auth-layer.html</code> before authoring, importing, or exporting GHTML diagrams.</p>
+
+      <h2>2. DPGCoins Tariff Schedule for Canvas Draw</h2>
+      <table>
+        <thead>
+          <tr><th>Event / Action</th><th>DPGCoins Fee</th><th>Billing Rule</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Studio Page Visit</td><td>-20 DPGCoins</td><td>Nominal visit tariff (exempt within 4-hour rolling window)</td></tr>
+          <tr><td>Extended Session Stay</td><td>-60, -120, -180... DPGCoins</td><td>Escalates every 15 minutes from page load time</td></tr>
+          <tr><td>Copy GHTML / Export <code>.html</code></td><td>-50 DPGCoins per export</td><td>Deducted <strong>only after</strong> Contributor confirms in modal</td></tr>
+        </tbody>
+      </table>
+
+      <h2>3. Confirmation-Gated Export &amp; Zero-Loss Token Integrity</h2>
+      <div class="legal-callout-indigo">
+        <strong>Explicit Consent &amp; Token Preservation:</strong> Clicking <strong>Copy GHTML</strong> (<code>Ctrl+G</code>) or <strong>Export .html</strong> (<code>Ctrl+E</code> then <code>H</code>) displays a confirmation dialog. Coins are never deducted if the user cancels. Importing existing GHTML (<code>Ctrl+`</code>) or toggling Mind Map mode preserves all Firestore <code>action-token-id</code>, <code>id</code>, <code>col</code>, <code>area</code>, and <code>gap</code> attributes.
+      </div>
+
+      <h2>4. Supported GHTML Standards &amp; Treasury Routing</h2>
+      <p>Canvas Draw supports an infinite 4-direction workspace, 220+ semantic entity tags across 22 naming-word categories, multi-arrow connections, Mind Maps, ER models, and 26+ keyboard shortcuts (press <code>?</code> inside the studio). All Canvas Draw studio deductions are routed to the Central Admin Treasury (<code>its.akshatnetworkhub23@gmail.com</code>).</p>
+    </article>
+  </div>
+</body>
+</html>

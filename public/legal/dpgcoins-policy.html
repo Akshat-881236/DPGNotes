@@ -198,8 +198,8 @@
               <li><strong>Practical Solutions:</strong> Identified by canonical query parameter: <code>solution_prac::[prac_id]</code> (e.g. <code>solution_prac::prac_1795020824041_bq1os</code>). Navigating to a new practical solution incurs <strong>-20 DPGCoins</strong>; returning to the same practical solution within 4 hours is completely exempt.</li>
             </ul>
 
-            <h2>5. Dwell Time-Scale Milestone Schedule</h2>
-            <p>When studying intensive educational materials (PDF Resources, Assignment Solutions, and Practical Lab Manuals), continuous engagement is tracked in 5-minute increments according to an automated time-scale formula:</p>
+            <h2>5. Dwell Time-Scale Milestone Schedule &amp; 50/50 Beneficiary Split</h2>
+            <p>When Guest viewers study intensive educational materials (PDF Resources, Assignment Solutions, and Practical Lab Manuals), continuous engagement is tracked in 5-minute increments. <strong>50% of each milestone deduction</strong> (rounded up via <code>Math.ceil(amount / 2)</code> for odd amounts like 25 &rarr; 13/13) is awarded to the <strong>Respective Contributor</strong> and <strong>50%</strong> is routed to the Admin Treasury. <strong>Resource Owners and signed-in Contributor accounts are exempt</strong> from time-scale milestone deductions. See <a href="milestone-policy.html">Milestone Policy</a> for full details.</p>
             <div style="background: rgba(99, 102, 241, 0.06); border: 1px solid rgba(99, 102, 241, 0.25); border-radius: 12px; padding: 1.25rem; margin: 1.2rem 0; font-size: 0.9rem;">
               <table style="width:100%; border-collapse:collapse; color:#cbd5e1;">
                 <thead>
@@ -242,7 +242,7 @@
             <h2>6. Academic Assessment &amp; Publishing Rewards</h2>
             <p>Users and Contributors can actively generate DPGCoins through authentic academic participation and original content publication:</p>
             <ul>
-              <li><strong>Academic Quiz Submissions:</strong> Starting and successfully submitting an authorized academic quiz (<code>/Quizes/index.html?quizId=...</code>) awards starting from <strong>+30 DPGCoins</strong>, scaling upward by +10 DPGCoins for every 5 additional questions beyond the initial 10 questions.</li>
+              <li><strong>Academic Quiz Submissions (UMC-Free):</strong> Starting and successfully submitting an authorized academic quiz (<code>/Quizes/index.html?quizId=...</code>) with <strong>zero UMC flags</strong> awards starting from <strong>+30 DPGCoins</strong> for the base 10 questions, auto-incrementing for each 5-question pair beyond the initial 10 questions.</li>
               <li><strong>PDF Resource Contributions:</strong> Submitting verified academic resources awards <strong>+3,000 DPGCoins</strong> upon initial upload, progressively scaled upward according to verified PDF page count.</li>
               <li><strong>Admin Review Rewards &amp; Penalties:</strong> Resources approved by administrator review receive an immediate <strong>+5,000 DPGCoins</strong> bounty. Submissions rejected for poor quality or copyright infractions incur a <strong>-1,500 DPGCoins</strong> penalty.</li>
               <li><strong>AI Knowledge Model Training:</strong> Training an approved academic PDF resource through the DPGNotes AI training pipeline (<code>/api/ai/train-model</code>) automatically awards <strong>+4,700 DPGCoins</strong> to the contributor's vault.</li>
