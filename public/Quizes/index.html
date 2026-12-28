@@ -2946,9 +2946,14 @@
       } catch (err) {
         console.error("Attempt persistence error:", err);
       }
-      if (!isUMCAutoSubmit && window.DPGCoinsPolicy && typeof window.DPGCoinsPolicy.onQuizSubmitted === "function") {
+      if (!isUMCAutoSubmit && uvcViolations.length === 0 && window.DPGCoinsPolicy && typeof window.DPGCoinsPolicy.onQuizSubmitted === "function") {
         try {
-          await window.DPGCoinsPolicy.onQuizSubmitted(quizData, questionsList.length);
+          await window.DPGCoinsPolicy.onQuizSubmitted(quizData, questionsList.length, {
+            umcFlag: false,
+            isUMCDisqualified: false,
+            violationCount: 0,
+            candidateUid: isGuest ? "" : candidateUid
+          });
         } catch (policyErr) {
           console.warn("Quiz policy reward notice:", policyErr);
         }

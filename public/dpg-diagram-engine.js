@@ -51,6 +51,41 @@
     'image', 'dpg-image', 'audio', 'dpg-audio', 'video', 'dpg-video', 'media', 'dpg-media'
   ]);
 
+  const SEMANTIC_TAG_CATALOG = [
+    { category: 'Education & School', bg: '#bfe4ee', shape: 'RoundedRect', items: [['School','🏫'],['College','🏛️'],['University','🎓'],['Classroom','🧑‍🏫'],['Library','📚'],['Laboratory','🔬'],['Hostel','🛏️'],['Auditorium','🎭'],['Playground','⚽'],['Canteen','🍽️']] },
+    { category: 'People & Roles', bg: '#fbd8bf', shape: 'RoundedRect', items: [['Teacher','👩‍🏫'],['Student','🧑‍🎓'],['Principal','👔'],['Professor','🎓'],['Doctor','🩺'],['Engineer','⚙️'],['Developer','💻'],['Designer','🎨'],['Manager','📋'],['Librarian','📖']] },
+    { category: 'Books & Study', bg: '#fde68a', shape: 'Document', items: [['Book','📕'],['Notebook','📓'],['Textbook','📘'],['Journal','📰'],['Dictionary','📙'],['Magazine','🗞️'],['Paper','📄'],['Exam','📝'],['Syllabus','📑'],['Certificate','📜']] },
+    { category: 'Animals & Pets', bg: '#cee6b8', shape: 'Oval', items: [['Dog','🐶'],['Cat','🐱'],['Lion','🦁'],['Tiger','🐯'],['Elephant','🐘'],['Horse','🐴'],['Bird','🐦'],['Fish','🐟'],['Rabbit','🐰'],['Deer','🦌']] },
+    { category: 'Vehicles & Transport', bg: '#cfc6e3', shape: 'RoundedRect', items: [['Car','🚗'],['Bus','🚌'],['Train','🚆'],['Airplane','✈️'],['Bicycle','🚲'],['Motorcycle','🏍️'],['Ship','🚢'],['Truck','🚚'],['Rocket','🚀'],['Ambulance','🚑']] },
+    { category: 'Computing & Hardware', bg: '#e2e8f0', shape: 'Rectangle', items: [['Server','🖥️'],['Computer','💻'],['Laptop','💻'],['CPU','🔲'],['GPU','🎞️'],['RAM','🧬'],['Router','📡'],['Switch','🔀'],['Firewall','🧱'],['Keyboard','⌨️']] },
+    { category: 'Cloud & DevOps', bg: '#bfe4ee', shape: 'Cloud', items: [['CloudNode','☁️'],['Container','📦'],['Cluster','🕸️'],['LoadBalancer','⚖️'],['Gateway','🚪'],['Microservice','🧩'],['Webhook','🪝'],['Pipeline','🔧'],['Registry','🗂️'],['CDN','🌐']] },
+    { category: 'Data & Storage', bg: '#cee6b8', shape: 'Cylinder', items: [['Table','📊'],['Schema','🗃️'],['Index','🔍'],['Cache','⚡'],['Queue','📥'],['Bucket','🪣'],['Warehouse','🏭'],['Stream','🌊'],['Backup','💾'],['Ledger','📒']] },
+    { category: 'AI & Algorithms', bg: '#cfc6e3', shape: 'Hexagon', items: [['NeuralNet','🧠'],['Agent','🤖'],['Model','📐'],['Dataset','📂'],['DFSNode','🌲'],['BFSNode','📶'],['TreeNode','🌿'],['Heuristic','🧭'],['Tokenizer','🔤'],['Classifier','🏷️']] },
+    { category: 'Medical & Health', bg: '#fecaca', shape: 'RoundedRect', items: [['Hospital','🏥'],['Clinic','🩺'],['Pharmacy','💊'],['Patient','🧑‍🦽'],['Nurse','👩‍⚕️'],['Vaccine','💉'],['Medicine','🧪'],['Scanner','🩻'],['Heart','❤️'],['Stethoscope','🩺']] },
+    { category: 'Finance & Banking', bg: '#fde68a', shape: 'RoundedRect', items: [['Bank','🏦'],['Wallet','👛'],['Vault','🔐'],['Invoice','🧾'],['Receipt','📃'],['Coin','🪙'],['Card','💳'],['Loan','💰'],['Tax','🏛️'],['Budget','📈']] },
+    { category: 'E-Commerce & Retail', bg: '#fbd8bf', shape: 'RoundedRect', items: [['Store','🏪'],['Cart','🛒'],['Order','📦'],['Product','🏷️'],['Catalog','📖'],['Checkout','💵'],['Shipment','🚚'],['Coupon','🎟️'],['Review','⭐'],['Vendor','🤝']] },
+    { category: 'Buildings & Places', bg: '#e2e8f0', shape: 'Rectangle', items: [['House','🏠'],['Office','🏢'],['Factory','🏭'],['Mall','🏬'],['Airport','🛫'],['Station','🚉'],['Hotel','🏨'],['Museum','🏛️'],['Temple','🛕'],['Stadium','🏟️']] },
+    { category: 'Nature & Environment', bg: '#cee6b8', shape: 'Oval', items: [['Tree','🌳'],['Forest','🌲'],['River','🏞️'],['Ocean','🌊'],['Mountain','⛰️'],['Sun','☀️'],['Rain','🌧️'],['Soil','🌱'],['Flower','🌸'],['Leaf','🍃']] },
+    { category: 'Food & Kitchen', bg: '#fde68a', shape: 'Circle', items: [['Apple','🍎'],['Bread','🍞'],['Milk','🥛'],['Coffee','☕'],['Tea','🍵'],['Rice','🍚'],['Fruit','🍇'],['Vegetable','🥕'],['Kitchen','🍳'],['Plate','🍽️']] },
+    { category: 'Communication & Media', bg: '#bfe4ee', shape: 'RoundedRect', items: [['Phone','📱'],['Email','📧'],['Chat','💬'],['Message','✉️'],['Notification','🔔'],['Broadcast','📻'],['Podcast','🎙️'],['Camera','📷'],['Microphone','🎤'],['Speaker','🔊']] },
+    { category: 'Security & Auth', bg: '#fecaca', shape: 'Hexagon', items: [['Lock','🔒'],['Key','🔑'],['Shield','🛡️'],['Token','🎫'],['Passport','🛂'],['Badge','🪪'],['FirewallNode','🧱'],['AuditLog','📜'],['Alert','🚨'],['Biometric','🧬']] },
+    { category: 'Sports & Games', bg: '#fbd8bf', shape: 'Circle', items: [['Ball','⚽'],['Bat','🏏'],['Trophy','🏆'],['Medal','🥇'],['Team','👥'],['Coach','🧢'],['Referee','🏁'],['Scoreboard','📟'],['Arena','🏟️'],['Chess','♟️']] },
+    { category: 'Tools & Office', bg: '#e2e8f0', shape: 'Rectangle', items: [['Pen','🖊️'],['Pencil','✏️'],['Ruler','📏'],['Scissors','✂️'],['Hammer','🔨'],['Wrench','🔧'],['Clock','⏰'],['Calendar','📅'],['Folder','📁'],['Clip','📎']] },
+    { category: 'Music & Arts', bg: '#cfc6e3', shape: 'Oval', items: [['Guitar','🎸'],['Piano','🎹'],['Drum','🥁'],['Violin','🎻'],['Flute','🎶'],['Stage','🎤'],['Canvas','🖼️'],['Brush','🖌️'],['Palette','🎨'],['Sculpture','🗿']] },
+    { category: 'Science & Space', bg: '#bfe4ee', shape: 'Hexagon', items: [['Atom','⚛️'],['Molecule','🧬'],['Cell','🦠'],['DNA','🧬'],['Planet','🪐'],['Star','⭐'],['Galaxy','🌌'],['Telescope','🔭'],['Magnet','🧲'],['Prism','🔺']] },
+    { category: 'Government & Law', bg: '#fde68a', shape: 'Rectangle', items: [['Court','⚖️'],['Judge','👨‍⚖️'],['Lawyer','💼'],['Law','📘'],['Constitution','📜'],['Parliament','🏛️'],['Police','🚓'],['Visa','🛂'],['Permit','🪪'],['Contract','✍️']] }
+  ];
+
+  const SEMANTIC_TAG_MAP = new Map();
+  SEMANTIC_TAG_CATALOG.forEach((cat) => {
+    cat.items.forEach(([tag, icon]) => {
+      const lower = tag.toLowerCase();
+      SEMANTIC_TAG_MAP.set(lower, { tag, icon, bg: cat.bg, shape: cat.shape, category: cat.category });
+      SHAPE_TAGS.add(lower);
+      SHAPE_TAGS.add(`dpg-${lower}`);
+    });
+  });
+
   const ARROW_TAGS = new Set([
     'arrow', 'dpg-arrow',
     'arrtodown', 'dpg-arr-to-down', 'arr-to-down',
@@ -535,6 +570,7 @@
     if (clean === 'relationship') return 'Relationship';
     if (clean === 'weakrelationship' || clean === 'weak-relationship') return 'WeakRelationship';
     if (clean === 'image' || clean === 'audio' || clean === 'video' || clean === 'media') return 'Media';
+    if (SEMANTIC_TAG_MAP.has(clean)) return SEMANTIC_TAG_MAP.get(clean).shape;
     return 'Rectangle';
   }
 
@@ -650,11 +686,30 @@
         sublabel: attrs.sublabel || '',
         badge: attrs.badge || '',
         opacity: attrs.opacity !== undefined ? Number(attrs.opacity) : 1,
+        rotate: attrs.rotate !== undefined ? Number(attrs.rotate) : (attrs.angle !== undefined ? Number(attrs.angle) : 0),
+        flipX: attrs['flip-x'] === 'true' || attrs.flipx === 'true',
+        flipY: attrs['flip-y'] === 'true' || attrs.flipy === 'true',
+        scaleX: attrs['scale-x'] !== undefined ? Number(attrs['scale-x']) : 1,
+        scaleY: attrs['scale-y'] !== undefined ? Number(attrs['scale-y']) : 1,
+        skewX: attrs['skew-x'] !== undefined ? Number(attrs['skew-x']) : 0,
+        skewY: attrs['skew-y'] !== undefined ? Number(attrs['skew-y']) : 0,
+        gradient: attrs.gradient || '',
+        shadow: attrs.shadow !== 'false',
+        portFrom: (attrs['port-from'] || attrs.fromport || '').toLowerCase(),
+        portTo: (attrs['port-to'] || attrs.toport || '').toLowerCase(),
+        curveOffset: attrs['curve-offset'] !== undefined ? Number(attrs['curve-offset']) : (attrs.curve !== undefined ? Number(attrs.curve) : null),
+        zIndex: attrs['z-index'] !== undefined ? Number(attrs['z-index']) : 0,
+        semanticIcon: SEMANTIC_TAG_MAP.has(rawTagClean) ? SEMANTIC_TAG_MAP.get(rawTagClean).icon : '',
+        semanticDefaultBg: SEMANTIC_TAG_MAP.has(rawTagClean) ? SEMANTIC_TAG_MAP.get(rawTagClean).bg : '',
         img: imgSrc,
         audio: audioSrc,
         video: videoSrc,
         mediaType
       };
+      if (!baseItem.bg && baseItem.semanticDefaultBg) baseItem.bg = baseItem.semanticDefaultBg;
+      if (baseItem.semanticIcon && !String(baseItem.label || '').startsWith(baseItem.semanticIcon)) {
+        baseItem.label = `${baseItem.semanticIcon} ${baseItem.label}`;
+      }
 
       if (ARROW_TAGS.has(tagLower)) {
         const fromId = attrs['source-block-id'] || attrs['from-block-id'] || attrs.from || attrs['element-id'] || '';
@@ -1367,7 +1422,23 @@
     if (node.opacity !== undefined && isFinite(node.opacity)) {
       ctx.globalAlpha = Math.max(0.1, Math.min(1, node.opacity));
     }
-    ctx.shadowColor = 'rgba(15, 23, 42, 0.14)';
+    const rotRad = (Number(node.rotate) || 0) * Math.PI / 180;
+    const sx = (node.flipX ? -1 : 1) * (isFinite(Number(node.scaleX)) && Number(node.scaleX) !== 0 ? Number(node.scaleX) : 1);
+    const sy = (node.flipY ? -1 : 1) * (isFinite(Number(node.scaleY)) && Number(node.scaleY) !== 0 ? Number(node.scaleY) : 1);
+    const skx = isFinite(Number(node.skewX)) ? Number(node.skewX) : 0;
+    const sky = isFinite(Number(node.skewY)) ? Number(node.skewY) : 0;
+    if (rotRad !== 0 || sx !== 1 || sy !== 1 || skx !== 0 || sky !== 0) {
+      ctx.translate(cx, cy);
+      if (rotRad !== 0) ctx.rotate(rotRad);
+      if (skx !== 0 || sky !== 0) ctx.transform(1, sky, skx, 1, 0, 0);
+      if (sx !== 1 || sy !== 1) ctx.scale(sx, sy);
+      ctx.translate(-cx, -cy);
+    }
+    if (node.shadow !== false) {
+      ctx.shadowColor = 'rgba(15, 23, 42, 0.14)';
+    } else {
+      ctx.shadowColor = 'transparent';
+    }
     ctx.shadowBlur = 8;
     ctx.shadowOffsetY = 3;
     ctx.fillStyle = fill;
@@ -1640,63 +1711,105 @@
     const isVerticalOrientation = layoutMeta.orientation === 'vertical';
     const edgeFontSize = layoutMeta.edgeFontSize || 13;
 
-    let pStart, pEnd, midPoints = [], endAngle = 0, labelPos = null, labelMaxW = 128;
-    const trackOffset = siblingCount > 1 ? (siblingIndex === 0 ? -13 : 13) : 0;
+    let pStart, pEnd, midPoints = [], endAngle = 0, startAngle = 0, labelPos = null, labelMaxW = 128;
+    const trackOffset = siblingCount > 1 ? (siblingIndex - (siblingCount - 1) / 2) * 18 : 0;
+    const autoCurve = siblingCount > 1 ? (siblingIndex - (siblingCount - 1) / 2) * 34 : 0;
+    const customCurve = (edge.curveOffset !== null && edge.curveOffset !== undefined && isFinite(edge.curveOffset)) ? Number(edge.curveOffset) : null;
+    const useParallelCurve = (customCurve !== null && customCurve !== 0) || (siblingCount >= 2 && type !== 'orthogonal-down' && type !== 'orthogonal-up');
 
-    if (isVerticalOrientation) {
+    if (edge.portFrom && edge.portTo && ['top', 'right', 'bottom', 'left'].includes(edge.portFrom) && ['top', 'right', 'bottom', 'left'].includes(edge.portTo)) {
+      pStart = getShapePortPoint(fromNode, edge.portFrom, trackOffset);
+      pEnd = getShapePortPoint(toNode, edge.portTo, trackOffset);
+      labelPos = { x: (pStart.x + pEnd.x) / 2, y: (pStart.y + pEnd.y) / 2 - 14 };
+    } else if (isVerticalOrientation) {
       const goingDown = toNode.cy >= fromNode.cy;
       if (Math.abs(fromNode.cy - toNode.cy) < 12) {
         const goingRight = toNode.cx >= fromNode.cx;
         pStart = getShapePortPoint(fromNode, goingRight ? 'right' : 'left', trackOffset);
         pEnd = getShapePortPoint(toNode, goingRight ? 'left' : 'right', trackOffset);
-        endAngle = goingRight ? 0 : Math.PI;
         labelPos = { x: (pStart.x + pEnd.x) / 2, y: pStart.y + (trackOffset < 0 ? -18 : 22) };
       } else {
-        const horizSpread = siblingCount > 1 ? (siblingIndex === 0 ? -18 : 18) : 0;
+        const horizSpread = siblingCount > 1 ? (siblingIndex - (siblingCount - 1) / 2) * 20 : 0;
         pStart = getShapePortPoint(fromNode, goingDown ? 'bottom' : 'top', horizSpread);
         pEnd = getShapePortPoint(toNode, goingDown ? 'top' : 'bottom', horizSpread);
         if (Math.abs(pStart.x - pEnd.x) > 10 && (type === 'orthogonal-down' || type === 'orthogonal-up')) {
           const midY = (pStart.y + pEnd.y) / 2;
           midPoints = [{ x: pStart.x, y: midY }, { x: pEnd.x, y: midY }];
         }
-        endAngle = goingDown ? Math.PI / 2 : -Math.PI / 2;
         if (edge.label) {
-          const sideX = siblingCount > 1 ? (siblingIndex === 0 ? pStart.x - 62 : pStart.x + 64) : ((pStart.x + pEnd.x) / 2 + 54);
+          const sideX = siblingCount > 1 ? (siblingIndex % 2 === 0 ? pStart.x - 62 : pStart.x + 64) : ((pStart.x + pEnd.x) / 2 + 54);
           labelPos = { x: sideX, y: (pStart.y + pEnd.y) / 2 };
           labelMaxW = 112;
         }
       }
     } else if (type === 'orthogonal-down' || edge.tagName === 'ArrToDown') {
-      pStart = getShapePortPoint(fromNode, 'right', 0);
-      pEnd = getShapePortPoint(toNode, 'top', 0);
+      pStart = getShapePortPoint(fromNode, 'right', trackOffset);
+      pEnd = getShapePortPoint(toNode, 'top', trackOffset);
       midPoints = [{ x: pEnd.x, y: pStart.y }];
-      endAngle = Math.PI / 2;
       labelPos = { x: (pStart.x + pEnd.x) / 2, y: pStart.y - 12 };
     } else if (type === 'orthogonal-up' || edge.tagName === 'ArrToUp') {
-      pStart = getShapePortPoint(fromNode, 'right', 0);
-      pEnd = getShapePortPoint(toNode, 'bottom', 0);
+      pStart = getShapePortPoint(fromNode, 'right', trackOffset);
+      pEnd = getShapePortPoint(toNode, 'bottom', trackOffset);
       midPoints = [{ x: pEnd.x, y: pStart.y }];
-      endAngle = -Math.PI / 2;
       labelPos = { x: (pStart.x + pEnd.x) / 2, y: pStart.y + 14 };
     } else if (Math.abs(fromNode.cx - toNode.cx) >= Math.abs(fromNode.cy - toNode.cy)) {
       const goingRight = toNode.cx >= fromNode.cx;
       pStart = getShapePortPoint(fromNode, goingRight ? 'right' : 'left', trackOffset);
       pEnd = getShapePortPoint(toNode, goingRight ? 'left' : 'right', trackOffset);
-      endAngle = goingRight ? 0 : Math.PI;
       const lines = edge.label ? wrapLabelLines(edge.label, 126, edgeFontSize, ctx) : [];
       const lineOffset = lines.length > 1 ? 30 : 22;
       labelMaxW = Math.max(110, Math.abs(pEnd.x - pStart.x) - 18);
       labelPos = {
         x: (pStart.x + pEnd.x) / 2,
-        y: trackOffset < 0 ? pStart.y - 22 : trackOffset > 0 ? pStart.y + lineOffset : pStart.y - 16
+        y: (pStart.y + pEnd.y) / 2 + (trackOffset < 0 ? -22 : trackOffset > 0 ? lineOffset : -16)
       };
     } else {
       const goingDown = toNode.cy >= fromNode.cy;
       pStart = getShapePortPoint(fromNode, goingDown ? 'bottom' : 'top', trackOffset);
       pEnd = getShapePortPoint(toNode, goingDown ? 'top' : 'bottom', trackOffset);
-      endAngle = goingDown ? Math.PI / 2 : -Math.PI / 2;
-      labelPos = { x: pStart.x + (trackOffset < 0 ? -48 : 54), y: (pStart.y + pEnd.y) / 2 };
+      labelPos = { x: (pStart.x + pEnd.x) / 2 + (trackOffset < 0 ? -48 : 54), y: (pStart.y + pEnd.y) / 2 };
     }
+
+    const dxLine = pEnd.x - pStart.x;
+    const dyLine = pEnd.y - pStart.y;
+    const distLine = Math.max(1, Math.hypot(dxLine, dyLine));
+    const nx = -dyLine / distLine;
+    const ny = dxLine / distLine;
+    const curveVal = customCurve !== null ? customCurve : (type === 'curved' ? -36 : (useParallelCurve ? autoCurve : 0));
+
+    let ctrlX = (pStart.x + pEnd.x) / 2;
+    let ctrlY = (pStart.y + pEnd.y) / 2;
+    const isCurvedPath = (type === 'curved' || (useParallelCurve && Math.abs(curveVal) > 1)) && midPoints.length === 0;
+    if (isCurvedPath) {
+      if (type === 'curved' && customCurve === null && siblingCount <= 1) {
+        ctrlY -= 36;
+      } else {
+        ctrlX += nx * curveVal;
+        ctrlY += ny * curveVal;
+      }
+      if (edge.label && labelPos) {
+        labelPos = {
+          x: 0.25 * pStart.x + 0.5 * ctrlX + 0.25 * pEnd.x,
+          y: 0.25 * pStart.y + 0.5 * ctrlY + 0.25 * pEnd.y - 12
+        };
+      }
+    }
+
+    if (isCurvedPath) {
+      endAngle = Math.atan2(pEnd.y - ctrlY, pEnd.x - ctrlX);
+      startAngle = Math.atan2(pStart.y - ctrlY, pStart.x - ctrlX);
+    } else if (midPoints.length > 0) {
+      const lastMid = midPoints[midPoints.length - 1];
+      const firstMid = midPoints[0];
+      endAngle = Math.atan2(pEnd.y - lastMid.y, pEnd.x - lastMid.x);
+      startAngle = Math.atan2(pStart.y - firstMid.y, pStart.x - firstMid.x);
+    } else {
+      endAngle = Math.atan2(pEnd.y - pStart.y, pEnd.x - pStart.x);
+      startAngle = endAngle + Math.PI;
+    }
+
+    const isMinusLine = type === 'minus' || type === 'line' || type === 'none' || type === 'undirected';
+    const drawEnd = isMinusLine ? pEnd : { x: pEnd.x - Math.cos(endAngle) * 2.2, y: pEnd.y - Math.sin(endAngle) * 2.2 };
 
     ctx.save();
     ctx.strokeStyle = strokeColor;
@@ -1709,14 +1822,11 @@
 
     ctx.beginPath();
     ctx.moveTo(pStart.x, pStart.y);
-    if (type === 'curved') {
-      const ctrlX = (pStart.x + pEnd.x) / 2;
-      const ctrlY = (pStart.y + pEnd.y) / 2 - 36;
-      ctx.quadraticCurveTo(ctrlX, ctrlY, pEnd.x, pEnd.y);
-      endAngle = Math.atan2(pEnd.y - ctrlY, pEnd.x - ctrlX);
+    if (isCurvedPath) {
+      ctx.quadraticCurveTo(ctrlX, ctrlY, drawEnd.x, drawEnd.y);
     } else {
       midPoints.forEach((pt) => ctx.lineTo(pt.x, pt.y));
-      ctx.lineTo(pEnd.x, pEnd.y);
+      ctx.lineTo(drawEnd.x, drawEnd.y);
     }
     ctx.stroke();
     if (type === 'double') {
@@ -1726,11 +1836,10 @@
     }
     ctx.restore();
 
-    const isMinusLine = type === 'minus' || type === 'line' || type === 'none' || type === 'undirected';
     if (!isMinusLine) {
       drawArrowHead(ctx, pEnd.x, pEnd.y, endAngle, strokeColor, 10);
       if (type === 'bidirectional') {
-        drawArrowHead(ctx, pStart.x, pStart.y, endAngle + Math.PI, strokeColor, 10);
+        drawArrowHead(ctx, pStart.x, pStart.y, startAngle, strokeColor, 10);
       }
     }
 
@@ -1855,10 +1964,27 @@
       }
     }
 
+    const countDescendants = (startId) => {
+      const visited = new Set([startId]);
+      const q = [...(childrenMap.get(startId) || [])];
+      let total = 0;
+      while (q.length > 0) {
+        const cur = q.shift();
+        if (visited.has(cur)) continue;
+        visited.add(cur);
+        total++;
+        (childrenMap.get(cur) || []).forEach((nxt) => {
+          if (!visited.has(nxt)) q.push(nxt);
+        });
+      }
+      return total;
+    };
+
     const mindmapMeta = new Map();
     visibleIds.forEach((id) => {
       mindmapMeta.set(id, {
-        totalChildren: (childrenMap.get(id) || []).length,
+        totalChildren: countDescendants(id),
+        directChildren: (childrenMap.get(id) || []).length,
         expanded: Boolean(expandedIds && expandedIds.has(id))
       });
     });
@@ -2207,8 +2333,22 @@
       const ly = ((e.clientY - rect.top) / rect.height) * logicalH;
       const hit = hits.find((h) => Math.hypot(lx - h.cx, ly - h.cy) <= h.r);
       if (hit) {
-        if (expandedIds.has(hit.nodeId)) expandedIds.delete(hit.nodeId);
-        else expandedIds.add(hit.nodeId);
+        if (expandedIds.has(hit.nodeId)) {
+          // Recursively collapse node and its expanded descendants
+          const collapseQueue = [hit.nodeId];
+          const seen = new Set();
+          while (collapseQueue.length > 0) {
+            const cid = collapseQueue.shift();
+            if (seen.has(cid)) continue;
+            seen.add(cid);
+            expandedIds.delete(cid);
+            (slides[currentSlideIdx]?.edges || []).forEach((edge) => {
+              if (edge.fromId === cid && !seen.has(edge.toId)) collapseQueue.push(edge.toId);
+            });
+          }
+        } else {
+          expandedIds.add(hit.nodeId);
+        }
         redraw(true);
       }
     });
@@ -2247,26 +2387,45 @@
 
     // 2-Axis Drag-to-Pan & Directional Pan Controls (Left / Right / Up / Down)
     let dragActive = false;
+    let pointerCaptured = false;
     let startX = 0, startY = 0, startSL = 0, startST = 0;
     stage.addEventListener('pointerdown', (e) => {
       if (!stage.classList.contains('is-pannable')) return;
+      const hits = canvas._dpgMindmapHits;
+      if (Array.isArray(hits) && hits.length) {
+        const rect = canvas.getBoundingClientRect();
+        if (rect.width && rect.height) {
+          const lx = ((e.clientX - rect.left) / rect.width) * (canvas._dpgLogicalW || rect.width);
+          const ly = ((e.clientY - rect.top) / rect.height) * (canvas._dpgLogicalH || rect.height);
+          if (hits.some((h) => Math.hypot(lx - h.cx, ly - h.cy) <= h.r + 4)) return;
+        }
+      }
       dragActive = true;
-      stage.classList.add('is-dragging');
+      pointerCaptured = false;
       startX = e.clientX;
       startY = e.clientY;
       startSL = stage.scrollLeft;
       startST = stage.scrollTop;
-      if (stage.setPointerCapture) {
-        try { stage.setPointerCapture(e.pointerId); } catch (_) {}
-      }
     });
     stage.addEventListener('pointermove', (e) => {
       if (!dragActive) return;
-      stage.scrollLeft = startSL - (e.clientX - startX);
-      stage.scrollTop = startST - (e.clientY - startY);
+      const dx = e.clientX - startX;
+      const dy = e.clientY - startY;
+      if (!pointerCaptured && Math.hypot(dx, dy) > 5) {
+        pointerCaptured = true;
+        stage.classList.add('is-dragging');
+        if (stage.setPointerCapture) {
+          try { stage.setPointerCapture(e.pointerId); } catch (_) {}
+        }
+      }
+      if (pointerCaptured) {
+        stage.scrollLeft = startSL - dx;
+        stage.scrollTop = startST - dy;
+      }
     });
     const endDrag = () => {
       dragActive = false;
+      pointerCaptured = false;
       stage.classList.remove('is-dragging');
     };
     stage.addEventListener('pointerup', endDrag);
@@ -2538,6 +2697,7 @@
   global.insertDiagramQuickTag = insertQuickDiagramTag;
   global.renderDiagramQuickButtonsHtml = renderQuickButtonsHtml;
   global.DPGDiagramEngine = {
+    SEMANTIC_TAG_CATALOG,
     preFormatRichMarkup,
     parseCustomDiagramMarkup,
     computeDiagramLayout,

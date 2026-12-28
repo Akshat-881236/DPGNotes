@@ -158,6 +158,7 @@
       const docId = (params.get("id") || params.get("docid") || params.get("resourceId") || params.get("resourceID") || "").trim();
       const title = (params.get("title") || "").trim();
       const token = (params.get("token") || params.get("share") || "").trim();
+      const contributorUid = (params.get("contributor") || params.get("uid") || params.get("owner") || window.__dpgResourceContributorUid || "").trim();
 
       // Canonical key prioritizes actual targeted PDF URL or Doc ID
       let uniqueIdentifier = pdfUrl || docId || token || title;
@@ -171,6 +172,7 @@
         resourceName: title || docId || "PDF Educational Resource",
         pdfUrl: pdfUrl,
         docId: docId,
+        contributorUid: contributorUid,
         isEducationalResource: true
       };
     }
@@ -178,12 +180,14 @@
     // 2. Assignment Solution (AssignmentSolution/index.html?id=assign_...)
     if (p.includes("assignmentsolution") && !p.includes("generate")) {
       const assignId = (params.get("id") || "").trim();
+      const contributorUid = (params.get("contributor") || params.get("uid") || window.__dpgResourceContributorUid || "").trim();
       const solutionKey = assignId ? ("solution_assign::" + assignId) : ("solution_assign::" + (window.location.search || "default"));
       return {
         type: "assignment_solution",
         resourceKey: solutionKey,
         resourceName: assignId ? `Assignment Solution (${assignId})` : "Assignment Solution",
         solutionId: assignId,
+        contributorUid: contributorUid,
         isEducationalResource: true
       };
     }
@@ -191,12 +195,14 @@
     // 3. Practical Solution (PracticalSolution/index.html?id=prac_...)
     if (p.includes("practicalsolution") && !p.includes("generate")) {
       const pracId = (params.get("id") || "").trim();
+      const contributorUid = (params.get("contributor") || params.get("uid") || window.__dpgResourceContributorUid || "").trim();
       const solutionKey = pracId ? ("solution_prac::" + pracId) : ("solution_prac::" + (window.location.search || "default"));
       return {
         type: "practical_solution",
         resourceKey: solutionKey,
         resourceName: pracId ? `Practical Solution (${pracId})` : "Practical Solution",
         solutionId: pracId,
+        contributorUid: contributorUid,
         isEducationalResource: true
       };
     }
@@ -511,7 +517,7 @@
 
   async function awardPolicyCoins(amount, reason, action = "policy_award", meta = {}) {
     const awardAmt = Math.max(1, Math.floor(Number(amount) || 0));
-    const uid = getEffectiveUid();
+    const uid = (meta && meta.explicitUid) ? meta.explicitUid : getEffectiveUid();
     const guestId = getGuestId();
 
     const oldBal = getBalance();
@@ -573,20 +579,27 @@
     const resourceType = resInfo.resourceName;
 
     // Time-based reading milestones (5-Minute intervals: 25, 30, 35, 40... coins)
-    // Note: The base entry fee (-20) is unified and handled by initPageVisitDeduction above.
+    // Rule: No time milestone is charged to the resource's own Contributor or any Contributor account (duplicate-account guard).
+    // When charged to Guest viewers, 50% (rounded up) goes to the Respective Contributor and 50% to Admin Vault.
     let intervalCount = 0;
     setInterval(() => {
+      if (isContributor()) {
+        console.log("[DPGCoins Policy] Time-scale milestone exempt for Contributor / Resource Owner account.");
+        return;
+      }
       intervalCount++;
-      // Formula: 20 base + (intervalCount * 5) coins: 5min->25, 10min->30, 15min->35, 20min->40...
       const deduction = 20 + (intervalCount * 5);
+      const targetContribUid = resInfo.contributorUid || window.__dpgResourceContributorUid || "";
       deductPolicyCoins(deduction, `Time-Scale Reading: ${resourceType} (${intervalCount * 5} Min Milestone)`, {
         resourceType: resInfo.type,
         resourceKey: resInfo.resourceKey,
+        docId: resInfo.docId || resInfo.solutionId || "",
+        contributorUid: targetContribUid,
+        isMilestoneSplit: true,
         intervalMinutes: intervalCount * 5,
         intervalCount
       });
 
-      // Toast notification of milestone deduction
       showPolicyToast(`⏳ ${resourceType} Milestone (${intervalCount * 5} min): -${deduction} DPGCoins`, "#f59e0b");
     }, 5 * 60 * 1000);
   }
@@ -738,17 +751,25 @@
     validateActiveDeviceSession,
     getStoredDeviceSession,
     clearStoredDeviceSession,
+    setResourceContributor: function(uid) {
+      if (uid) window.__dpgResourceContributorUid = String(uid).trim();
+    },
     onQuizStarted: function(quizId) {
       sessionStorage.setItem("dpg_active_quiz_id", String(quizId || ""));
       sessionStorage.setItem("dpg_active_quiz_start", String(Date.now()));
     },
-    onQuizSubmitted: async function(quizData, qCount) {
+    onQuizSubmitted: async function(quizData, qCount, umcInfo = {}) {
+      if (umcInfo && (umcInfo.umcFlag || umcInfo.isUMCDisqualified || (Number(umcInfo.violationCount) || 0) > 0)) {
+        showPolicyToast("⚠️ Quiz flagged for UMC integrity event — DPGCoins reward withheld.", "#ef4444");
+        return 0;
+      }
       const count = parseInt(qCount, 10) || (quizData?.questions?.length) || 10;
       const coins = calculateQuizReward(count);
       const title = quizData?.title || "Academic Assessment";
       await awardPolicyCoins(coins, `Quiz Successfully Completed: ${title} (${count} Questions)`, "quiz_submission_reward", {
         quizId: quizData?.quizId || quizData?.id || "",
-        questionCount: count
+        questionCount: count,
+        explicitUid: umcInfo?.candidateUid || ""
       });
       showPolicyToast(`🎉 Assessment Submitted! +${coins.toLocaleString()} DPGCoins credited to your vault.`, "#10b981");
       return coins;

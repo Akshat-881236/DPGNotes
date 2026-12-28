@@ -287,6 +287,38 @@
     </div>
   </div>
 
+  <div id="shortcutsModal" class="cd-auth-barrier" style="display:none;" onclick="if(event.target===this)this.style.display='none';">
+    <div class="cd-auth-card" style="max-width:680px; text-align:left; max-height:85vh; overflow:auto;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <h2 style="margin:0; font-family:'Outfit',sans-serif; font-size:1.2rem;"><i class="ri-keyboard-box-line" style="color:var(--accent);"></i> Canvas Draw Keyboard Shortcuts (26+)</h2>
+        <button type="button" class="cd-btn" onclick="document.getElementById('shortcutsModal').style.display='none'">Close (Esc)</button>
+      </div>
+      <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:8px; font-size:0.8rem;">
+        <div><code>?</code> — Show / Hide Shortcuts</div>
+        <div><code>Ctrl + `</code> — Import GHTML Code</div>
+        <div><code>Ctrl + G</code> — Copy GHTML Code</div>
+        <div><code>Ctrl + E</code> then <code>H</code> — Export .html</div>
+        <div><code>V</code> / <code>Esc</code> — Select / Move / Resize</div>
+        <div><code>H</code> / <code>Space + Drag</code> — Pan Infinite Canvas</div>
+        <div><code>Ctrl + Z</code> — Undo</div>
+        <div><code>Ctrl + Y</code> / <code>Ctrl + Shift + Z</code> — Redo</div>
+        <div><code>Ctrl + D</code> — Duplicate Selected Node</div>
+        <div><code>Del</code> / <code>Backspace</code> — Delete Selected Node</div>
+        <div><code>Ctrl + =</code> / <code>+</code> — Zoom In</div>
+        <div><code>Ctrl + -</code> / <code>-</code> — Zoom Out</div>
+        <div><code>F</code> / <code>Ctrl + 0</code> — Fit All in View</div>
+        <div><code>R</code> — Reset View to Origin (0,0)</div>
+        <div><code>[</code> / <code>]</code> — Rotate Node -15° / +15°</div>
+        <div><code>X</code> / <code>Y</code> — Flip Node Horizontal / Vertical</div>
+        <div><code>M</code> — Toggle Mind Map Mode</div>
+        <div><code>Ctrl + M</code> — Add New Slide</div>
+        <div><code>1</code> / <code>2</code> / <code>3</code> / <code>4</code> — Rect / Rounded / Oval / Diamond</div>
+        <div><code>5</code> / <code>6</code> — Straight Arrow / Bidirectional Arrow</div>
+        <div><code>Arrow Keys</code> — Nudge Node 10px (<code>Shift</code> = 30px)</div>
+      </div>
+    </div>
+  </div>
+
   <nav class="cd-nav">
     <a href="/index.html" class="cd-brand">
       <i class="ri-artboard-2-fill"></i>
@@ -294,6 +326,7 @@
     </a>
     <div class="cd-nav-actions">
       <span id="dpgUtilityCoinsPill" class="cd-btn" title="Your DPGCoins Balance" style="border-color:rgba(245,158,11,0.45); color:#fde68a;">🪙 <span>--</span></span>
+      <button type="button" class="cd-btn" id="btnShortcutsHelp" title="Keyboard Shortcuts (?)"><i class="ri-keyboard-box-line"></i> <span class="nav-label">?</span></button>
       <select id="presetSelect" class="cd-select" style="width:auto; max-width:170px;" aria-label="Load Preset">
         <option value="">Load Preset...</option>
         <option value="er_sms">ER Model: Student Management</option>
@@ -389,6 +422,29 @@
         <label>Image / Audio / Video URL (Optional)</label>
         <input type="text" id="propMediaUrl" class="cd-input" placeholder="https://... (.png, .mp3, .mp4)" />
       </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+        <div class="cd-field">
+          <label>Rotate (°)</label>
+          <input type="number" id="propRotate" class="cd-input" min="-360" max="360" step="5" value="0" />
+        </div>
+        <div class="cd-field">
+          <label>Opacity</label>
+          <input type="number" id="propOpacity" class="cd-input" min="0.1" max="1" step="0.1" value="1" />
+        </div>
+      </div>
+      <div style="display:flex; gap:6px;">
+        <button type="button" class="cd-btn" id="btnFlipX" style="flex:1;"><i class="ri-flip-horizontal-line"></i> Flip X</button>
+        <button type="button" class="cd-btn" id="btnFlipY" style="flex:1;"><i class="ri-flip-vertical-line"></i> Flip Y</button>
+      </div>
+
+      <h3 style="margin-top:8px;"><i class="ri-apps-2-line"></i> Entity Tags (220+ / 22 Categories)</h3>
+      <div class="cd-field">
+        <select id="semanticCatSelect" class="cd-select"></select>
+      </div>
+      <div class="cd-field">
+        <input type="text" id="semanticSearchInput" class="cd-input" placeholder="Search tags (School, Dog, Book...)" />
+      </div>
+      <div class="cd-tool-grid" id="semanticEntityGrid" style="max-height:170px; overflow-y:auto;"></div>
     </aside>
 
     <!-- CENTER: Interactive Paint Canvas + Live Engine Preview -->
@@ -488,6 +544,7 @@
       ];
 
       const undoStack = [];
+      const redoStack = [];
       let activeSlideIdx = 0;
       let selectedNodeId = 'blk_a';
       let activeDrawShape = null;
@@ -555,6 +612,8 @@
       const propBg = document.getElementById('propBg');
       const propLineStyle = document.getElementById('propLineStyle');
       const propMediaUrl = document.getElementById('propMediaUrl');
+      const propRotate = document.getElementById('propRotate');
+      const propOpacity = document.getElementById('propOpacity');
       const mmParentLabel = document.getElementById('mmParentLabel');
 
       const getSlide = () => slides[activeSlideIdx];
@@ -562,6 +621,7 @@
       function pushUndo() {
         undoStack.push(JSON.stringify(slides));
         if (undoStack.length > 30) undoStack.shift();
+        redoStack.length = 0;
       }
 
       function getNodeSize(n) {
@@ -594,6 +654,8 @@
         propBg.value = /^#[0-9a-fA-F]{6}$/.test(node.bg || '') ? node.bg : '#bfe4ee';
         propLineStyle.value = node.lineStyle || 'solid';
         propMediaUrl.value = node.video || node.audio || node.img || '';
+        if (propRotate) propRotate.value = Number(node.rotate) || 0;
+        if (propOpacity) propOpacity.value = node.opacity !== undefined ? Number(node.opacity) : 1;
       }
 
       function buildSingleSlideTags(slide, mode) {
@@ -605,10 +667,14 @@
           const mediaAttrs = n.video ? ` video="${esc(n.video)}"` : n.audio ? ` audio="${esc(n.audio)}"` : n.img ? ` img="${esc(n.img)}"` : '';
           const subAttr = n.sublabel ? ` sublabel="${esc(n.sublabel)}"` : '';
           const lsAttr = n.lineStyle && n.lineStyle !== 'solid' ? ` line-style="${esc(n.lineStyle)}"` : '';
+          const rotAttr = (n.rotate && isFinite(n.rotate)) ? ` rotate="${Math.round(n.rotate)}"` : '';
+          const flipXAttr = n.flipX ? ' flip-x="true"' : '';
+          const flipYAttr = n.flipY ? ' flip-y="true"' : '';
+          const opAttr = (n.opacity !== undefined && isFinite(n.opacity) && Number(n.opacity) !== 1) ? ` opacity="${Number(n.opacity).toFixed(1)}"` : '';
           const sizeAttrs = (n.hasExplicitSize && n.width && n.height) ? ` width="${Math.round(n.width)}" height="${Math.round(n.height)}"` : '';
           const coordAttrs = (mode !== 'mindmap' && n.hasExplicitCoords) ? ` x="${Math.round(n.x)}" y="${Math.round(n.y)}"` : '';
           const tokenAttr = n.actionTokenId ? ` action-token-id="${esc(n.actionTokenId)}"` : '';
-          return `  <${n.shape}${idAttr} element-id="${esc(n.elementId)}"${colAttr}${areaAttr}${coordAttrs}${sizeAttrs} bg="${esc(n.bg)}" color="${esc(n.color || '#0f172a')}"${subAttr}${lsAttr}${mediaAttrs}${tokenAttr}>${n.label}</${n.shape}>`;
+          return `  <${n.shape}${idAttr} element-id="${esc(n.elementId)}"${colAttr}${areaAttr}${coordAttrs}${sizeAttrs} bg="${esc(n.bg)}" color="${esc(n.color || '#0f172a')}"${subAttr}${lsAttr}${rotAttr}${flipXAttr}${flipYAttr}${opAttr}${mediaAttrs}${tokenAttr}>${n.label}</${n.shape}>`;
         });
         const edgeLines = slide.edges.map((e) => {
           const tag = e.arrowType === 'orthogonal-down' ? 'ArrToDown' : e.arrowType === 'orthogonal-up' ? 'ArrToUp' : 'Arrow';
@@ -716,13 +782,19 @@
           });
         });
 
+        const pairGroups = new Map();
         s.edges.forEach((e) => {
-          const a = placedMap.get(e.fromId);
-          const b = placedMap.get(e.toId);
-          if (!a || !b) return;
-          if (engine && typeof engine.drawConnectorEdge === 'function') {
-            engine.drawConnectorEdge(ctx, e, a, b, 0, 1, '#0f172a', { orientation: 'explicit', edgeFontSize: 13 });
-          }
+          if (!placedMap.has(e.fromId) || !placedMap.has(e.toId)) return;
+          const pairKey = [e.fromId, e.toId].sort().join('<->');
+          if (!pairGroups.has(pairKey)) pairGroups.set(pairKey, []);
+          pairGroups.get(pairKey).push(e);
+        });
+        pairGroups.forEach((groupEdges) => {
+          groupEdges.forEach((e, idx) => {
+            if (engine && typeof engine.drawConnectorEdge === 'function') {
+              engine.drawConnectorEdge(ctx, e, placedMap.get(e.fromId), placedMap.get(e.toId), idx, groupEdges.length, '#0f172a', { orientation: 'explicit', edgeFontSize: 13 });
+            }
+          });
         });
 
         placedMap.forEach((placedNode) => {
@@ -889,16 +961,163 @@
         refreshAll();
       });
 
+      document.getElementById('btnShortcutsHelp')?.addEventListener('click', () => {
+        const m = document.getElementById('shortcutsModal');
+        if (m) m.style.display = m.style.display === 'flex' ? 'none' : 'flex';
+      });
+
+      (function initSemanticSidebar() {
+        const catSel = document.getElementById('semanticCatSelect');
+        const searchIn = document.getElementById('semanticSearchInput');
+        const grid = document.getElementById('semanticEntityGrid');
+        const catalog = (window.DPGDiagramEngine && window.DPGDiagramEngine.SEMANTIC_TAG_CATALOG) || [];
+        if (!catSel || !grid || !catalog.length) return;
+        catSel.innerHTML = catalog.map((c, idx) => `<option value="${idx}">${c.category} (${c.items.length})</option>`).join('');
+        function renderEntities() {
+          const q = (searchIn?.value || '').trim().toLowerCase();
+          let items = [];
+          if (q) {
+            catalog.forEach((c) => c.items.forEach(([tag, icon]) => {
+              if (tag.toLowerCase().includes(q) || c.category.toLowerCase().includes(q)) items.push({ tag, icon, bg: c.bg });
+            }));
+          } else {
+            const cat = catalog[Number(catSel.value) || 0] || catalog[0];
+            items = cat.items.map(([tag, icon]) => ({ tag, icon, bg: cat.bg }));
+          }
+          grid.innerHTML = items.slice(0, 40).map((it) =>
+            `<button type="button" class="cd-tool-btn" data-semantic-tag="${it.tag}" data-semantic-bg="${it.bg}" data-semantic-icon="${it.icon}">${it.icon} ${it.tag}</button>`
+          ).join('') || '<span style="font-size:0.72rem;color:var(--muted);">No matching tags</span>';
+        }
+        catSel.addEventListener('change', renderEntities);
+        searchIn?.addEventListener('input', renderEntities);
+        grid.addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-semantic-tag]');
+          if (!btn) return;
+          setActiveTool(btn.getAttribute('data-semantic-tag'), null, false);
+        });
+        renderEntities();
+      })();
+
+      let chordCtrlE = false;
+      let chordTimer = null;
+
       window.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') setActiveTool(null, null, false);
-        if (e.code === 'Space' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) {
+        const tag = document.activeElement?.tagName;
+        const inField = ['INPUT', 'TEXTAREA', 'SELECT'].includes(tag);
+        const key = e.key;
+        const low = key.toLowerCase();
+
+        // Global chord & modifier shortcuts (work even inside codeBox)
+        if ((e.ctrlKey || e.metaKey) && (e.code === 'Backquote' || key === '`')) {
+          e.preventDefault();
+          document.getElementById('btnImportCode')?.click();
+          return;
+        }
+        if ((e.ctrlKey || e.metaKey) && low === 'g') {
+          e.preventDefault();
+          document.getElementById('btnCopyCode')?.click();
+          return;
+        }
+        if ((e.ctrlKey || e.metaKey) && low === 'e') {
+          e.preventDefault();
+          chordCtrlE = true;
+          clearTimeout(chordTimer);
+          chordTimer = setTimeout(() => { chordCtrlE = false; }, 1500);
+          return;
+        }
+        if (chordCtrlE && low === 'h') {
+          e.preventDefault();
+          chordCtrlE = false;
+          document.getElementById('btnExportHtml')?.click();
+          return;
+        }
+
+        if (key === 'Escape') {
+          const sm = document.getElementById('shortcutsModal');
+          if (sm && sm.style.display === 'flex') { sm.style.display = 'none'; return; }
+          setActiveTool(null, null, false);
+          return;
+        }
+        if (inField) return;
+
+        if (key === '?') {
+          e.preventDefault();
+          document.getElementById('btnShortcutsHelp')?.click();
+          return;
+        }
+        if (e.code === 'Space') {
           e.preventDefault();
           spaceHeld = true;
           if (!panDrag) canvas.style.cursor = 'grab';
+          return;
         }
-        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName)) {
+        if ((e.ctrlKey || e.metaKey) && low === 'z' && !e.shiftKey) {
           e.preventDefault();
           document.getElementById('btnUndo').click();
+          return;
+        }
+        if ((e.ctrlKey || e.metaKey) && (low === 'y' || (low === 'z' && e.shiftKey))) {
+          e.preventDefault();
+          if (!redoStack.length) return;
+          undoStack.push(JSON.stringify(slides));
+          const nxt = JSON.parse(redoStack.pop());
+          slides.length = 0; nxt.forEach((s) => slides.push(s));
+          syncSlideDropdown(); syncPropsPanel(); refreshAll();
+          return;
+        }
+        if ((e.ctrlKey || e.metaKey) && low === 'd') {
+          e.preventDefault();
+          const s = getSlide();
+          const orig = s.nodes.find((n) => n.elementId === selectedNodeId);
+          if (!orig) return;
+          pushUndo();
+          const copyId = `blk_${Date.now().toString(36).slice(-4)}`;
+          s.nodes.push({ ...orig, id: '', actionTokenId: '', elementId: copyId, x: orig.x + 36, y: orig.y + 36, hasExplicitCoords: true });
+          selectedNodeId = copyId;
+          syncPropsPanel(); refreshAll();
+          return;
+        }
+        if ((e.ctrlKey || e.metaKey) && low === 'm') {
+          e.preventDefault();
+          document.getElementById('btnAddSlide')?.click();
+          return;
+        }
+        if ((e.ctrlKey || e.metaKey) && key === '0') { e.preventDefault(); fitViewToNodes(); return; }
+        if (low === 'f') { e.preventDefault(); fitViewToNodes(); return; }
+        if (low === 'r') { e.preventDefault(); document.getElementById('btnResetView')?.click(); return; }
+        if (low === 'v') { setActiveTool(null, null, false); return; }
+        if (low === 'h') { setActiveTool(null, null, !panMode); return; }
+        if (low === 'm') {
+          const dm = document.getElementById('diagMode');
+          dm.value = dm.value === 'mindmap' ? 'standard' : 'mindmap';
+          dm.dispatchEvent(new Event('change'));
+          return;
+        }
+        if (key === 'Delete' || key === 'Backspace') {
+          e.preventDefault();
+          document.getElementById('btnDeleteSelected')?.click();
+          return;
+        }
+        if (key === '=' || key === '+') { zoomAtCenter(1.2); return; }
+        if (key === '-') { zoomAtCenter(1 / 1.2); return; }
+        if (key === '1') { setActiveTool('Rectangle', null, false); return; }
+        if (key === '2') { setActiveTool('RoundedRect', null, false); return; }
+        if (key === '3') { setActiveTool('Oval', null, false); return; }
+        if (key === '4') { setActiveTool('Diamond', null, false); return; }
+        if (key === '5') { setActiveTool(null, 'straight', false); return; }
+        if (key === '6') { setActiveTool(null, 'bidirectional', false); return; }
+
+        const selNode = getSlide().nodes.find((n) => n.elementId === selectedNodeId);
+        if (selNode) {
+          const step = e.shiftKey ? 30 : 10;
+          if (key === '[') { selNode.rotate = ((Number(selNode.rotate) || 0) - 15) % 360; syncPropsPanel(); refreshAll(); return; }
+          if (key === ']') { selNode.rotate = ((Number(selNode.rotate) || 0) + 15) % 360; syncPropsPanel(); refreshAll(); return; }
+          if (low === 'x') { selNode.flipX = !selNode.flipX; refreshAll(); return; }
+          if (low === 'y') { selNode.flipY = !selNode.flipY; refreshAll(); return; }
+          if (key === 'ArrowLeft') { e.preventDefault(); selNode.x -= step; selNode.hasExplicitCoords = true; refreshAll(); return; }
+          if (key === 'ArrowRight') { e.preventDefault(); selNode.x += step; selNode.hasExplicitCoords = true; refreshAll(); return; }
+          if (key === 'ArrowUp') { e.preventDefault(); selNode.y -= step; selNode.hasExplicitCoords = true; refreshAll(); return; }
+          if (key === 'ArrowDown') { e.preventDefault(); selNode.y += step; selNode.hasExplicitCoords = true; refreshAll(); return; }
         }
       });
 
@@ -920,7 +1139,7 @@
         refreshAll();
       });
 
-      [propLabel, propSublabel, propWidth, propHeight, propBg, propLineStyle, propMediaUrl].forEach((el) => {
+      [propLabel, propSublabel, propWidth, propHeight, propBg, propLineStyle, propMediaUrl, propRotate, propOpacity].filter(Boolean).forEach((el) => {
         el.addEventListener('input', () => {
           const node = getSlide().nodes.find((n) => n.elementId === selectedNodeId);
           if (!node) return;
@@ -928,10 +1147,12 @@
           node.sublabel = propSublabel.value;
           const wVal = Number(propWidth.value);
           const hVal = Number(propHeight.value);
-          if (isFinite(wVal) && wVal >= 50) node.width = wVal;
-          if (isFinite(hVal) && hVal >= 36) node.height = hVal;
+          if (isFinite(wVal) && wVal >= 50) { node.width = wVal; node.hasExplicitSize = true; }
+          if (isFinite(hVal) && hVal >= 36) { node.height = hVal; node.hasExplicitSize = true; }
           node.bg = propBg.value;
           node.lineStyle = propLineStyle.value;
+          if (propRotate) node.rotate = Number(propRotate.value) || 0;
+          if (propOpacity) node.opacity = Math.max(0.1, Math.min(1, Number(propOpacity.value) || 1));
           const url = propMediaUrl.value.trim();
           node.img = ''; node.audio = ''; node.video = '';
           if (/\.(mp4|webm|ogg)$/i.test(url)) node.video = url;
@@ -940,6 +1161,20 @@
           syncPropsPanel();
           refreshAll();
         });
+      });
+      document.getElementById('btnFlipX')?.addEventListener('click', () => {
+        const node = getSlide().nodes.find((n) => n.elementId === selectedNodeId);
+        if (!node) return;
+        pushUndo();
+        node.flipX = !node.flipX;
+        refreshAll();
+      });
+      document.getElementById('btnFlipY')?.addEventListener('click', () => {
+        const node = getSlide().nodes.find((n) => n.elementId === selectedNodeId);
+        if (!node) return;
+        pushUndo();
+        node.flipY = !node.flipY;
+        refreshAll();
       });
 
       ['diagTitle', 'diagMode', 'diagDir'].forEach((id) => {
