@@ -683,6 +683,7 @@
 
       function buildSingleSlideTags(slide, mode) {
         const esc = (v) => String(v ?? '').replace(/"/g, '&quot;');
+        const anyExplicitCoords = slide.nodes.some((nd) => nd.hasExplicitCoords);
         const nodeLines = slide.nodes.map((n) => {
           const idAttr = n.id ? ` id="${esc(n.id)}"` : '';
           const colAttr = (n.col !== null && n.col !== undefined && isFinite(n.col)) ? ` col="${n.col}"` : '';
@@ -694,8 +695,8 @@
           const flipXAttr = n.flipX ? ' flip-x="true"' : '';
           const flipYAttr = n.flipY ? ' flip-y="true"' : '';
           const opAttr = (n.opacity !== undefined && isFinite(n.opacity) && Number(n.opacity) !== 1) ? ` opacity="${Number(n.opacity).toFixed(1)}"` : '';
-          const sizeAttrs = (n.hasExplicitSize && n.width && n.height) ? ` width="${Math.round(n.width)}" height="${Math.round(n.height)}"` : '';
-          const coordAttrs = (mode !== 'mindmap' && n.hasExplicitCoords) ? ` x="${Math.round(n.x)}" y="${Math.round(n.y)}"` : '';
+          const sizeAttrs = ((n.hasExplicitSize || (n.width && n.height)) && isFinite(n.width) && isFinite(n.height)) ? ` width="${Math.round(n.width)}" height="${Math.round(n.height)}"` : '';
+          const coordAttrs = (mode !== 'mindmap' && (n.hasExplicitCoords || anyExplicitCoords) && isFinite(n.x) && isFinite(n.y)) ? ` x="${Math.round(n.x)}" y="${Math.round(n.y)}"` : '';
           const tokenAttr = n.actionTokenId ? ` action-token-id="${esc(n.actionTokenId)}"` : '';
           return `  <${n.shape}${idAttr} element-id="${esc(n.elementId)}"${colAttr}${areaAttr}${coordAttrs}${sizeAttrs} bg="${esc(n.bg)}" color="${esc(n.color || '#0f172a')}"${subAttr}${lsAttr}${rotAttr}${flipXAttr}${flipYAttr}${opAttr}${mediaAttrs}${tokenAttr}>${n.label}</${n.shape}>`;
         });
@@ -811,7 +812,7 @@
             fontColor: n.color || '#0f172a',
             stroke: n.elementId === selectedNodeId ? '#6366f1' : '#6b7280',
             strokeWidth: n.elementId === selectedNodeId ? 3 : 2.2,
-            fontSize: 14
+            fontSize: 14.5
           });
         });
 

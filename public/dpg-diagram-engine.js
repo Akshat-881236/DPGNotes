@@ -974,10 +974,10 @@
 
     const aspect = defaultAspect[n.shape] || 2.1;
     let targetW, targetH;
-    if (n.width && n.height) {
-      targetW = n.width;
-      targetH = n.height;
-    } else if (n.area && isFinite(n.area) && n.area > 400) {
+    if (n.width && n.height && isFinite(n.width) && isFinite(n.height)) {
+      return { w: Math.round(Number(n.width)), h: Math.round(Number(n.height)) };
+    }
+    if (n.area && isFinite(n.area) && n.area > 400) {
       targetW = Math.sqrt(n.area * aspect);
       targetH = Math.sqrt(n.area / aspect);
     } else if (n.width) {
