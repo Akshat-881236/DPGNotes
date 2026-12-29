@@ -3737,15 +3737,25 @@ function renderAdsV2Dashboard(v2Data, granularity) {
   const auditTbody = document.getElementById("adV2AuditLogBody");
   if (auditTbody) {
     const logs = v2Data.audit_logs || [];
+    const formatAuditTs = (ts) => {
+      if (!ts) return '';
+      if (typeof ts === 'string' || typeof ts === 'number') {
+        const d = new Date(ts);
+        return isNaN(d.getTime()) ? String(ts) : d.toLocaleString();
+      }
+      if (typeof ts._seconds === 'number') return new Date(ts._seconds * 1000).toLocaleString();
+      if (typeof ts.seconds === 'number') return new Date(ts.seconds * 1000).toLocaleString();
+      return String(ts);
+    };
     if (logs.length === 0) {
       auditTbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding:1rem; color:#64748b;">No campaign governance audit logs yet.</td></tr>`;
     } else {
       auditTbody.innerHTML = logs.slice(0, 40).map(l => `
         <tr style="border-bottom:1px solid rgba(255,255,255,0.05);">
-          <td style="padding:0.5rem; font-size:0.72rem; color:#94a3b8;">${escapeAdminHtml(l.timestamp || '')}</td>
+          <td style="padding:0.5rem; font-size:0.72rem; color:#94a3b8;">${escapeAdminHtml(formatAuditTs(l.timestamp))}</td>
           <td style="padding:0.5rem; font-weight:700; color:#a5b4fc;">${escapeAdminHtml(l.action || '')}</td>
-          <td style="padding:0.5rem; font-family:monospace; color:white;">${escapeAdminHtml(l.campaignId || '')}</td>
-          <td style="padding:0.5rem; color:#cbd5e1;">${escapeAdminHtml(l.actorEmail || l.actorUid || '')}</td>
+          <td style="padding:0.5rem; font-family:monospace; color:white;">${escapeAdminHtml(l.campaignId || l.adId || '')}</td>
+          <td style="padding:0.5rem; color:#cbd5e1;">${escapeAdminHtml(l.actorEmail || l.actor || l.actorUid || '')}</td>
           <td style="padding:0.5rem; color:#94a3b8;">${escapeAdminHtml(l.note || '')}</td>
         </tr>
       `).join("");
@@ -3870,9 +3880,13 @@ async function loadAdsAnalyticsAdmin() {
     } else if (v2Res.status === 401 || v2Res.status === 403) {
       console.warn("Admin auth required for V2 ads analytics.");
     }
-    const data = await v1Res.json();
+    const data = v1Res.ok ? await v1Res.json().catch(() => ({})) : {};
     if (!data || !data.success) {
-      console.warn("V1 Legacy Analytics fetch failed:", data?.error);
+      console.warn("V1 Legacy Analytics fetch failed:", data?.error || `HTTP ${v1Res.status}`);
+      ["adAnalyticsTableBody", "deepExternalAdTableBody", "userVisitorTelemetryBody", "contributorAdMetricsBody", "ytVideoAdsTableBody"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:1.2rem; color:var(--admin-text-muted);">No legacy V1 records available (see Schema V2 metrics above).</td></tr>`;
+      });
       return;
     }
     if (!v2Res.ok && typeof Chart !== "undefined") {

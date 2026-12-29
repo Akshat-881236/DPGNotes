@@ -610,5 +610,15 @@ service cloud.firestore {
     match /support_categories/{catId} {
       allow read, write: if true;
     }
+
+    /* ---------- COVER PAGES AGGREGATION METRICS ---------- */
+    match /practical_cover_pages/{docId} {
+      allow read: if true;
+      allow write: if request.auth != null;
+    }
+    match /assignment_cover_pages/{docId} {
+      allow read: if true;
+      allow write: if request.auth != null;
+    }
   }
 }
