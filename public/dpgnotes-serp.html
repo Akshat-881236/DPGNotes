@@ -3628,7 +3628,11 @@
           return;
         } catch(cErr) {}
       }
-      prompt("Copy video share link:", shareUrl);
+      if (typeof window.customPrompt === 'function') {
+        await window.customPrompt("Copy video share link:", shareUrl, { title: "Share Video Link" });
+      } else {
+        prompt("Copy video share link:", shareUrl);
+      }
     };
 
     // Initialize Page
