@@ -9,6 +9,15 @@
   <link href="https://cdn.jsdelivr.net/npm/remixicon@4.2.0/fonts/remixicon.css" rel="stylesheet" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="/config.js"></script>
+  <script>
+    (function () {
+      const token = localStorage.getItem('adminToken');
+      if (!token) {
+        const goTo = encodeURIComponent(window.location.pathname + window.location.search);
+        window.location.replace('/admin-login.html?go-to=' + goTo);
+      }
+    })();
+  </script>
   <script src="/dpg-analytics-sync.js"></script>
   <style>
     :root { --bg:#0b1120; --panel:#111827; --border:rgba(148,163,184,0.22); --text:#f8fafc; --muted:#94a3b8; --primary:#6366f1; --accent:#38bdf8; --success:#10b981; --warn:#f59e0b; --danger:#ef4444; }
@@ -30,6 +39,11 @@
   </style>
 </head>
 <body>
+  <div id="authCheckOverlay" style="position:fixed;inset:0;background:#0b1120;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:20px;">
+    <i class="ri-shield-keyhole-line" style="font-size:2.4rem;color:#38bdf8;"></i>
+    <h2 id="authStatusText" style="margin:0;font-family:'Outfit',sans-serif;">Verifying Admin Session...</h2>
+    <p id="authSubText" style="margin:0;color:#94a3b8;font-size:0.9rem;">Checking administrator token before loading Support Desk.</p>
+  </div>
   <nav class="sp-nav">
     <strong style="font-family:'Outfit',sans-serif; font-size:1.1rem;"><i class="ri-shield-star-line" style="color:var(--warn);"></i> Admin Support Desk &amp; Analytics</strong>
     <div style="display:flex; gap:8px; flex-wrap:wrap;">
@@ -195,7 +209,34 @@
       renderTable();
     });
     document.getElementById('btnRefreshDesk').addEventListener('click', loadTickets);
-    loadTickets();
+
+    async function verifyAdminAndBoot() {
+      const token = localStorage.getItem('adminToken');
+      const goTo = encodeURIComponent(window.location.pathname + window.location.search);
+      const overlay = document.getElementById('authCheckOverlay');
+      const statusTxt = document.getElementById('authStatusText');
+      const subTxt = document.getElementById('authSubText');
+      if (!token) {
+        window.location.replace('/admin-login.html?go-to=' + goTo);
+        return;
+      }
+      try {
+        const apiBase = (window.API_BASE_URL || 'https://dpgnotes.onrender.com').replace(/\/+$/, '');
+        const res = await fetch(`${apiBase}/api/admin/ads-analytics-v2?campaignId=ALL`, {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        if (res.status === 401 || res.status === 403) {
+          localStorage.removeItem('adminToken');
+          if (statusTxt) { statusTxt.textContent = 'Session Expired'; statusTxt.style.color = '#ef4444'; }
+          if (subTxt) subTxt.textContent = 'Invalid or expired Admin Token. Redirecting to Admin Login...';
+          setTimeout(() => window.location.replace('/admin-login.html?go-to=' + goTo), 1200);
+          return;
+        }
+      } catch (_) {}
+      if (overlay) overlay.style.display = 'none';
+      loadTickets();
+    }
+    verifyAdminAndBoot();
   </script>
 </body>
 </html>
