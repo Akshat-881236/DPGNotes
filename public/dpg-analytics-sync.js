@@ -243,6 +243,7 @@
     const docTelemetryAgg = new Map();
     const adAggregateMap = new Map();
     const policyCoinAgg = new Map();
+    const ticketAnalyticsAgg = new Map();
 
     for (const rec of records) {
       const t = rec.type;
@@ -409,6 +410,11 @@
         };
         cur.amount += Number(p.amount || 0);
         policyCoinAgg.set(key, cur);
+      } else if (t === 'ticket_analytics' && p.ticketId) {
+        const key = String(p.ticketId);
+        const cur = ticketAnalyticsAgg.get(key) || { type: 'ticket_analytics', ticketId: key, viewsDelta: 0 };
+        cur.viewsDelta += Number(p.viewsDelta || 1);
+        ticketAnalyticsAgg.set(key, cur);
       } else {
         out.push({ type: t, ...p, istDate: day, createdAtMs: rec.createdAtMs });
       }
@@ -430,7 +436,8 @@
       utmProductAgg,
       docTelemetryAgg,
       adAggregateMap,
-      policyCoinAgg
+      policyCoinAgg,
+      ticketAnalyticsAgg
     ].forEach((m) => {
       m.forEach((val) => out.push(val));
     });

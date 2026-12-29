@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Create Support Ticket | DPGNotes Support Center</title>
+  <meta name="description" content="Raise a support ticket, ask FAQs, or troubleshoot resource approvals, deletions, and DPGCoins on DPGNotes." />
+  <link rel="icon" type="image/png" href="/ANH.png" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/remixicon@4.2.0/fonts/remixicon.css" rel="stylesheet" />
+  <script src="/config.js"></script>
+  <script src="/dpgcoins-policy-handler.js?v=1.0.1"></script>
+  <script src="/dpg-diagram-engine.js?v=1.0.2"></script>
+  <style>
+    :root { --bg:#0b1120; --panel:#111827; --border:rgba(148,163,184,0.22); --text:#f8fafc; --muted:#94a3b8; --primary:#6366f1; --accent:#38bdf8; --success:#10b981; --warn:#f59e0b; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:'Inter',system-ui,sans-serif; background:var(--bg); color:var(--text); min-height:100vh; }
+    .sp-nav { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; padding:12px 20px; background:rgba(15,23,42,0.92); border-bottom:1px solid var(--border); position:sticky; top:0; z-index:50; }
+    .sp-brand { display:flex; align-items:center; gap:8px; color:var(--text); text-decoration:none; font-family:'Outfit',sans-serif; font-weight:800; font-size:1.1rem; }
+    .sp-btn { display:inline-flex; align-items:center; gap:6px; padding:8px 14px; border-radius:9px; border:1px solid var(--border); background:#1e293b; color:var(--text); font-weight:600; font-size:0.84rem; text-decoration:none; cursor:pointer; }
+    .sp-btn-primary { background:var(--primary); border-color:var(--primary); color:#fff; }
+    .sp-wrap { max-width:920px; margin:24px auto 48px; padding:0 16px; }
+    .sp-card { background:var(--panel); border:1px solid var(--border); border-radius:16px; padding:24px; box-shadow:0 14px 34px rgba(0,0,0,0.3); }
+    .sp-card h1 { margin:0 0 6px; font-family:'Outfit',sans-serif; font-size:clamp(1.4rem,3vw,1.9rem); }
+    .sp-field { margin-top:16px; }
+    .sp-field label { display:flex; justify-content:space-between; align-items:center; font-size:0.84rem; font-weight:600; margin-bottom:6px; color:#e2e8f0; }
+    .sp-hint { font-size:0.76rem; color:var(--muted); margin:4px 0 0; }
+    .sp-input, .sp-select, .sp-textarea { width:100%; background:#0f172a; border:1px solid var(--border); color:var(--text); border-radius:10px; padding:10px 12px; font-family:inherit; font-size:0.9rem; }
+    .sp-textarea { min-height:200px; resize:vertical; line-height:1.6; }
+    .sp-toolbar { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px; }
+    .sp-tool-chip { padding:5px 10px; border-radius:7px; border:1px solid var(--border); background:#1e293b; color:#cbd5e1; font-size:0.76rem; font-weight:600; cursor:pointer; }
+    .sp-preview { background:#0f172a; border:1px solid var(--border); border-radius:10px; padding:14px; margin-top:10px; min-height:90px; overflow-x:auto; }
+    .sp-reward-banner { background:rgba(16,185,129,0.12); border:1px solid rgba(16,185,129,0.35); color:#a7f3d0; padding:10px 14px; border-radius:10px; font-size:0.84rem; margin-top:12px; }
+    @media (max-width:640px) { .sp-card { padding:16px; } .sp-nav { padding:10px 14px; } }
+  </style>
+</head>
+<body>
+  <nav class="sp-nav">
+    <a href="/support/index.html" class="sp-brand"><i class="ri-customer-service-2-fill" style="color:var(--accent);"></i> DPGNotes Support Desk</a>
+    <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+      <span id="dpgUtilityCoinsPill" class="sp-btn" style="color:#fde68a; border-color:rgba(245,158,11,0.45);">🪙 <span>--</span></span>
+      <a href="/support/index.html" class="sp-btn"><i class="ri-community-line"></i> Community Tickets</a>
+    </div>
+  </nav>
+
+  <main class="sp-wrap">
+    <section class="sp-card">
+      <h1>Raise a Support Ticket or Query</h1>
+      <p style="color:var(--muted); margin:0 0 12px; font-size:0.9rem;">Need help with a resource approval, deletion, quiz, or DPGCoins? Share your question with our support team and community.</p>
+      <div class="sp-reward-banner" id="rewardBanner">
+        <i class="ri-copper-coin-fill"></i> Submitting a valid support ticket awards <strong>+1,000 DPGCoins</strong> for Guests or <strong>+2,500 DPGCoins</strong> for Contributors!
+      </div>
+
+      <form id="ticketForm">
+        <div class="sp-field">
+          <label for="ticketCategory">Category *</label>
+          <select id="ticketCategory" class="sp-select" required>
+            <option value="">Choose a category...</option>
+            <option value="Resource Deletion">Resource Deletion</option>
+            <option value="Approval & Rejection Reason">Approval &amp; Rejection Reason</option>
+            <option value="DPGCoins & Billing">DPGCoins &amp; Billing</option>
+            <option value="Quiz & UMC Integrity">Quiz &amp; UMC Integrity</option>
+            <option value="GHTML & Canvas Draw">GHTML &amp; Canvas Draw</option>
+            <option value="Account & Device Session">Account &amp; Device Session</option>
+            <option value="DMCA & Copyright">DMCA &amp; Copyright</option>
+            <option value="Bug Report & Technical Issue">Bug Report &amp; Technical Issue</option>
+            <option value="Feature Request">Feature Request</option>
+            <option value="General FAQ">General FAQ</option>
+            <option value="__other__">Other (Enter Custom Category)</option>
+          </select>
+          <p class="sp-hint">Pick the topic that best matches your question.</p>
+        </div>
+
+        <div class="sp-field" id="customCategoryWrap" style="display:none;">
+          <label for="customCategoryInput">Custom Category * <span id="customCatCount" style="color:var(--accent);">0 / 120</span></label>
+          <input type="text" id="customCategoryInput" class="sp-input" maxlength="120" placeholder="Enter your category (max 120 characters)" />
+          <p class="sp-hint">Your custom category will be shared in the category list for future tickets.</p>
+        </div>
+
+        <div class="sp-field">
+          <label for="ticketTitle">Problem / Question / Concern * <span id="titleCount" style="color:var(--accent);">0 / 180</span></label>
+          <input type="text" id="ticketTitle" class="sp-input" maxlength="180" required placeholder="Briefly summarize your question or issue" />
+          <p class="sp-hint">Keep it clear and concise so community members can help quickly.</p>
+        </div>
+
+        <div class="sp-field">
+          <label for="ticketDesc">Describe the Situation * <span id="descCount" style="color:var(--accent);">0 / 5000</span></label>
+          <div class="sp-toolbar">
+            <button type="button" class="sp-tool-chip" data-insert="**bold text**"><i class="ri-bold"></i> Bold</button>
+            <button type="button" class="sp-tool-chip" data-insert="*italic text*"><i class="ri-italic"></i> Italic</button>
+            <button type="button" class="sp-tool-chip" data-insert="\n- Item 1\n- Item 2\n"><i class="ri-list-unordered"></i> List</button>
+            <button type="button" class="sp-tool-chip" data-insert="\n```js\n// code here\n```\n"><i class="ri-code-s-slash-line"></i> Code</button>
+            <button type="button" class="sp-tool-chip" data-insert="\n| Column 1 | Column 2 |\n| --- | --- |\n| Value A | Value B |\n"><i class="ri-table-line"></i> Table</button>
+            <button type="button" class="sp-tool-chip" data-insert='\n<dpg-diagram title="Issue Flow" direction="LR">\n  <Oval element-id="a" col="0">Step 1</Oval>\n  <Rectangle element-id="b" col="1">Step 2</Rectangle>\n  <Arrow element-id="a" destination-block-id="b" arrow-type="straight">Next</Arrow>\n</dpg-diagram>\n'><i class="ri-flow-chart"></i> Diagram</button>
+            <button type="button" class="sp-tool-chip" id="btnTogglePreview"><i class="ri-eye-line"></i> Live Preview</button>
+          </div>
+          <textarea id="ticketDesc" class="sp-textarea" required placeholder="Explain what happened, steps to reproduce, or paste helpful links and diagrams..."></textarea>
+          <p class="sp-hint">Supports rich formatting, automatic links, tables, code blocks, and diagrams.</p>
+          <div id="descPreviewBox" class="sp-preview" style="display:none;"></div>
+        </div>
+
+        <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:20px;">
+          <button type="submit" id="btnSubmitTicket" class="sp-btn sp-btn-primary"><i class="ri-send-plane-fill"></i> Submit Ticket</button>
+          <span id="submitStatus" style="font-size:0.84rem; color:var(--muted);"></span>
+        </div>
+      </form>
+    </section>
+  </main>
+
+  <script type="module">
+    import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-app.js";
+    import { getFirestore, collection, addDoc, getDocs, setDoc, doc, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-firestore.js";
+
+    const app = getApps().find(a => a.name === "dpgnotes") || initializeApp({
+      apiKey: "AIzaSyClhxuoGf7ELHD0srUBUPyQM6_CvYNafIE",
+      authDomain: "dpgnotes.firebaseapp.com",
+      projectId: "dpgnotes",
+      storageBucket: "dpgnotes.firebasestorage.app",
+      messagingSenderId: "910494426039",
+      appId: "1:910494426039:web:adeae5315caaf846c43e32"
+    }, "dpgnotes");
+    const db = getFirestore(app);
+
+    const catSel = document.getElementById('ticketCategory');
+    const customWrap = document.getElementById('customCategoryWrap');
+    const customIn = document.getElementById('customCategoryInput');
+    const titleIn = document.getElementById('ticketTitle');
+    const descIn = document.getElementById('ticketDesc');
+    const previewBox = document.getElementById('descPreviewBox');
+
+    function getPlainTextLengthExcludingTags(raw) {
+      // Strip HTML/GHTML tags and their attributes completely before counting characters & spaces
+      const withoutTags = String(raw || '').replace(/<[^>]*>/g, '');
+      return withoutTags.length;
+    }
+
+    function autoLinkAndFormat(raw) {
+      let text = String(raw || '');
+      if (window.DPGDiagramEngine && typeof window.DPGDiagramEngine.preFormatRichMarkup === 'function') {
+        text = window.DPGDiagramEngine.preFormatRichMarkup(text);
+      }
+      // Auto-convert plain URLs (outside existing href/src quotes or tags) into clickable <a> tags
+      text = text.replace(/(^|[\s(>])(https?:\/\/[^\s<)"']+)/gi, (m, pre, url) => {
+        return `${pre}<a href="${url}" target="_blank" rel="noopener noreferrer" style="color:#38bdf8;text-decoration:underline;">${url}</a>`;
+      });
+      return text.replace(/\n(?![^<]*>)/g, '<br/>');
+    }
+
+    async function loadSharedCategories() {
+      try {
+        const snap = await getDocs(collection(db, 'support_categories'));
+        const otherOpt = catSel.querySelector('option[value="__other__"]');
+        const existing = new Set(Array.from(catSel.options).map(o => o.value.toLowerCase()));
+        snap.forEach(d => {
+          const name = String(d.data()?.name || '').trim();
+          if (name && !existing.has(name.toLowerCase())) {
+            const opt = document.createElement('option');
+            opt.value = name;
+            opt.textContent = name;
+            catSel.insertBefore(opt, otherOpt);
+            existing.add(name.toLowerCase());
+          }
+        });
+      } catch (_) {}
+    }
+    loadSharedCategories();
+
+    catSel.addEventListener('change', () => {
+      customWrap.style.display = catSel.value === '__other__' ? 'block' : 'none';
+      customIn.required = catSel.value === '__other__';
+    });
+
+    customIn.addEventListener('input', () => {
+      if (customIn.value.length > 120) customIn.value = customIn.value.slice(0, 120);
+      document.getElementById('customCatCount').textContent = `${customIn.value.length} / 120`;
+    });
+
+    titleIn.addEventListener('input', () => {
+      if (titleIn.value.length > 180) titleIn.value = titleIn.value.slice(0, 180);
+      document.getElementById('titleCount').textContent = `${titleIn.value.length} / 180`;
+    });
+
+    descIn.addEventListener('input', () => {
+      const len = getPlainTextLengthExcludingTags(descIn.value);
+      document.getElementById('descCount').textContent = `${len} / 5000`;
+      document.getElementById('descCount').style.color = len > 5000 ? '#ef4444' : 'var(--accent)';
+    });
+
+    document.querySelectorAll('[data-insert]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const snip = btn.getAttribute('data-insert').replace(/\\n/g, '\n');
+        const pos = descIn.selectionStart || descIn.value.length;
+        descIn.value = descIn.value.slice(0, pos) + snip + descIn.value.slice(pos);
+        descIn.dispatchEvent(new Event('input'));
+        descIn.focus();
+      });
+    });
+
+    document.getElementById('btnTogglePreview').addEventListener('click', () => {
+      if (previewBox.style.display === 'none') {
+        previewBox.style.display = 'block';
+        previewBox.innerHTML = autoLinkAndFormat(descIn.value);
+        if (window.DPGDiagramEngine) window.DPGDiagramEngine.mountAll(previewBox);
+      } else {
+        previewBox.style.display = 'none';
+      }
+    });
+
+    document.getElementById('ticketForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const statusEl = document.getElementById('submitStatus');
+      const plainLen = getPlainTextLengthExcludingTags(descIn.value);
+      if (plainLen === 0 || plainLen > 5000) {
+        statusEl.textContent = 'Description plain text must be between 1 and 5000 characters.';
+        statusEl.style.color = '#ef4444';
+        return;
+      }
+
+      let category = catSel.value;
+      if (category === '__other__') {
+        category = customIn.value.trim().slice(0, 120);
+        if (!category) {
+          statusEl.textContent = 'Please enter your custom category.';
+          statusEl.style.color = '#ef4444';
+          return;
+        }
+        const slug = category.toLowerCase().replace(/[^a-z0-9]+/g, '_').slice(0, 60);
+        await setDoc(doc(db, 'support_categories', slug), { name: category, createdAt: serverTimestamp() }, { merge: true }).catch(() => {});
+      }
+
+      const title = titleIn.value.trim().slice(0, 180);
+      const descriptionHtml = autoLinkAndFormat(descIn.value);
+
+      const uid = localStorage.getItem('dpgActiveUserUid') || '';
+      const isContrib = Boolean(uid);
+      let userObj = {};
+      try { userObj = JSON.parse(localStorage.getItem('dpgActiveUser') || '{}'); } catch (_) {}
+      const guestId = window.DPGCoinsPolicy ? window.DPGCoinsPolicy.getGuestId() : (localStorage.getItem('dpg_guest_id') || 'guest_anon');
+      const devInfo = (window.DPGCoinsPolicy && window.DPGCoinsPolicy.getClientDeviceInfo) ? window.DPGCoinsPolicy.getClientDeviceInfo() : { deviceId: localStorage.getItem('dpg_device_id') || 'dev_web' };
+
+      const payload = {
+        category,
+        title,
+        descriptionHtml,
+        rawDescription: descIn.value,
+        plainTextLength: plainLen,
+        creatorType: isContrib ? 'contributor' : 'guest',
+        deviceId: devInfo.deviceId || '',
+        timestamp: serverTimestamp(),
+        createdAtMs: Date.now(),
+        status: 'open',
+        likes: 0,
+        likedBy: [],
+        views: 0,
+        answers: [],
+        flagged: false,
+        flagCount: 0
+      };
+
+      if (isContrib) {
+        payload.contributorUid = uid;
+        payload.name = userObj.displayName || userObj.name || 'Verified Contributor';
+        payload.email = userObj.email || '';
+        payload.profileLink = `/profile.html?uid=${encodeURIComponent(uid)}`;
+      } else {
+        payload.guestId = guestId;
+      }
+
+      const btn = document.getElementById('btnSubmitTicket');
+      btn.disabled = true;
+      statusEl.textContent = 'Submitting ticket...';
+      statusEl.style.color = 'var(--accent)';
+
+      try {
+        const docRef = await addDoc(collection(db, 'support_tickets'), payload);
+        const rewardAmt = isContrib ? 2500 : 1000;
+        if (window.DPGCoinsPolicy && typeof window.DPGCoinsPolicy.awardPolicyCoins === 'function') {
+          await window.DPGCoinsPolicy.awardPolicyCoins(rewardAmt, `Support Ticket Submitted: ${title}`, 'support_ticket_reward', { ticketId: docRef.id });
+          window.DPGCoinsPolicy.showPolicyToast(`🎉 Ticket Created! +${rewardAmt.toLocaleString()} DPGCoins credited!`, '#10b981');
+        }
+        window.location.href = `/support/index.html?query-card-id=${encodeURIComponent(docRef.id)}`;
+      } catch (err) {
+        btn.disabled = false;
+        statusEl.textContent = `Submission failed: ${err.message}`;
+        statusEl.style.color = '#ef4444';
+      }
+    });
+  </script>
+</body>
+</html>

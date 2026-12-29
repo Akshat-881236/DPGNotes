@@ -12,14 +12,6 @@
   <script src="/config.js"></script>
   <script src="/dpgcoins-policy-handler.js?v=1.0.1"></script>
   <script src="/dpg-diagram-engine.js?v=1.0.2"></script>
-  <script>
-    (function () {
-      const uid = localStorage.getItem('dpgActiveUserUid');
-      if (!uid) {
-        window.location.replace('/auth-layer.html?go-to=' + encodeURIComponent(window.location.pathname + window.location.search));
-      }
-    })();
-  </script>
   <script type="module" src="/auth-component.js"></script>
   <style>
     :root {
@@ -562,9 +554,9 @@
         {
           title: 'Slide 1: Overview',
           nodes: [
-            { elementId: 'blk_a', shape: 'Oval', label: 'Core Concept', sublabel: '', bg: '#93b9e6', color: '#0f172a', x: 180, y: 220, lineStyle: 'solid', img: '', audio: '', video: '' },
-            { elementId: 'blk_b', shape: 'Rectangle', label: 'Module 1', sublabel: '', bg: '#bfe4ee', color: '#0f172a', x: 460, y: 140, lineStyle: 'solid', img: '', audio: '', video: '' },
-            { elementId: 'blk_c', shape: 'Hexagon', label: 'Module 2', sublabel: '', bg: '#cee6b8', color: '#0f172a', x: 460, y: 300, lineStyle: 'solid', img: '', audio: '', video: '' }
+            { elementId: 'blk_a', shape: 'Oval', label: 'Core Concept', sublabel: '', bg: '#93b9e6', color: '#0f172a', x: 180, y: 220, hasExplicitCoords: true, lineStyle: 'solid', img: '', audio: '', video: '' },
+            { elementId: 'blk_b', shape: 'Rectangle', label: 'Module 1', sublabel: '', bg: '#bfe4ee', color: '#0f172a', x: 460, y: 140, hasExplicitCoords: true, lineStyle: 'solid', img: '', audio: '', video: '' },
+            { elementId: 'blk_c', shape: 'Hexagon', label: 'Module 2', sublabel: '', bg: '#cee6b8', color: '#0f172a', x: 460, y: 300, hasExplicitCoords: true, lineStyle: 'solid', img: '', audio: '', video: '' }
           ],
           edges: [
             { fromId: 'blk_a', toId: 'blk_b', arrowType: 'straight', label: '' },
@@ -735,6 +727,15 @@
         codeBox.value = full;
         renderLiveEnginePreview(full);
         if (typeof scheduleSheetAutoSave === 'function') scheduleSheetAutoSave();
+      }
+
+      let liveSyncRaf = null;
+      function scheduleLivePreviewSync() {
+        if (liveSyncRaf) return;
+        liveSyncRaf = requestAnimationFrame(() => {
+          liveSyncRaf = null;
+          generateGhtmlCode();
+        });
       }
 
       function renderLiveEnginePreview(markup) {
@@ -1359,6 +1360,7 @@
           node.hasExplicitSize = true;
           syncPropsPanel();
           drawEditorCanvas();
+          scheduleLivePreviewSync();
           return;
         }
         if (!draggingId) return;
@@ -1376,6 +1378,7 @@
           node.y = Math.round(curPt.y - dragOffY);
           node.hasExplicitCoords = true;
           drawEditorCanvas();
+          scheduleLivePreviewSync();
         }
       });
 
@@ -1596,6 +1599,10 @@
           applyTopologicalLayoutToSlide(slideObj, document.getElementById('diagDir').value, document.getElementById('diagMode').value);
           slides.push(slideObj);
         });
+        slides.forEach((sl) => (sl.nodes || []).forEach((n) => {
+          if (isFinite(n.x) && n.x !== null && isFinite(n.y) && n.y !== null) n.hasExplicitCoords = true;
+          if (isFinite(n.width) && n.width > 0 && isFinite(n.height) && n.height > 0) n.hasExplicitSize = true;
+        }));
         activeSlideIdx = 0;
         selectedNodeId = getSlide().nodes[0]?.elementId || null;
         syncSlideDropdown();

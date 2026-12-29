@@ -974,6 +974,9 @@
         <a class="nav-link" id="nav-link-quiz-analytics" onclick="switchTab('quiz-analytics'); if(window.loadQuizAnalyticsAdmin) window.loadQuizAnalyticsAdmin();">
           <i class="ri-questionnaire-line" style="color:#f59e0b;"></i> Quiz Analytics
         </a>
+        <a class="nav-link" id="nav-link-support-desk" onclick="switchTab('support-desk'); if(window.loadSupportDeskSummaryAdmin) window.loadSupportDeskSummaryAdmin();">
+          <i class="ri-customer-service-2-line" style="color:#38bdf8;"></i> Support Desk
+        </a>
         <a class="nav-link" onclick="switchTab('feedback'); if(window.loadFeedbackTabAdmin) window.loadFeedbackTabAdmin();">
           <i class="ri-sparkling-fill" style="color:#f43f5e;"></i> Feedback Analytics
         </a>
@@ -3520,6 +3523,50 @@
             </div>
           </div>
         </div>
+      </section>
+      <section id="view-support-desk" class="view-section">
+        <div class="section-card">
+          <div class="section-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+            <div>
+              <h2 class="section-title"><i class="ri-customer-service-2-line" style="color:#38bdf8;"></i> Support Desk Analytics (Summary)</h2>
+              <p style="color:var(--admin-muted); font-size:0.82rem; margin-top:2px;">Overview of Guest &amp; Contributor support tickets, flagged reviews, and 15-minute IndexedDB ticket analytics.</p>
+            </div>
+            <div style="display:flex; gap:10px;">
+              <a href="support/admin-support-desk.html" target="_blank" class="btn-action" style="background:linear-gradient(135deg,#3b82f6,#2563eb); color:#fff; padding:0.55rem 1.1rem; border-radius:10px; font-weight:700; text-decoration:none;"><i class="ri-external-link-line"></i> Open Full Admin Support Desk</a>
+              <button type="button" onclick="if(window.loadSupportDeskSummaryAdmin) window.loadSupportDeskSummaryAdmin();" class="btn-action success" style="padding:0.5rem 0.9rem; border-radius:10px;"><i class="ri-refresh-line"></i> Refresh</button>
+            </div>
+          </div>
+          <div class="stat-cards" style="margin:1.2rem 0; display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:1rem;">
+            <div style="background:rgba(255,255,255,0.03); border:1px solid var(--admin-border); border-radius:12px; padding:1rem;"><span>Total Tickets</span><strong id="admSupTotal" style="display:block; font-size:1.4rem; color:#38bdf8;">0</strong></div>
+            <div style="background:rgba(255,255,255,0.03); border:1px solid var(--admin-border); border-radius:12px; padding:1rem;"><span>Flagged Tickets</span><strong id="admSupFlagged" style="display:block; font-size:1.4rem; color:#f87171;">0</strong></div>
+            <div style="background:rgba(255,255,255,0.03); border:1px solid var(--admin-border); border-radius:12px; padding:1rem;"><span>Community Answers</span><strong id="admSupAns" style="display:block; font-size:1.4rem; color:#10b981;">0</strong></div>
+            <div style="background:rgba(255,255,255,0.03); border:1px solid var(--admin-border); border-radius:12px; padding:1rem;"><span>Total Views / Likes</span><strong id="admSupViewsLikes" style="display:block; font-size:1.4rem; color:#f59e0b;">0 / 0</strong></div>
+          </div>
+        </div>
+        <script type="module">
+          import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-app.js";
+          import { getFirestore, collection, getDocs } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-firestore.js";
+          window.loadSupportDeskSummaryAdmin = async function () {
+            try {
+              const app = getApps().find(a => a.name === 'dpgnotes') || initializeApp({ apiKey: "AIzaSyClhxuoGf7ELHD0srUBUPyQM6_CvYNafIE", authDomain: "dpgnotes.firebaseapp.com", projectId: "dpgnotes" }, 'dpgnotes');
+              const db = getFirestore(app);
+              const snap = await getDocs(collection(db, 'support_tickets'));
+              let total = 0, flagged = 0, ans = 0, views = 0, likes = 0;
+              snap.forEach(d => {
+                const x = d.data() || {};
+                total++;
+                if (x.flagged || (x.flagCount || 0) > 0) flagged++;
+                ans += (x.answers || []).length;
+                views += Number(x.views || 0);
+                likes += Number(x.likes || 0);
+              });
+              document.getElementById('admSupTotal').textContent = total;
+              document.getElementById('admSupFlagged').textContent = flagged;
+              document.getElementById('admSupAns').textContent = ans;
+              document.getElementById('admSupViewsLikes').textContent = `${views} / ${likes}`;
+            } catch (_) {}
+          };
+        </script>
       </section>
       <section id="view-quiz-analytics" class="view-section">
         <div class="section-card">

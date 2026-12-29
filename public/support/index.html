@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Community Support &amp; Query Cards | DPGNotes</title>
+  <meta name="description" content="Browse DPGNotes community support tickets, answer questions, upvote helpful solutions, or open a new support ticket." />
+  <link rel="icon" type="image/png" href="/ANH.png" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/remixicon@4.2.0/fonts/remixicon.css" rel="stylesheet" />
+  <script src="/config.js"></script>
+  <script src="/dpg-analytics-sync.js"></script>
+  <script src="/dpgcoins-policy-handler.js?v=1.0.1"></script>
+  <script src="/dpg-diagram-engine.js?v=1.0.2"></script>
+  <style>
+    :root { --bg:#0b1120; --panel:#111827; --border:rgba(148,163,184,0.22); --text:#f8fafc; --muted:#94a3b8; --primary:#6366f1; --accent:#38bdf8; --success:#10b981; --warn:#f59e0b; --danger:#ef4444; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:'Inter',system-ui,sans-serif; background:var(--bg); color:var(--text); min-height:100vh; }
+    .sp-nav { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; padding:12px 20px; background:rgba(15,23,42,0.92); border-bottom:1px solid var(--border); position:sticky; top:0; z-index:50; }
+    .sp-brand { display:flex; align-items:center; gap:8px; color:var(--text); text-decoration:none; font-family:'Outfit',sans-serif; font-weight:800; font-size:1.1rem; }
+    .sp-btn { display:inline-flex; align-items:center; gap:6px; padding:8px 14px; border-radius:9px; border:1px solid var(--border); background:#1e293b; color:var(--text); font-weight:600; font-size:0.84rem; text-decoration:none; cursor:pointer; }
+    .sp-btn-primary { background:var(--primary); border-color:var(--primary); color:#fff; }
+    .sp-wrap { max-width:1120px; margin:24px auto 54px; padding:0 16px; }
+    .sp-controls { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:18px; }
+    .sp-input, .sp-select, .sp-textarea { background:#0f172a; border:1px solid var(--border); color:var(--text); border-radius:10px; padding:9px 12px; font-family:inherit; font-size:0.88rem; }
+    .sp-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(320px,1fr)); gap:16px; }
+    .sp-qcard { background:var(--panel); border:1px solid var(--border); border-radius:14px; padding:18px; display:flex; flex-direction:column; gap:10px; cursor:pointer; transition:border-color 0.2s, transform 0.15s; }
+    .sp-qcard:hover { border-color:var(--accent); transform:translateY(-2px); }
+    .sp-cat-pill { display:inline-block; padding:3px 10px; border-radius:999px; background:rgba(56,189,248,0.14); color:var(--accent); font-size:0.74rem; font-weight:700; width:fit-content; }
+    .sp-detail { background:var(--panel); border:1px solid var(--border); border-radius:16px; padding:24px; }
+    .sp-answer { background:#0f172a; border:1px solid var(--border); border-radius:12px; padding:14px; margin-top:10px; }
+    @media (max-width:640px) { .sp-grid { grid-template-columns:1fr; } .sp-detail { padding:16px; } }
+  </style>
+</head>
+<body>
+  <nav class="sp-nav">
+    <a href="/support/index.html" class="sp-brand"><i class="ri-community-fill" style="color:var(--accent);"></i> DPGNotes Community Support</a>
+    <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+      <span id="dpgUtilityCoinsPill" class="sp-btn" style="color:#fde68a; border-color:rgba(245,158,11,0.45);">🪙 <span>--</span></span>
+      <a href="/support/create-ticket.html" class="sp-btn sp-btn-primary"><i class="ri-add-circle-line"></i> Create Ticket</a>
+    </div>
+  </nav>
+
+  <main class="sp-wrap">
+    <div id="listView">
+      <div class="sp-controls">
+        <input type="text" id="searchTickets" class="sp-input" placeholder="Search questions, categories, or keywords..." style="flex:1; min-width:220px;" />
+        <select id="filterCategory" class="sp-select"><option value="ALL">All Categories</option></select>
+      </div>
+      <div id="ticketsGrid" class="sp-grid">
+        <div style="color:var(--muted);">Loading community support tickets...</div>
+      </div>
+    </div>
+
+    <div id="detailView" style="display:none;">
+      <div style="margin-bottom:14px;">
+        <button type="button" id="btnBackToList" class="sp-btn"><i class="ri-arrow-left-line"></i> All Query Cards</button>
+      </div>
+      <article id="detailCard" class="sp-detail"></article>
+    </div>
+  </main>
+
+  <script type="module">
+    import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-app.js";
+    import { getFirestore, collection, getDocs, getDoc, doc, updateDoc, arrayUnion, increment, orderBy, query } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-firestore.js";
+
+    const app = getApps().find(a => a.name === "dpgnotes") || initializeApp({
+      apiKey: "AIzaSyClhxuoGf7ELHD0srUBUPyQM6_CvYNafIE",
+      authDomain: "dpgnotes.firebaseapp.com",
+      projectId: "dpgnotes",
+      storageBucket: "dpgnotes.firebasestorage.app",
+      messagingSenderId: "910494426039",
+      appId: "1:910494426039:web:adeae5315caaf846c43e32"
+    }, "dpgnotes");
+    const db = getFirestore(app);
+
+    let allTickets = [];
+    const uid = localStorage.getItem('dpgActiveUserUid') || '';
+    const guestId = window.DPGCoinsPolicy ? window.DPGCoinsPolicy.getGuestId() : (localStorage.getItem('dpg_guest_id') || 'guest_anon');
+    const actorKey = uid || guestId;
+
+    function esc(s) {
+      return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
+    function creatorBadge(t) {
+      if (t.creatorType === 'contributor') {
+        const href = t.profileLink || `/profile.html?uid=${encodeURIComponent(t.contributorUid || '')}`;
+        return `<a href="${href}" onclick="event.stopPropagation();" style="color:#a5b4fc;text-decoration:none;font-weight:600;"><i class="ri-verified-badge-fill"></i> ${esc(t.name || 'Contributor')}</a>`;
+      }
+      return `<span style="color:var(--muted);"><i class="ri-user-line"></i> Guest (${esc(t.guestId || 'anon')})</span>`;
+    }
+
+    function renderList() {
+      const q = (document.getElementById('searchTickets').value || '').trim().toLowerCase();
+      const cat = document.getElementById('filterCategory').value;
+      const grid = document.getElementById('ticketsGrid');
+      const filtered = allTickets.filter(t => {
+        if (cat !== 'ALL' && t.category !== cat) return false;
+        if (q && !`${t.title} ${t.category} ${t.name || ''} ${t.guestId || ''}`.toLowerCase().includes(q)) return false;
+        return true;
+      });
+      if (!filtered.length) {
+        grid.innerHTML = '<div style="color:var(--muted);">No support tickets found matching your filter.</div>';
+        return;
+      }
+      grid.innerHTML = filtered.map(t => `
+        <div class="sp-qcard" data-ticket-id="${esc(t.id)}">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+            <span class="sp-cat-pill">${esc(t.category)}</span>
+            ${t.flagged ? '<span style="color:#f87171;font-size:0.74rem;font-weight:700;"><i class="ri-flag-fill"></i> Flagged</span>' : ''}
+          </div>
+          <h3 style="margin:0; font-family:'Outfit',sans-serif; font-size:1.05rem; line-height:1.35;">${esc(t.title)}</h3>
+          <div style="font-size:0.78rem;">${creatorBadge(t)}</div>
+          <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.78rem; color:var(--muted); margin-top:auto; padding-top:8px; border-top:1px solid rgba(148,163,184,0.12);">
+            <span><i class="ri-message-3-line"></i> ${(t.answers || []).length} Answers</span>
+            <span><i class="ri-eye-line"></i> ${t.views || 0}</span>
+            <span><i class="ri-thumb-up-line"></i> ${t.likes || 0}</span>
+          </div>
+        </div>
+      `).join('');
+      grid.querySelectorAll('[data-ticket-id]').forEach(card => {
+        card.addEventListener('click', () => openTicketDetail(card.getAttribute('data-ticket-id')));
+      });
+    }
+
+    async function openTicketDetail(ticketId) {
+      let ticket = allTickets.find(t => t.id === ticketId);
+      if (!ticket) {
+        const snap = await getDoc(doc(db, 'support_tickets', ticketId));
+        if (snap.exists()) ticket = { id: snap.id, ...snap.data() };
+      }
+      if (!ticket) return;
+
+      const url = new URL(window.location.href);
+      url.searchParams.set('query-card-id', ticket.id);
+      window.history.replaceState({}, '', url.toString());
+
+      // Track ticket view via 15-min IndexedDB analytics sync
+      if (window.DPGAnalyticsSync && typeof window.DPGAnalyticsSync.enqueue === 'function') {
+        window.DPGAnalyticsSync.enqueue('ticket_analytics', { ticketId: ticket.id, viewsDelta: 1 });
+      }
+
+      document.getElementById('listView').style.display = 'none';
+      document.getElementById('detailView').style.display = 'block';
+
+      const likedLocal = JSON.parse(localStorage.getItem('dpg_liked_tickets') || '[]');
+      const alreadyLiked = likedLocal.includes(ticket.id) || (Array.isArray(ticket.likedBy) && ticket.likedBy.includes(actorKey));
+      const detail = document.getElementById('detailCard');
+      detail.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:10px;">
+          <span class="sp-cat-pill">${esc(ticket.category)}</span>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" id="btnLikeTicket" class="sp-btn" ${alreadyLiked ? 'disabled' : ''}><i class="ri-thumb-up-line"></i> Like (<span id="ticketLikeCount">${ticket.likes || 0}</span>)</button>
+            <button type="button" id="btnFlagTicket" class="sp-btn" style="color:#fca5a5;"><i class="ri-flag-line"></i> Flag for Review</button>
+          </div>
+        </div>
+        <h1 style="font-family:'Outfit',sans-serif; margin:12px 0 8px;">${esc(ticket.title)}</h1>
+        <div style="font-size:0.84rem; margin-bottom:16px;">Posted by ${creatorBadge(ticket)}</div>
+        <div id="ticketBodyRich" style="line-height:1.7; color:#e2e8f0; border-top:1px solid var(--border); padding-top:14px;">${ticket.descriptionHtml || esc(ticket.rawDescription)}</div>
+
+        <section style="margin-top:26px; border-top:1px solid var(--border); padding-top:18px;">
+          <h3 style="margin:0 0 12px; font-family:'Outfit',sans-serif;">Community Answers (${(ticket.answers || []).length})</h3>
+          <div id="answersList">
+            ${(ticket.answers || []).map(a => `
+              <div class="sp-answer">
+                <div style="font-size:0.78rem; color:var(--accent); font-weight:700; margin-bottom:6px;">${esc(a.authorName || 'Community Member')} &bull; ${a.createdAt ? new Date(a.createdAt).toLocaleString() : ''}</div>
+                <div style="font-size:0.9rem; line-height:1.6;">${a.bodyHtml || esc(a.body)}</div>
+              </div>
+            `).join('') || '<p style="color:var(--muted); font-size:0.86rem;">No answers yet. Be the first to help!</p>'}
+          </div>
+          <form id="answerForm" style="margin-top:16px;">
+            <textarea id="answerInput" class="sp-textarea" style="width:100%; min-height:100px;" required placeholder="Write your helpful answer (supports links &amp; formatting)..."></textarea>
+            <button type="submit" class="sp-btn sp-btn-primary" style="margin-top:8px;"><i class="ri-reply-line"></i> Post Answer</button>
+          </form>
+        </section>
+      `;
+
+      if (window.DPGDiagramEngine) {
+        window.DPGDiagramEngine.mountAll(document.getElementById('ticketBodyRich'));
+        window.DPGDiagramEngine.mountAll(document.getElementById('answersList'));
+      }
+
+      document.getElementById('btnLikeTicket')?.addEventListener('click', async () => {
+        if (alreadyLiked) return;
+        const arr = JSON.parse(localStorage.getItem('dpg_liked_tickets') || '[]');
+        arr.push(ticket.id);
+        localStorage.setItem('dpg_liked_tickets', JSON.stringify(arr));
+        await updateDoc(doc(db, 'support_tickets', ticket.id), {
+          likes: increment(1),
+          likedBy: arrayUnion(actorKey)
+        });
+        ticket.likes = (ticket.likes || 0) + 1;
+        document.getElementById('ticketLikeCount').textContent = ticket.likes;
+        document.getElementById('btnLikeTicket').disabled = true;
+      });
+
+      document.getElementById('btnFlagTicket')?.addEventListener('click', async () => {
+        await updateDoc(doc(db, 'support_tickets', ticket.id), {
+          flagged: true,
+          flagCount: increment(1)
+        });
+        alert('Ticket flagged for Admin review.');
+      });
+
+      document.getElementById('answerForm')?.addEventListener('submit', async (ev) => {
+        ev.preventDefault();
+        const rawAns = document.getElementById('answerInput').value.trim();
+        if (!rawAns) return;
+        let userObj = {};
+        try { userObj = JSON.parse(localStorage.getItem('dpgActiveUser') || '{}'); } catch (_) {}
+        const authorName = uid ? (userObj.displayName || userObj.name || 'Verified Contributor') : `Guest (${guestId})`;
+        const bodyHtml = rawAns.replace(/(https?:\/\/[^\s<)"']+)/gi, '<a href="$1" target="_blank" rel="noopener" style="color:#38bdf8;">$1</a>').replace(/\n/g, '<br/>');
+        const ansObj = { authorName, actorKey, body: rawAns, bodyHtml, createdAt: Date.now() };
+        await updateDoc(doc(db, 'support_tickets', ticket.id), {
+          answers: arrayUnion(ansObj)
+        });
+        ticket.answers = [...(ticket.answers || []), ansObj];
+        openTicketDetail(ticket.id);
+      });
+    }
+
+    document.getElementById('btnBackToList').addEventListener('click', () => {
+      document.getElementById('detailView').style.display = 'none';
+      document.getElementById('listView').style.display = 'block';
+      const url = new URL(window.location.href);
+      url.searchParams.delete('query-card-id');
+      url.searchParams.delete('qcid');
+      url.searchParams.delete('id');
+      url.searchParams.delete('ticketId');
+      window.history.replaceState({}, '', url.toString());
+    });
+
+    document.getElementById('searchTickets').addEventListener('input', renderList);
+    document.getElementById('filterCategory').addEventListener('change', renderList);
+
+    async function boot() {
+      const snap = await getDocs(query(collection(db, 'support_tickets'), orderBy('createdAtMs', 'desc')));
+      allTickets = [];
+      const cats = new Set();
+      snap.forEach(d => {
+        const data = d.data();
+        allTickets.push({ id: d.id, ...data });
+        if (data.category) cats.add(data.category);
+      });
+      const catSel = document.getElementById('filterCategory');
+      cats.forEach(c => {
+        const opt = document.createElement('option');
+        opt.value = c; opt.textContent = c;
+        catSel.appendChild(opt);
+      });
+      renderList();
+      const params = new URLSearchParams(window.location.search);
+      const qcid = params.get('query-card-id') || params.get('qcid') || params.get('id') || params.get('ticketId');
+      if (qcid) openTicketDetail(qcid);
+    }
+    boot().catch(err => {
+      document.getElementById('ticketsGrid').innerHTML = `<div style="color:#f87171;">Failed to load tickets: ${err.message}</div>`;
+    });
+  </script>
+</body>
+</html>

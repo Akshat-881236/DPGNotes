@@ -783,6 +783,7 @@
         <button class="tab-btn" data-target="exploreTab">Explore</button>
         <button class="tab-btn" data-target="devToolsTab">Developer Tools</button>
         <button class="tab-btn" data-target="settingsTab">Settings</button>
+        <button class="tab-btn" data-target="manageTicketsTab"><i class="ri-customer-service-2-line" style="margin-right:6px; color:#38bdf8;"></i> Manage Tickets</button>
         <a href="legal/index.html?from=contributor" class="tab-btn" style="text-decoration:none; display:block; text-align:left; line-height:36px; padding-left:1.5rem; color:inherit;">Legal Center</a>
         <button class="tab-btn" data-target="notificationTab">Notification</button>
         <button class="tab-btn logout-btn" id="logoutBtn">Log Out</button>
@@ -2243,6 +2244,74 @@
             </a>
           </div>
         </section>
+        <section id="manageTicketsTab" class="dashboard-tab">
+          <div class="section-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+            <div>
+              <h2><i class="ri-customer-service-2-line" style="color:#38bdf8;"></i> Manage Support Tickets</h2>
+              <p style="color:var(--muted, #94a3b8); font-size:0.85rem; margin:4px 0 0;">View tickets you raised, track community answers, or submit a new query.</p>
+            </div>
+            <div style="display:flex; gap:8px;">
+              <button type="button" class="btn-primary" id="btnRefreshMyTickets" style="padding:8px 14px; border-radius:8px; cursor:pointer;"><i class="ri-refresh-line"></i> Refresh</button>
+              <a href="/support/create-ticket.html" target="_blank" class="btn-primary" style="padding:8px 14px; border-radius:8px; text-decoration:none;"><i class="ri-add-line"></i> New Ticket</a>
+            </div>
+          </div>
+          <div class="manage-res-table-wrapper">
+            <table class="manage-res-table">
+              <thead>
+                <tr><th>Category</th><th>Title</th><th>Answers / Views / Likes</th><th>Status</th><th>Action</th></tr>
+              </thead>
+              <tbody id="myTicketsTableBody">
+                <tr><td colspan="5" class="manage-res-empty-cell">Click Refresh or switch to this tab to load your support tickets.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <script type="module">
+            import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-app.js";
+            import { getFirestore, collection, query, where, getDocs, deleteDoc, doc } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-firestore.js";
+            async function loadMyTickets() {
+              const uid = localStorage.getItem('dpgActiveUserUid');
+              const tbody = document.getElementById('myTicketsTableBody');
+              if (!uid || !tbody) return;
+              tbody.innerHTML = '<tr><td colspan="5" class="manage-res-empty-cell">Loading your tickets...</td></tr>';
+              try {
+                const app = getApps().find(a => a.name === 'dpgnotes') || initializeApp({ apiKey: "AIzaSyClhxuoGf7ELHD0srUBUPyQM6_CvYNafIE", authDomain: "dpgnotes.firebaseapp.com", projectId: "dpgnotes" }, 'dpgnotes');
+                const db = getFirestore(app);
+                const snap = await getDocs(query(collection(db, 'support_tickets'), where('contributorUid', '==', uid)));
+                if (snap.empty) {
+                  tbody.innerHTML = '<tr><td colspan="5" class="manage-res-empty-cell">You have not submitted any support tickets yet.</td></tr>';
+                  return;
+                }
+                const rows = [];
+                snap.forEach(d => rows.push({ id: d.id, ...d.data() }));
+                rows.sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+                tbody.innerHTML = rows.map(t => `
+                  <tr class="manage-res-row">
+                    <td>${t.category || 'General'}</td>
+                    <td class="title-col"><a href="/support/index.html?query-card-id=${encodeURIComponent(t.id)}" target="_blank">${t.title || 'Untitled'}</a></td>
+                    <td>💬 ${(t.answers || []).length} &bull; 👁 ${t.views || 0} &bull; 👍 ${t.likes || 0}</td>
+                    <td>${t.flagged ? '<span style="color:#f87171;">Flagged</span>' : (t.status || 'Open')}</td>
+                    <td>
+                      <a href="/support/index.html?query-card-id=${encodeURIComponent(t.id)}" target="_blank" style="margin-right:8px;">Open</a>
+                      <button type="button" data-del-my-ticket="${t.id}" style="color:#f87171; background:none; border:none; cursor:pointer;">Delete</button>
+                    </td>
+                  </tr>
+                `).join('');
+                tbody.querySelectorAll('[data-del-my-ticket]').forEach(btn => {
+                  btn.addEventListener('click', async () => {
+                    if (!confirm('Delete this ticket?')) return;
+                    await deleteDoc(doc(db, 'support_tickets', btn.getAttribute('data-del-my-ticket')));
+                    loadMyTickets();
+                  });
+                });
+              } catch (err) {
+                tbody.innerHTML = `<tr><td colspan="5" class="manage-res-empty-cell">Error: ${err.message}</td></tr>`;
+              }
+            }
+            document.getElementById('btnRefreshMyTickets')?.addEventListener('click', loadMyTickets);
+            document.querySelector('[data-target="manageTicketsTab"]')?.addEventListener('click', loadMyTickets);
+          </script>
+        </section>
+
         <section id="settingsTab" class="dashboard-tab">
           <h2>Settings <i class="ri-information-line" style="font-size: 1.1rem; color: var(--primary-light); cursor: pointer; margin-left: 6px; vertical-align: middle;" title="Your configuration data is saved securely in DPGNotes encrypted cloud storage. Click to view Data Retention Policy." onclick="window.open('legal/index.html?from=contributor#retention', '_blank')"></i></h2>
           <div id="profileIncompleteAlert" style="display:none; background:rgba(239, 68, 68, 0.15); border:1px solid #ef4444; border-radius:10px; padding:15px; margin-bottom:1.5rem; color:#fca5a5;">

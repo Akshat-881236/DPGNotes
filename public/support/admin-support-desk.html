@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Support Desk &amp; Ticket Analytics | DPGNotes</title>
+  <link rel="icon" type="image/png" href="/ANH.png" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/remixicon@4.2.0/fonts/remixicon.css" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="/config.js"></script>
+  <script src="/dpg-analytics-sync.js"></script>
+  <style>
+    :root { --bg:#0b1120; --panel:#111827; --border:rgba(148,163,184,0.22); --text:#f8fafc; --muted:#94a3b8; --primary:#6366f1; --accent:#38bdf8; --success:#10b981; --warn:#f59e0b; --danger:#ef4444; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:'Inter',system-ui,sans-serif; background:var(--bg); color:var(--text); }
+    .sp-nav { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; padding:12px 20px; background:rgba(15,23,42,0.92); border-bottom:1px solid var(--border); }
+    .sp-wrap { max-width:1200px; margin:24px auto 48px; padding:0 16px; }
+    .sp-stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:12px; margin-bottom:20px; }
+    .sp-stat { background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:14px; }
+    .sp-stat span { font-size:0.76rem; color:var(--muted); display:block; }
+    .sp-stat strong { font-size:1.5rem; font-family:'Outfit',sans-serif; color:var(--accent); }
+    .sp-btn { display:inline-flex; align-items:center; gap:6px; padding:7px 12px; border-radius:8px; border:1px solid var(--border); background:#1e293b; color:var(--text); font-weight:600; font-size:0.8rem; cursor:pointer; text-decoration:none; }
+    .sp-btn.active { background:var(--primary); border-color:var(--primary); }
+    .sp-btn-danger { background:rgba(239,68,68,0.16); border-color:rgba(239,68,68,0.45); color:#fca5a5; }
+    .sp-card { background:var(--panel); border:1px solid var(--border); border-radius:14px; padding:18px; margin-bottom:18px; overflow-x:auto; }
+    table { width:100%; border-collapse:collapse; font-size:0.84rem; }
+    th, td { padding:10px 12px; border-bottom:1px solid rgba(148,163,184,0.12); text-align:left; }
+    th { color:#a5b4fc; font-size:0.78rem; text-transform:uppercase; }
+  </style>
+</head>
+<body>
+  <nav class="sp-nav">
+    <strong style="font-family:'Outfit',sans-serif; font-size:1.1rem;"><i class="ri-shield-star-line" style="color:var(--warn);"></i> Admin Support Desk &amp; Analytics</strong>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <a href="/admin.html" class="sp-btn"><i class="ri-dashboard-line"></i> Admin Dashboard</a>
+      <a href="/support/index.html" class="sp-btn"><i class="ri-community-line"></i> Public Support Portal</a>
+    </div>
+  </nav>
+
+  <main class="sp-wrap">
+    <section class="sp-stats">
+      <div class="sp-stat"><span>Total Tickets</span><strong id="stTotal">0</strong></div>
+      <div class="sp-stat"><span>Flagged for Review</span><strong id="stFlagged" style="color:#f87171;">0</strong></div>
+      <div class="sp-stat"><span>Responses Received</span><strong id="stResponses" style="color:#10b981;">0</strong></div>
+      <div class="sp-stat"><span>Total Views</span><strong id="stViews">0</strong></div>
+      <div class="sp-stat"><span>Total Likes</span><strong id="stLikes" style="color:#f59e0b;">0</strong></div>
+    </section>
+
+    <section class="sp-card">
+      <h3 style="margin:0 0 10px; font-family:'Outfit',sans-serif;">Ticket Analytics Overview</h3>
+      <div style="height:220px;"><canvas id="supportAnalyticsChart"></canvas></div>
+    </section>
+
+    <section class="sp-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="sp-btn active" id="tabAllTickets">All Tickets</button>
+          <button type="button" class="sp-btn" id="tabFlaggedTickets"><i class="ri-flag-fill" style="color:#f87171;"></i> Flagged Tickets</button>
+        </div>
+        <button type="button" class="sp-btn" id="btnRefreshDesk"><i class="ri-refresh-line"></i> Refresh</button>
+      </div>
+      <table>
+        <thead>
+          <tr><th>Category</th><th>Title</th><th>Creator</th><th>Views / Likes / Answers</th><th>Flags</th><th>Actions</th></tr>
+        </thead>
+        <tbody id="adminTicketsBody"><tr><td colspan="6">Loading tickets...</td></tr></tbody>
+      </table>
+    </section>
+  </main>
+
+  <script type="module">
+    import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-app.js";
+    import { getFirestore, collection, getDocs, deleteDoc, doc, updateDoc, increment, addDoc, serverTimestamp, orderBy, query } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-firestore.js";
+
+    const app = getApps().find(a => a.name === "dpgnotes") || initializeApp({
+      apiKey: "AIzaSyClhxuoGf7ELHD0srUBUPyQM6_CvYNafIE",
+      authDomain: "dpgnotes.firebaseapp.com",
+      projectId: "dpgnotes",
+      storageBucket: "dpgnotes.firebasestorage.app",
+      messagingSenderId: "910494426039",
+      appId: "1:910494426039:web:adeae5315caaf846c43e32"
+    }, "dpgnotes");
+    const db = getFirestore(app);
+
+    let allTickets = [];
+    let filterFlaggedOnly = false;
+    let chartInst = null;
+
+    function esc(s) {
+      return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
+    function renderTable() {
+      const list = filterFlaggedOnly ? allTickets.filter(t => t.flagged || (t.flagCount || 0) > 0) : allTickets;
+      const tbody = document.getElementById('adminTicketsBody');
+      if (!list.length) {
+        tbody.innerHTML = '<tr><td colspan="6" style="color:var(--muted);">No tickets in this view.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = list.map(t => `
+        <tr>
+          <td><span style="background:rgba(56,189,248,0.14);color:#38bdf8;padding:3px 8px;border-radius:999px;font-size:0.74rem;font-weight:700;">${esc(t.category)}</span></td>
+          <td><a href="/support/index.html?query-card-id=${encodeURIComponent(t.id)}" target="_blank" style="color:#f8fafc;font-weight:600;text-decoration:none;">${esc(t.title)}</a></td>
+          <td>${t.creatorType === 'contributor' ? `${esc(t.name || 'Contributor')}<br/><span style="font-size:0.74rem;color:var(--muted);">${esc(t.email || t.contributorUid)}</span>` : `Guest (${esc(t.guestId || 'anon')})`}</td>
+          <td>👁 ${t.views || 0} &bull; 👍 ${t.likes || 0} &bull; 💬 ${(t.answers || []).length}</td>
+          <td>${t.flagged ? `<span style="color:#f87171;font-weight:700;">🚩 ${t.flagCount || 1}</span>` : '0'}</td>
+          <td style="display:flex; gap:6px; flex-wrap:wrap;">
+            ${t.flagged ? `<button type="button" class="sp-btn" data-clear-flag="${esc(t.id)}">Clear Flag</button>` : ''}
+            <button type="button" class="sp-btn sp-btn-danger" data-delete-ticket="${esc(t.id)}"><i class="ri-delete-bin-line"></i> Delete${t.creatorType === 'contributor' ? ' (-6,500 Coins)' : ''}</button>
+          </td>
+        </tr>
+      `).join('');
+
+      tbody.querySelectorAll('[data-clear-flag]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const id = btn.getAttribute('data-clear-flag');
+          await updateDoc(doc(db, 'support_tickets', id), { flagged: false, flagCount: 0 });
+          await loadTickets();
+        });
+      });
+
+      tbody.querySelectorAll('[data-delete-ticket]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const id = btn.getAttribute('data-delete-ticket');
+          const t = allTickets.find(x => x.id === id);
+          if (!t) return;
+          const msg = t.creatorType === 'contributor'
+            ? `Delete this Contributor ticket and deduct 6,500 DPGCoins from ${t.name || t.contributorUid}?`
+            : 'Delete this Guest ticket (no coin deduction for Guest)?';
+          if (!confirm(msg)) return;
+          await deleteDoc(doc(db, 'support_tickets', id));
+          if (t.creatorType === 'contributor' && t.contributorUid) {
+            const uRef = doc(db, 'users', t.contributorUid);
+            await updateDoc(uRef, { dpgCoins: increment(-6500) }).catch(() => {});
+            await addDoc(collection(uRef, 'coins_transactions'), {
+              type: 'debit',
+              amount: 6500,
+              source: 'support_ticket_policy_violation',
+              reason: `Admin deleted Support Ticket (${t.title}) for Policy Violation (-6,500 DPGCoins)`,
+              timestamp: serverTimestamp()
+            }).catch(() => {});
+          }
+          await loadTickets();
+        });
+      });
+    }
+
+    async function loadTickets() {
+      const snap = await getDocs(query(collection(db, 'support_tickets'), orderBy('createdAtMs', 'desc')));
+      allTickets = [];
+      let flagged = 0, responses = 0, views = 0, likes = 0;
+      const catCounts = {};
+      snap.forEach(d => {
+        const data = { id: d.id, ...d.data() };
+        allTickets.push(data);
+        if (data.flagged || (data.flagCount || 0) > 0) flagged++;
+        responses += (data.answers || []).length;
+        views += Number(data.views || 0);
+        likes += Number(data.likes || 0);
+        const c = data.category || 'Other';
+        catCounts[c] = (catCounts[c] || 0) + 1;
+      });
+      document.getElementById('stTotal').textContent = allTickets.length;
+      document.getElementById('stFlagged').textContent = flagged;
+      document.getElementById('stResponses').textContent = responses;
+      document.getElementById('stViews').textContent = views;
+      document.getElementById('stLikes').textContent = likes;
+
+      const ctx = document.getElementById('supportAnalyticsChart')?.getContext('2d');
+      if (ctx && typeof Chart !== 'undefined') {
+        if (chartInst) chartInst.destroy();
+        chartInst = new Chart(ctx, {
+          type: 'bar',
+          data: {
+            labels: Object.keys(catCounts),
+            datasets: [{ label: 'Tickets by Category', data: Object.values(catCounts), backgroundColor: 'rgba(99,102,241,0.65)', borderColor: '#6366f1', borderWidth: 1 }]
+          },
+          options: { responsive: true, maintainAspectRatio: false, scales: { x: { ticks: { color: '#94a3b8' } }, y: { beginAtZero: true, ticks: { color: '#94a3b8' } } }, plugins: { legend: { labels: { color: '#cbd5e1' } } } }
+        });
+      }
+      renderTable();
+    }
+
+    document.getElementById('tabAllTickets').addEventListener('click', () => {
+      filterFlaggedOnly = false;
+      document.getElementById('tabAllTickets').classList.add('active');
+      document.getElementById('tabFlaggedTickets').classList.remove('active');
+      renderTable();
+    });
+    document.getElementById('tabFlaggedTickets').addEventListener('click', () => {
+      filterFlaggedOnly = true;
+      document.getElementById('tabFlaggedTickets').classList.add('active');
+      document.getElementById('tabAllTickets').classList.remove('active');
+      renderTable();
+    });
+    document.getElementById('btnRefreshDesk').addEventListener('click', loadTickets);
+    loadTickets();
+  </script>
+</body>
+</html>
