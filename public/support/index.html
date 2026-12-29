@@ -56,7 +56,15 @@
     #ticketBodyRich a { color:#38bdf8; text-decoration:underline; }
     #ticketBodyRich code { background:rgba(15,23,42,0.85); padding:2px 6px; border-radius:5px; font-size:0.86em; }
     #ticketBodyRich pre { background:#0b1220; border:1px solid var(--border); border-radius:10px; padding:12px; overflow-x:auto; }
-    @media (max-width:640px) { .sp-grid { grid-template-columns:1fr; } .sp-detail { padding:16px; } }
+    .sp-table-wrap { width:100%; overflow-x:auto; -webkit-overflow-scrolling:touch; margin:14px 0; border-radius:10px; border:1px solid var(--border); background:#0b1220; }
+    #ticketBodyRich table, .sp-answer table, .sp-table-wrap table { width:100%; border-collapse:collapse; min-width:420px; font-size:0.88rem; margin:0; }
+    #ticketBodyRich th, #ticketBodyRich td, .sp-answer th, .sp-answer td, .sp-table-wrap th, .sp-table-wrap td { padding:10px 14px; text-align:left; border-bottom:1px solid var(--border); border-right:1px solid rgba(148,163,184,0.14); vertical-align:top; }
+    #ticketBodyRich th:last-child, #ticketBodyRich td:last-child, .sp-answer th:last-child, .sp-answer td:last-child, .sp-table-wrap th:last-child, .sp-table-wrap td:last-child { border-right:none; }
+    #ticketBodyRich thead th, .sp-answer thead th, .sp-table-wrap thead th { background:rgba(99,102,241,0.18); color:#f8fafc; font-family:'Outfit',sans-serif; font-weight:700; white-space:nowrap; }
+    #ticketBodyRich tbody tr:nth-child(even), .sp-answer tbody tr:nth-child(even), .sp-table-wrap tbody tr:nth-child(even) { background:rgba(30,41,59,0.35); }
+    #ticketBodyRich tbody tr:hover, .sp-answer tbody tr:hover, .sp-table-wrap tbody tr:hover { background:rgba(56,189,248,0.08); }
+    #ticketBodyRich tbody tr:last-child td, .sp-answer tbody tr:last-child td, .sp-table-wrap tbody tr:last-child td { border-bottom:none; }
+    @media (max-width:640px) { .sp-grid { grid-template-columns:1fr; } .sp-detail { padding:16px; } #ticketBodyRich th, #ticketBodyRich td, .sp-answer th, .sp-answer td, .sp-table-wrap th, .sp-table-wrap td { padding:8px 10px; font-size:0.82rem; } }
   </style>
 </head>
 <body>
@@ -219,6 +227,7 @@
       if (window.marked && typeof window.marked.parse === 'function') {
         bodyHtml = window.marked.parse(bodyHtml, { gfm: true, breaks: true });
       }
+      bodyHtml = bodyHtml.replace(/<table([\s\S]*?)<\/table>/gi, '<div class="sp-table-wrap"><table$1</table></div>');
       return bodyHtml.replace(/(^|[\s(>])(https?:\/\/[^\s<)"']+)/gi, '$1<a href="$2" target="_blank" rel="noopener" style="color:#38bdf8;">$2</a>');
     }
 
@@ -290,6 +299,14 @@
         window.DPGDiagramEngine.mountAll(document.getElementById('ticketBodyRich'));
         window.DPGDiagramEngine.mountAll(document.getElementById('answersList'));
       }
+      document.querySelectorAll('#ticketBodyRich table, .sp-answer table').forEach((tbl) => {
+        if (!tbl.parentElement || !tbl.parentElement.classList.contains('sp-table-wrap')) {
+          const wrap = document.createElement('div');
+          wrap.className = 'sp-table-wrap';
+          tbl.parentNode.insertBefore(wrap, tbl);
+          wrap.appendChild(tbl);
+        }
+      });
       if (window.Prism && typeof window.Prism.highlightAllUnder === 'function') {
         window.Prism.highlightAllUnder(detail);
       }

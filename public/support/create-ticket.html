@@ -47,9 +47,24 @@
     .sp-textarea { min-height:200px; resize:vertical; line-height:1.6; }
     .sp-toolbar { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px; }
     .sp-tool-chip { padding:5px 10px; border-radius:7px; border:1px solid var(--border); background:#1e293b; color:#cbd5e1; font-size:0.76rem; font-weight:600; cursor:pointer; }
-    .sp-preview { background:#0f172a; border:1px solid var(--border); border-radius:10px; padding:14px; margin-top:10px; min-height:90px; overflow-x:auto; }
+    .sp-preview { background:#0f172a; border:1px solid var(--border); border-radius:10px; padding:14px; margin-top:10px; min-height:90px; overflow-x:auto; line-height:1.65; }
+    .sp-preview h1 { font-family:'Outfit',sans-serif; font-size:1.45rem; margin:14px 0 8px; color:#f8fafc; border-bottom:1px solid var(--border); padding-bottom:6px; }
+    .sp-preview h2 { font-family:'Outfit',sans-serif; font-size:1.22rem; margin:12px 0 6px; color:#e2e8f0; }
+    .sp-preview h3 { font-family:'Outfit',sans-serif; font-size:1.05rem; margin:10px 0 4px; color:#93c5fd; }
+    .sp-preview ul, .sp-preview ol { margin:6px 0 10px; padding-left:22px; }
+    .sp-preview hr { border:none; border-top:1px solid var(--border); margin:14px 0; }
+    .sp-preview code { background:rgba(30,41,59,0.9); padding:2px 6px; border-radius:5px; font-size:0.86em; }
+    .sp-preview pre { background:#0b1220; border:1px solid var(--border); border-radius:10px; padding:12px; overflow-x:auto; }
+    .sp-table-wrap { width:100%; overflow-x:auto; -webkit-overflow-scrolling:touch; margin:14px 0; border-radius:10px; border:1px solid var(--border); background:#0b1220; }
+    .sp-preview table, .sp-table-wrap table { width:100%; border-collapse:collapse; min-width:420px; font-size:0.88rem; }
+    .sp-preview th, .sp-preview td, .sp-table-wrap th, .sp-table-wrap td { padding:10px 14px; text-align:left; border-bottom:1px solid var(--border); border-right:1px solid rgba(148,163,184,0.14); vertical-align:top; }
+    .sp-preview th:last-child, .sp-preview td:last-child, .sp-table-wrap th:last-child, .sp-table-wrap td:last-child { border-right:none; }
+    .sp-preview thead th, .sp-table-wrap thead th { background:rgba(99,102,241,0.18); color:#f8fafc; font-family:'Outfit',sans-serif; font-weight:700; white-space:nowrap; }
+    .sp-preview tbody tr:nth-child(even), .sp-table-wrap tbody tr:nth-child(even) { background:rgba(30,41,59,0.35); }
+    .sp-preview tbody tr:hover, .sp-table-wrap tbody tr:hover { background:rgba(56,189,248,0.08); }
+    .sp-preview tbody tr:last-child td, .sp-table-wrap tbody tr:last-child td { border-bottom:none; }
     .sp-reward-banner { background:rgba(16,185,129,0.12); border:1px solid rgba(16,185,129,0.35); color:#a7f3d0; padding:10px 14px; border-radius:10px; font-size:0.84rem; margin-top:12px; }
-    @media (max-width:640px) { .sp-card { padding:16px; } .sp-nav { padding:10px 14px; } }
+    @media (max-width:640px) { .sp-card { padding:16px; } .sp-nav { padding:10px 14px; } .sp-preview th, .sp-preview td, .sp-table-wrap th, .sp-table-wrap td { padding:8px 10px; font-size:0.82rem; } }
   </style>
 </head>
 <body>
@@ -173,6 +188,8 @@
       diagPlaceholders.forEach((orig, idx) => {
         text = text.replace(`@@DPG_DIAG_${idx}@@`, orig);
       });
+      // Wrap GFM tables in responsive scroll container
+      text = text.replace(/<table([\s\S]*?)<\/table>/gi, '<div class="sp-table-wrap"><table$1</table></div>');
       // Auto-convert plain URLs outside tags/attributes into clickable <a> tags
       text = text.replace(/(^|[\s(>])(https?:\/\/[^\s<)"']+)/gi, (m, pre, url) => {
         return `${pre}<a href="${url}" target="_blank" rel="noopener noreferrer" style="color:#38bdf8;text-decoration:underline;">${url}</a>`;
