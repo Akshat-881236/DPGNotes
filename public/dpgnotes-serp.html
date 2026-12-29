@@ -1523,6 +1523,9 @@
     <button class="serp-tab-btn" id="tab-btn-quizzes" onclick="window.switchSerpTab('quizzes')">
       <i class="ri-questionnaire-line" style="color:#f59e0b;"></i> Quizzes
     </button>
+    <button class="serp-tab-btn" id="tab-btn-tickets" onclick="window.switchSerpTab('tickets')">
+      <i class="ri-ticket-2-line" style="color:#38bdf8;"></i> Tickets
+    </button>
     <button class="serp-tab-btn" id="tab-btn-contributors" onclick="window.switchSerpTab('contributors')">
       <i class="ri-team-line" style="color:#6366f1;"></i> Contributors
     </button>
@@ -1901,7 +1904,7 @@
     }
 
     const initialTab = urlParams.get("tab");
-    if (initialTab && ['all', 'ai', 'website', 'videos', 'solutions', 'contributors', 'quizzes'].includes(initialTab.toLowerCase())) {
+    if (initialTab && ['all', 'ai', 'website', 'videos', 'solutions', 'contributors', 'quizzes', 'tickets'].includes(initialTab.toLowerCase())) {
       window.activeSerpTab = initialTab.toLowerCase();
     } else {
       window.activeSerpTab = 'all';
@@ -2008,7 +2011,7 @@
     // TAB SWITCHING (IMAGE 5)
     // ==========================================
     window.switchSerpTab = function(tabName) {
-      if (!['all', 'ai', 'website', 'videos', 'solutions', 'quizzes', 'contributors'].includes(tabName)) {
+      if (!['all', 'ai', 'website', 'videos', 'solutions', 'quizzes', 'tickets', 'contributors'].includes(tabName)) {
         tabName = 'all';
       }
       window.activeSerpTab = tabName;
@@ -2184,6 +2187,35 @@
           qzSnap.forEach(qzDoc => ingestQuizDoc(qzDoc.id, qzDoc.data()));
         } catch (qzErr) {
           console.warn("Quiz directory load notice:", qzErr);
+        }
+
+        // Fetch Support Panel Tickets for All & Tickets tabs
+        try {
+          const tkSnap = await getDocs(collection(db, "support_tickets"));
+          tkSnap.forEach(tkDoc => {
+            const tk = tkDoc.data();
+            if (!tk) return;
+            allDocs.push({
+              id: tkDoc.id,
+              isTicket: true,
+              ticketUrl: `/support/index.html?query-card-id=${encodeURIComponent(tkDoc.id)}`,
+              title: tk.title || 'Support Query',
+              category: tk.category || 'Support',
+              discipline: 'Support Ticket',
+              description: (tk.rawDescription || '').slice(0, 260),
+              userName: tk.creatorType === 'contributor' ? (tk.name || 'Verified Contributor') : (`Guest (${tk.guestId || 'anon'})`),
+              contributorUid: tk.contributorUid || '',
+              uid: tk.contributorUid || '',
+              userId: tk.contributorUid || '',
+              likes: tk.likes || 0,
+              views: tk.views || 0,
+              tags: ['ticket', 'support', tk.category || ''].filter(Boolean),
+              createdAt: tk.timestamp || { seconds: Math.floor((tk.createdAtMs || Date.now()) / 1000) },
+              rawDoc: tk
+            });
+          });
+        } catch (tkErr) {
+          console.warn("Support tickets load notice:", tkErr);
         }
 
         // Fetch registered users for Contributors tab
@@ -2695,8 +2727,28 @@
       else if (window.activeSerpTab === 'videos') renderVideosTab(q);
       else if (window.activeSerpTab === 'solutions') renderSolutionsTab(results, q);
       else if (window.activeSerpTab === 'quizzes') renderQuizzesTab(results, q);
+      else if (window.activeSerpTab === 'tickets') renderTicketsTab(results, q);
       else if (window.activeSerpTab === 'contributors') renderContributorsTab(q);
       else renderAllTab(results, q);
+    }
+
+    // TAB: TICKETS ONLY
+    function renderTicketsTab(results, q) {
+      const list = document.getElementById("resultsList");
+      const ticketResults = (results || []).filter(d => Boolean(d.isTicket));
+      const countLabel = document.getElementById("resultsCount");
+      if (countLabel) countLabel.innerText = ticketResults.length;
+      if (ticketResults.length === 0) {
+        list.innerHTML = `
+          <div style="padding:3.5rem 1rem; text-align:center; color:#5f6368;">
+            <i class="ri-ticket-2-line" style="font-size:3rem; color:#38bdf8;"></i>
+            <h3 style="margin:12px 0 6px 0; color:#202124;">No support tickets found for "${escapeHtml(q) || 'your query'}"</h3>
+            <p style="font-size:0.9rem;">Need help? <a href="/support/create-ticket.html" style="color:var(--primary); font-weight:600;">Create a Support Ticket</a> or <a href="/support/index.html" style="color:var(--primary); font-weight:600;">browse all Community Tickets</a>.</p>
+          </div>
+        `;
+        return;
+      }
+      renderAllTab(ticketResults, q);
     }
 
     // TAB: QUIZZES ONLY
@@ -2749,10 +2801,13 @@
       results.forEach(d => {
         const isQuiz = Boolean(d.isQuiz);
         const isSol = Boolean(d.isSolution);
+        const isTicket = Boolean(d.isTicket);
         const uploaderName = d.userName || d.uploader || (isQuiz ? 'Verified Contributor' : (isSol ? 'Verified Contributor' : 'DPG Contributor'));
         const initial = uploaderName.charAt(0).toUpperCase();
 
-        const viewerUrl = isQuiz 
+        const viewerUrl = isTicket
+          ? (d.ticketUrl || `/support/index.html?query-card-id=${encodeURIComponent(d.id)}`)
+          : isQuiz 
           ? (d.quizUrl || `/Quizes/index.html?quizId=${encodeURIComponent(d.id)}`)
           : (d.solutionUrl || (isSol ? (d.solutionType === 'practical' ? `PracticalSolution/index.html?id=${encodeURIComponent(d.id)}` : `AssignmentSolution/index.html?id=${encodeURIComponent(d.id)}`) : `/dpgnotes-pdf-viewer.html?resourceID=${encodeURIComponent(d.id)}&title=${encodeURIComponent(d.title || '')}`));
 
@@ -2778,7 +2833,9 @@
         const domainIconBorder = isQuiz ? '#fde68a' : (isSol ? '#bae6fd' : '#bfdbfe');
 
         let badgeHtml = '';
-        if (isQuiz) {
+        if (isTicket) {
+          badgeHtml = `<span class="result-verified-pill" style="background:#e0f2fe; color:#0369a1; border-color:#bae6fd;"><i class="ri-ticket-2-line"></i> Ticket</span>`;
+        } else if (isQuiz) {
           badgeHtml = `<span class="result-verified-pill" style="background:#fef3c7; color:#b45309; border-color:#fde68a;"><i class="ri-questionnaire-line"></i> Quiz</span>`;
         } else if (isSol) {
           badgeHtml = d.isEncrypted
@@ -2788,7 +2845,9 @@
           badgeHtml = `<span class="result-verified-pill"><i class="ri-shield-check-fill"></i> Verified</span>`;
         }
 
-        const btnOpenText = isQuiz 
+        const btnOpenText = isTicket
+          ? 'Open Ticket <i class="ri-arrow-right-line"></i>'
+          : isQuiz 
           ? 'Take Assessment <i class="ri-play-fill"></i>' 
           : (isSol ? 'Open Solution <i class="ri-arrow-right-line"></i>' : 'Read Notes <i class="ri-arrow-right-line"></i>');
 

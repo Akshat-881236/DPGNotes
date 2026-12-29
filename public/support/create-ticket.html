@@ -8,6 +8,12 @@
   <link rel="icon" type="image/png" href="/ANH.png" />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
   <link href="https://cdn.jsdelivr.net/npm/remixicon@4.2.0/fonts/remixicon.css" rel="stylesheet" />
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.1/marked.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-javascript.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-python.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-markup.min.js"></script>
   <script src="/config.js"></script>
   <script src="/dpgcoins-policy-handler.js?v=1.0.1"></script>
   <script src="/dpg-diagram-engine.js?v=1.0.2"></script>
@@ -136,15 +142,40 @@
 
     function autoLinkAndFormat(raw) {
       let text = String(raw || '');
+      const diagPlaceholders = [];
+      text = text.replace(/<\s*(dpg-diagram|block-diagram|BlockDiagram|dpg-mindmap|mind-map)\b[\s\S]*?<\s*\/\s*\1\s*>/gi, (m) => {
+        const key = `@@DPG_DIAG_${diagPlaceholders.length}@@`;
+        diagPlaceholders.push(m);
+        return `\n\n${key}\n\n`;
+      });
+      // Support *~text~* strike syntax alongside ~~text~~
+      text = text.replace(/\*~([\s\S]+?)~\*/g, '<del>$1</del>');
       if (window.DPGDiagramEngine && typeof window.DPGDiagramEngine.preFormatRichMarkup === 'function') {
         text = window.DPGDiagramEngine.preFormatRichMarkup(text);
       }
-      // Auto-convert plain URLs (outside existing href/src quotes or tags) into clickable <a> tags
+      if (window.marked && typeof window.marked.parse === 'function') {
+        text = window.marked.parse(text, { gfm: true, breaks: true });
+      } else {
+        text = text.replace(/\*\*([\s\S]+?)\*\*/g, '<strong>$1</strong>').replace(/\*([\s\S]+?)\*/g, '<em>$1</em>').replace(/\n/g, '<br/>');
+      }
+      diagPlaceholders.forEach((orig, idx) => {
+        text = text.replace(`@@DPG_DIAG_${idx}@@`, orig);
+      });
+      // Auto-convert plain URLs outside tags/attributes into clickable <a> tags
       text = text.replace(/(^|[\s(>])(https?:\/\/[^\s<)"']+)/gi, (m, pre, url) => {
         return `${pre}<a href="${url}" target="_blank" rel="noopener noreferrer" style="color:#38bdf8;text-decoration:underline;">${url}</a>`;
       });
-      return text.replace(/\n(?![^<]*>)/g, '<br/>');
+      return text;
     }
+
+    (function syncCoinsPill() {
+      const update = () => {
+        const el = document.querySelector('#dpgUtilityCoinsPill span');
+        if (el && window.DPGCoinsPolicy) el.textContent = window.DPGCoinsPolicy.getBalance().toLocaleString() + ' Coins';
+      };
+      update();
+      window.addEventListener('dpg-coins-updated', update);
+    })();
 
     async function loadSharedCategories() {
       try {
@@ -201,6 +232,7 @@
         previewBox.style.display = 'block';
         previewBox.innerHTML = autoLinkAndFormat(descIn.value);
         if (window.DPGDiagramEngine) window.DPGDiagramEngine.mountAll(previewBox);
+        if (window.Prism && typeof window.Prism.highlightAllUnder === 'function') window.Prism.highlightAllUnder(previewBox);
       } else {
         previewBox.style.display = 'none';
       }

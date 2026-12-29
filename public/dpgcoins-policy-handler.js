@@ -700,6 +700,10 @@
   function initPolicy() {
     // 1. Ensure Guest ID & first-visit 2,000 balance
     const currentBal = getBalance();
+    document.querySelectorAll("#dpgUtilityCoinsPill span, #dpgAuthCoinsBal, .dpg-user-coins-val").forEach(el => {
+      el.textContent = currentBal.toLocaleString() + " Coins";
+      if (currentBal < 0) el.style.color = "#f87171";
+    });
     
     // 2. Check negative threshold lockdown
     checkNegativeThreshold(currentBal);

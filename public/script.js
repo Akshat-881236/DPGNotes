@@ -1312,6 +1312,11 @@ async function loadAcademicResources() {
         window._allQuizzesCache.push({ id: d.id, isQuiz: true, ...qData });
       });
     }
+    window._allTicketsCache = [];
+    try {
+      const tkSnap = await getDocs(collection(db, "support_tickets"));
+      tkSnap.forEach(d => window._allTicketsCache.push({ id: d.id, isTicket: true, ...d.data() }));
+    } catch (_) {}
     if (statusEl) statusEl.style.display = "none";
     const feedWeights = window.dpgFeed ? await window.dpgFeed.getUserFeedWeights() : { disciplines: {}, categories: {}, keywords: new Set() };
     if (window.dpgFeed) {
@@ -1569,9 +1574,15 @@ function setupHomepageLiveSearch() {
         (qz.ownerName && qz.ownerName.toLowerCase().includes(q)) ||
         (Array.isArray(qz.tags) && qz.tags.some(t => t.toLowerCase().includes(q)))
       ).slice(0, 3);
-      const totalMatches = [...docMatches, ...solMatches, ...quizMatches];
+      const ticketMatches = (window._allTicketsCache || []).filter(tk =>
+        (tk.title && tk.title.toLowerCase().includes(q)) ||
+        (tk.category && tk.category.toLowerCase().includes(q)) ||
+        (tk.rawDescription && tk.rawDescription.toLowerCase().includes(q)) ||
+        (tk.name && tk.name.toLowerCase().includes(q))
+      ).slice(0, 3);
+      const totalMatches = [...docMatches, ...solMatches, ...quizMatches, ...ticketMatches];
       if (totalMatches.length === 0) {
-        panel.innerHTML = '<div class="no-results-item">No matching documents, solutions, or quizzes found.</div>';
+        panel.innerHTML = '<div class="no-results-item">No matching documents, solutions, quizzes, or tickets found.</div>';
       } else {
         panel.innerHTML = "";
         docMatches.forEach(d => {
@@ -1628,6 +1639,22 @@ function setupHomepageLiveSearch() {
               </div>
             </div>
             <i class="ri-play-fill suggestion-arrow" style="color:#f59e0b;"></i>
+          `;
+          panel.appendChild(item);
+        });
+        ticketMatches.forEach(tk => {
+          const item = document.createElement("a");
+          item.className = "suggestion-item";
+          item.href = `/support/index.html?query-card-id=${encodeURIComponent(tk.id)}`;
+          item.innerHTML = `
+            <div class="suggestion-info">
+              <div class="suggestion-title">${tk.title || 'Support Query'}</div>
+              <div class="suggestion-meta">
+                <span style="color:#38bdf8; font-weight:700;"><i class="ri-ticket-2-line"></i> Ticket • ${tk.category || 'Support'}</span>
+                <span><i class="ri-user-line"></i> ${tk.creatorType === 'contributor' ? (tk.name || 'Contributor') : ('Guest (' + (tk.guestId || 'anon') + ')')}</span>
+              </div>
+            </div>
+            <i class="ri-arrow-right-line suggestion-arrow" style="color:#38bdf8;"></i>
           `;
           panel.appendChild(item);
         });

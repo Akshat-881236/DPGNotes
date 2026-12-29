@@ -8,6 +8,12 @@
   <link rel="icon" type="image/png" href="/ANH.png" />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
   <link href="https://cdn.jsdelivr.net/npm/remixicon@4.2.0/fonts/remixicon.css" rel="stylesheet" />
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.1/marked.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-javascript.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-python.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-markup.min.js"></script>
   <script src="/config.js"></script>
   <script src="/dpg-analytics-sync.js"></script>
   <script src="/dpgcoins-policy-handler.js?v=1.0.1"></script>
@@ -180,6 +186,9 @@
         window.DPGDiagramEngine.mountAll(document.getElementById('ticketBodyRich'));
         window.DPGDiagramEngine.mountAll(document.getElementById('answersList'));
       }
+      if (window.Prism && typeof window.Prism.highlightAllUnder === 'function') {
+        window.Prism.highlightAllUnder(detail);
+      }
 
       document.getElementById('btnLikeTicket')?.addEventListener('click', async () => {
         if (alreadyLiked) return;
@@ -210,7 +219,14 @@
         let userObj = {};
         try { userObj = JSON.parse(localStorage.getItem('dpgActiveUser') || '{}'); } catch (_) {}
         const authorName = uid ? (userObj.displayName || userObj.name || 'Verified Contributor') : `Guest (${guestId})`;
-        const bodyHtml = rawAns.replace(/(https?:\/\/[^\s<)"']+)/gi, '<a href="$1" target="_blank" rel="noopener" style="color:#38bdf8;">$1</a>').replace(/\n/g, '<br/>');
+        let bodyHtml = rawAns.replace(/\*~([\s\S]+?)~\*/g, '<del>$1</del>');
+        if (window.DPGDiagramEngine && typeof window.DPGDiagramEngine.preFormatRichMarkup === 'function') {
+          bodyHtml = window.DPGDiagramEngine.preFormatRichMarkup(bodyHtml);
+        }
+        if (window.marked && typeof window.marked.parse === 'function') {
+          bodyHtml = window.marked.parse(bodyHtml, { gfm: true, breaks: true });
+        }
+        bodyHtml = bodyHtml.replace(/(^|[\s(>])(https?:\/\/[^\s<)"']+)/gi, '$1<a href="$2" target="_blank" rel="noopener" style="color:#38bdf8;">$2</a>');
         const ansObj = { authorName, actorKey, body: rawAns, bodyHtml, createdAt: Date.now() };
         await updateDoc(doc(db, 'support_tickets', ticket.id), {
           answers: arrayUnion(ansObj)
