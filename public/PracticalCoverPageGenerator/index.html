@@ -1055,7 +1055,23 @@
         exitQuotaLockdown();
       }
     });
-    async function consumeOneToken() {
+    async function deductCoverPageCoins(actionLabel = 'Cover Page Generation') {
+      const COVER_FEE = 500;
+      const reason = `Practical Cover Page Generator (${actionLabel}) - ${COVER_FEE} DPGCoins`;
+      if (window.DPGCoinsPolicy && typeof window.DPGCoinsPolicy.deductPolicyCoins === 'function') {
+        try {
+          await window.DPGCoinsPolicy.deductPolicyCoins(COVER_FEE, reason, {
+            service: 'Practical Cover Page Generator',
+            action: actionLabel,
+            cost: COVER_FEE
+          });
+        } catch (err) {
+          console.warn('Practical Cover Page 500 DPGCoins deduction notice:', err);
+        }
+      }
+    }
+    async function consumeOneToken(actionLabel = 'Cover Page Generation') {
+      await deductCoverPageCoins(actionLabel);
       if (window.DPGCoinsPasses && window.DPGCoinsPasses.hasUnlimitedUtilitiesPass()) {
         updateTokenBadgeUI();
         return;
@@ -1775,7 +1791,7 @@
         });
         const resData = await res.json();
         if (res.ok && resData.success) {
-          await consumeOneToken();
+          await consumeOneToken('Generate & Save Cover Page');
           if (typeof window.customAlert === 'function') {
             await window.customAlert("Practical cover page generated and saved to your cloud records successfully!", { title: "Success" });
           } else {
@@ -1793,7 +1809,7 @@
             const aid = `pract_${Date.now()}`;
             const ref = window.doc(window.dpgDb, "Assignment", uid, "records", aid);
             await window.setDoc(ref, { id: aid, userId: uid, docType: 'practical', ...d, createdAt: new Date().toISOString() });
-            await consumeOneToken();
+            await consumeOneToken('Generate & Save Cover Page');
             performClientPdfDownload(d);
             await loadUserPracticals();
             if (typeof window.customAlert === 'function') {
@@ -1908,8 +1924,8 @@
 
       try {
         renderLiveCanvas();
-        // Privacy Mode: Deduct daily quota token WITHOUT writing record to cloud Firestore
-        await consumeOneToken();
+        // Privacy Mode: Deduct daily quota token & 500 DPGCoins WITHOUT writing record to cloud Firestore
+        await consumeOneToken(mode === 'server' ? 'Official High-Precision PDF' : 'Instant Fast PDF');
 
         if (mode === 'server') {
           await performServerPdfDownload(d);

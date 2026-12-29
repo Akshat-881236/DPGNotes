@@ -46,6 +46,16 @@
     .sp-cat-pill { display:inline-block; padding:3px 10px; border-radius:999px; background:rgba(56,189,248,0.14); color:var(--accent); font-size:0.74rem; font-weight:700; width:fit-content; }
     .sp-detail { background:var(--panel); border:1px solid var(--border); border-radius:16px; padding:24px; }
     .sp-answer { background:#0f172a; border:1px solid var(--border); border-radius:12px; padding:14px; margin-top:10px; }
+    #ticketBodyRich h1 { font-family:'Outfit',sans-serif; font-size:1.55rem; margin:18px 0 10px; color:#f8fafc; border-bottom:1px solid var(--border); padding-bottom:6px; }
+    #ticketBodyRich h2 { font-family:'Outfit',sans-serif; font-size:1.3rem; margin:16px 0 8px; color:#e2e8f0; }
+    #ticketBodyRich h3 { font-family:'Outfit',sans-serif; font-size:1.1rem; margin:14px 0 6px; color:#93c5fd; }
+    #ticketBodyRich p { margin:8px 0; }
+    #ticketBodyRich ul, #ticketBodyRich ol { margin:8px 0 12px; padding-left:22px; }
+    #ticketBodyRich li { margin:4px 0; }
+    #ticketBodyRich hr { border:none; border-top:1px solid var(--border); margin:16px 0; }
+    #ticketBodyRich a { color:#38bdf8; text-decoration:underline; }
+    #ticketBodyRich code { background:rgba(15,23,42,0.85); padding:2px 6px; border-radius:5px; font-size:0.86em; }
+    #ticketBodyRich pre { background:#0b1220; border:1px solid var(--border); border-radius:10px; padding:12px; overflow-x:auto; }
     @media (max-width:640px) { .sp-grid { grid-template-columns:1fr; } .sp-detail { padding:16px; } }
   </style>
 </head>
@@ -102,7 +112,10 @@
 
     function creatorBadge(t) {
       if (t.creatorType === 'contributor') {
-        const href = t.profileLink || `/profile.html?uid=${encodeURIComponent(t.contributorUid || '')}`;
+        let href = t.profileLink || `/profile.html?uid=${encodeURIComponent(t.contributorUid || '')}`;
+        if (href.includes('contributor-profile.html')) {
+          href = `/profile.html?uid=${encodeURIComponent(t.contributorUid || '')}`;
+        }
         return `<a href="${href}" onclick="event.stopPropagation();" style="color:#a5b4fc;text-decoration:none;font-weight:600;"><i class="ri-verified-badge-fill"></i> ${esc(t.name || 'Contributor')}</a>`;
       }
       return `<span style="color:var(--muted);"><i class="ri-user-line"></i> Guest (${esc(t.guestId || 'anon')})</span>`;
@@ -245,7 +258,7 @@
         </div>
         <h1 style="font-family:'Outfit',sans-serif; margin:12px 0 8px;">${esc(ticket.title)}</h1>
         <div style="font-size:0.84rem; margin-bottom:16px;">Posted by ${creatorBadge(ticket)}</div>
-        <div id="ticketBodyRich" style="line-height:1.7; color:#e2e8f0; border-top:1px solid var(--border); padding-top:14px;">${ticket.descriptionHtml || esc(ticket.rawDescription)}</div>
+        <div id="ticketBodyRich" style="line-height:1.7; color:#e2e8f0; border-top:1px solid var(--border); padding-top:14px;">${ticket.descriptionHtml || formatRichMarkdown(ticket.rawDescription || ticket.description || '')}</div>
 
         <section style="margin-top:26px; border-top:1px solid var(--border); padding-top:18px;">
           <h3 style="margin:0 0 12px; font-family:'Outfit',sans-serif;">Community Answers (${(ticket.answers || []).length})</h3>
