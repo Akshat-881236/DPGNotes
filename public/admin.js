@@ -3883,7 +3883,7 @@ async function loadAdsAnalyticsAdmin() {
     const data = v1Res.ok ? await v1Res.json().catch(() => ({})) : {};
     if (!data || !data.success) {
       console.warn("V1 Legacy Analytics fetch failed:", data?.error || `HTTP ${v1Res.status}`);
-      ["adAnalyticsTableBody", "deepExternalAdTableBody", "userVisitorTelemetryBody", "contributorAdMetricsBody", "ytVideoAdsTableBody"].forEach(id => {
+      ["adAnalyticsTableBody", "deepExternalAdTableBody", "userVisitorTableBody", "contributorAdTableBody", "ytAdsTelemetryTableBody"].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:1.2rem; color:var(--admin-text-muted);">No legacy V1 records available (see Schema V2 metrics above).</td></tr>`;
       });
