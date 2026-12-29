@@ -480,18 +480,6 @@
         </div>
       </div>
 
-      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; background:rgba(15,23,42,0.55); border:1px solid var(--border); border-radius:9px; padding:6px 10px;">
-        <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-          <span style="font-size:0.72rem; color:var(--accent); font-weight:700;"><i class="ri-book-2-line"></i> Workbook:</span>
-          <select id="workbookSelect" class="cd-select" style="width:140px; padding:4px 7px;"></select>
-          <button type="button" class="cd-btn" id="btnNewWorkbook" style="padding:4px 8px; font-size:0.72rem;" title="Create Workbook"><i class="ri-add-line"></i> Workbook</button>
-          <span style="font-size:0.72rem; color:#34d399; font-weight:700; margin-left:4px;"><i class="ri-file-list-3-line"></i> Sheet:</span>
-          <select id="sheetSelect" class="cd-select" style="width:130px; padding:4px 7px;"></select>
-          <button type="button" class="cd-btn" id="btnNewSheet" style="padding:4px 8px; font-size:0.72rem;" title="Add Canvas Sheet"><i class="ri-add-line"></i> Sheet</button>
-        </div>
-        <span id="wbAutoSaveStatus" style="font-size:0.7rem; color:var(--muted);">IndexedDB Ready</span>
-      </div>
-
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
         <div class="cd-hint" id="canvasHint" style="flex:1; min-width:220px;">
           Infinite Canvas: Scroll or use <strong>Pan (Space+Drag)</strong> to expand in any direction. Drag near edges or use <strong>Fit All</strong> anytime.
@@ -1706,8 +1694,6 @@ ${ghtmlCode}
       }
 
       // Import / Copy / Export GHTML Code (Contributor: 50 DPGCoins, Guest: 150 DPGCoins, ONLY after confirms)
-      const copyCoinsModal = document.getElementById('copyCoinsModal');
-      let pendingExportAction = 'copy';
 
       function getCanvasActionCost() {
         return isContribUser ? 50 : 150;
