@@ -602,5 +602,13 @@ service cloud.firestore {
 
       request.resource.data.userName is string;
     }
+
+    /* ---------- SUPPORT PANEL & COMMUNITY TICKETS ---------- */
+    match /support_tickets/{ticketId} {
+      allow read, write: if true;
+    }
+    match /support_categories/{catId} {
+      allow read, write: if true;
+    }
   }
 }
