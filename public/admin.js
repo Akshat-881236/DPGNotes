@@ -3866,7 +3866,7 @@ async function loadAdsAnalyticsAdmin() {
     ]);
     if (v2Res.ok) {
       const v2Data = await v2Res.json();
-      renderAdsV2Dashboard(v2Data, selectedGranularity);
+      setTimeout(() => renderAdsV2Dashboard(v2Data, selectedGranularity), 60);
     } else if (v2Res.status === 401 || v2Res.status === 403) {
       console.warn("Admin auth required for V2 ads analytics.");
     }
@@ -3874,6 +3874,39 @@ async function loadAdsAnalyticsAdmin() {
     if (!data || !data.success) {
       console.warn("V1 Legacy Analytics fetch failed:", data?.error);
       return;
+    }
+    if (!v2Res.ok && typeof Chart !== "undefined") {
+      // Fallback: render V2 charts from V1 aggregated series so graphs never appear blank
+      setTimeout(() => renderAdsV2Dashboard({
+        success: true,
+        summary: {
+          rendered_impressions: data.totalImpressions || 0,
+          viewable_impressions: data.totalImpressions || 0,
+          unique_clicked_impressions: data.totalClicks || 0,
+          raw_clicks: data.totalClicks || 0,
+          viewable_ctr_pct: Number(data.averageCtr || 0),
+          rendered_ctr_pct: Number(data.averageCtr || 0)
+        },
+        weekly: (data.labels || []).map((lbl, idx) => ({
+          bucket: lbl,
+          rendered_impressions: (data.impressions || [])[idx] || 0,
+          viewable_impressions: (data.impressions || [])[idx] || 0,
+          unique_clicked_impressions: (data.clicks || [])[idx] || 0,
+          raw_clicks: (data.clicks || [])[idx] || 0,
+          viewable_ctr_pct: ((data.impressions || [])[idx] || 0) > 0 ? (((data.clicks || [])[idx] || 0) / data.impressions[idx]) * 100 : 0,
+          rendered_ctr_pct: ((data.impressions || [])[idx] || 0) > 0 ? (((data.clicks || [])[idx] || 0) / data.impressions[idx]) * 100 : 0,
+          viewability_rate_pct: 100
+        })),
+        channels: {
+          dpgnotes: {
+            viewable_impressions: data.totalImpressions || 0,
+            unique_clicked_impressions: data.totalClicks || 0,
+            viewable_ctr_pct: Number(data.averageCtr || 0),
+            impression_share_pct: 100,
+            click_share_pct: 100
+          }
+        }
+      }, selectedGranularity), 60);
     }
     const poolAds = data.allAds || data.rawAds || [];
     const uniqueAds = [];
@@ -4160,103 +4193,95 @@ async function loadAdsAnalyticsAdmin() {
         });
       }
     }
+    // Aggregate per-Ad Campaign metrics (Views, Hovers, Clicks, Visits, Screentime) — no per-user tracking rows
+    const perAdAgg = new Map();
+    const ensureAdRow = (adId, fallbackTitle = 'Ad Campaign', uploaderName = 'Verified Contributor', destUrl = '#') => {
+      const id = String(adId || 'global_banner');
+      if (!perAdAgg.has(id)) {
+        perAdAgg.set(id, {
+          adId: id,
+          adTitle: fallbackTitle,
+          uploaderName,
+          destinationUrl: destUrl,
+          impressions: 0,
+          hovers: 0,
+          clicks: 0,
+          visits: 0,
+          screentimeSeconds: 0,
+          lastVisit: 0
+        });
+      }
+      return perAdAgg.get(id);
+    };
+    uniqueAds.forEach(a => {
+      const row = ensureAdRow(a.id, a.title || 'Ad Campaign', a.uploaderName || a.authorName || 'Contributor', a.destinationUrl || a.targetUrl || '#');
+      row.impressions += Number(a.impressionsCount || a.views || 0);
+      row.hovers += Number(a.hoversCount || 0);
+      row.clicks += Number(a.clicksCount || 0);
+      row.visits += Number(a.visitsCount || a.clicksCount || 0);
+      row.screentimeSeconds += Number(a.totalScreentimeSec || 0);
+    });
+    (data.rawTrackings || []).forEach(t => {
+      const row = ensureAdRow(t.adId || 'Global Banner', t.pageTitle || t.adId || 'Global Banner');
+      row.clicks += 1;
+      row.visits += 1;
+      row.screentimeSeconds += Number(t.screentimeSeconds || 0);
+    });
+    (data.deepAnalytics || []).forEach(t => {
+      const row = ensureAdRow(t.adId || t.adTitle, t.adTitle || 'Promoted Campaign', t.uploaderName || 'Contributor', t.destinationUrl || '#');
+      row.visits += Number(t.visitsCount || 1);
+      row.clicks += Number(t.clicksCount || 1);
+      row.hovers += Number(t.hoversCount || 0);
+      if (t.lastVisit && Number(new Date(t.lastVisit)) > row.lastVisit) row.lastVisit = Number(new Date(t.lastVisit));
+    });
+
+    const aggregatedRows = Array.from(perAdAgg.values());
     const tbody = document.getElementById("adAnalyticsTableBody");
     if (tbody) {
-      const rawTrackings = data.rawTrackings || [];
-      if (rawTrackings.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:1.5rem; color:var(--admin-text-muted);">No ad click telemetry logged yet. Click an ad to generate track_id data!</td></tr>`;
-        return;
+      if (aggregatedRows.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:1.5rem; color:var(--admin-text-muted);">No aggregated ad telemetry logged yet.</td></tr>`;
+      } else {
+        tbody.innerHTML = aggregatedRows.map(r => {
+          const ctr = r.impressions > 0 ? ((r.clicks / r.impressions) * 100).toFixed(2) : '0.00';
+          return `
+            <tr>
+              <td style="padding:0.75rem; font-family:monospace; color:#a5b4fc; font-weight:700;">${escapeAdminHtml(r.adId)}</td>
+              <td style="padding:0.75rem; color:white; font-weight:600;">${escapeAdminHtml(r.adTitle)}</td>
+              <td style="padding:0.75rem; color:#38bdf8; font-weight:700;">Views: ${r.impressions.toLocaleString()} • Hovers: ${r.hovers.toLocaleString()}</td>
+              <td style="padding:0.75rem; color:#10b981; font-weight:700;">Clicks: ${r.clicks.toLocaleString()} (${ctr}% CTR)</td>
+              <td style="padding:0.75rem; font-weight:700; color:#f59e0b;">${r.screentimeSeconds.toLocaleString()}s</td>
+              <td style="padding:0.75rem; color:#cbd5e1;">Visits: ${r.visits.toLocaleString()} (Aggregated)</td>
+            </tr>
+          `;
+        }).join('');
       }
-      tbody.innerHTML = "";
-      rawTrackings.forEach(t => {
-        const tr = document.createElement("tr");
-        const uid = t.visitorUid || "";
-        const hasProfile = uid && uid !== "guest_anon" && !uid.startsWith("visitor_");
-        tr.innerHTML = `
-          <td style="padding:0.75rem; font-family:monospace; color:#a5b4fc; font-weight:700;">${t.trackId || 'N/A'}</td>
-          <td style="padding:0.75rem; color:white;">${t.adId || 'Global Banner'}</td>
-          <td style="padding:0.75rem;">
-            <div style="font-weight:600; color:white;">${t.visitorEmail || 'Anonymous Guest'}</div>
-            <div style="font-size:0.75rem; color:var(--admin-text-muted); font-family:monospace;">UID: ${uid || 'guest_anon'}</div>
-          </td>
-          <td style="padding:0.75rem;">
-            <a href="${t.pageUrl || '#'}" target="_blank" style="color:#38bdf8; text-decoration:none; font-weight:600;">${t.pageTitle || 'Viewed Resource'} <i class="ri-external-link-line"></i></a>
-          </td>
-          <td style="padding:0.75rem; font-weight:700; color:#f59e0b;">${t.screentimeSeconds || 0}s</td>
-          <td style="padding:0.75rem;">
-            ${hasProfile ? `<a href="profile.html?uid=${encodeURIComponent(uid)}" target="_blank" class="btn-action success" style="text-decoration:none; padding:4px 8px; font-size:0.75rem;"><i class="ri-user-search-line"></i> View Profile</a>` : `<a href="profile.html?email=${encodeURIComponent(t.visitorEmail || '')}" target="_blank" class="btn-action primary" style="text-decoration:none; padding:4px 8px; font-size:0.75rem;"><i class="ri-user-line"></i> View Profile</a>`}
-          </td>
-        `;
-        tbody.appendChild(tr);
-      });
     }
     const deepTbody = document.getElementById("deepExternalAdTableBody");
     if (deepTbody) {
-      const deepRecords = data.deepAnalytics || [];
-      if (deepRecords.length === 0) {
-        deepTbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:1.5rem; color:var(--admin-text-muted);">No external ad destination clicks logged yet.</td></tr>`;
+      if (aggregatedRows.length === 0) {
+        deepTbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:1.5rem; color:var(--admin-text-muted);">No aggregated ad campaign analytics logged yet.</td></tr>`;
       } else {
-        deepTbody.innerHTML = "";
-        deepRecords.forEach(t => {
-          const tr = document.createElement("tr");
-          let viewerBadge = `<span style="background:rgba(16,185,129,0.15); border:1px solid rgba(16,185,129,0.3); color:#34d399; font-size:0.75rem; padding:2px 8px; border-radius:6px; font-weight:700;">Guest</span>`;
-          if (t.viewerType === "Contributor") {
-            viewerBadge = `<span style="background:rgba(99,102,241,0.2); border:1px solid rgba(99,102,241,0.4); color:#a5b4fc; font-size:0.75rem; padding:2px 8px; border-radius:6px; font-weight:700;">Contributor</span>`;
-          } else if (t.viewerType === "Anonymous") {
-            viewerBadge = `<span style="background:rgba(239,68,68,0.2); border:1px solid rgba(239,68,68,0.4); color:#f87171; font-size:0.75rem; padding:2px 8px; border-radius:6px; font-weight:700;">Anonymous (${t.botType || 'Bot'})</span>`;
-          }
-          let visitorHtml = "";
-          if (t.viewerType === "Contributor") {
-            visitorHtml = `
-              <div style="font-weight:600; color:white;">${t.contributorName || 'Contributor'}</div>
-              <div style="font-size:0.75rem; color:#94a3b8;">${t.contributorEmail || ''}</div>
-              <div style="font-size:0.72rem; color:var(--admin-text-muted); font-family:monospace;">UID: ${t.contributorId || 'N/A'}</div>
-            `;
-          } else if (t.viewerType === "Anonymous") {
-            visitorHtml = `
-              <div style="font-weight:600; color:#f87171;"><i class="ri-robot-line"></i> ${t.botType || 'Web Crawler'}</div>
-              <div style="font-size:0.72rem; color:var(--admin-text-muted);">Automated Search Bot</div>
-            `;
-          } else {
-            visitorHtml = `
-              <div style="font-size:0.8rem; color:#cbd5e1; font-family:monospace;">Guest: ${t.guestId || 'guest_anon'}</div>
-              <div style="font-size:0.72rem; color:var(--admin-text-muted); font-family:monospace;">Dev: ${t.clientDeviceId || 'N/A'}</div>
-            `;
-          }
-          const lastVisitFormatted = t.lastVisit ? new Date(t.lastVisit).toLocaleString() : 'N/A';
-          const uploaderProfileLink = t.uploaderUid && t.uploaderUid !== 'anon_contributor' ? `profile.html?uid=${encodeURIComponent(t.uploaderUid)}` : 'profile.html';
-          tr.innerHTML = `
-            <td style="padding:0.75rem;">
-              <div style="display:flex; align-items:center; gap:8px;">
-                <img src="${t.uploaderPhoto || 'ANH.png'}" style="width:32px; height:32px; border-radius:50%; object-fit:cover; border:1px solid rgba(99,102,241,0.4);" onerror="this.src='ANH.png'">
-                <div>
-                  <a href="${uploaderProfileLink}" target="_blank" style="color:white; font-weight:700; text-decoration:none; font-size:0.85rem;" title="View Profile">${t.uploaderName || 'Contributor'}</a>
-                  <div style="font-size:0.72rem; color:var(--admin-text-muted); font-family:monospace;">${t.uploaderUid || 'N/A'}</div>
-                </div>
-              </div>
-            </td>
-            <td style="padding:0.75rem;">
-              <div style="font-weight:600; color:white; font-size:0.85rem;">${t.adTitle || 'Promoted Campaign'}</div>
-              <div style="font-size:0.74rem; color:#a5b4fc; font-family:monospace;">Track: ${t.trackId || 'N/A'}</div>
-              <div style="font-size:0.7rem; color:var(--admin-text-muted); font-family:monospace;">Ad ID: ${t.adId || 'N/A'}</div>
-            </td>
-            <td style="padding:0.75rem;">${viewerBadge}</td>
-            <td style="padding:0.75rem;">${visitorHtml}</td>
-            <td style="padding:0.75rem; max-width:220px;">
-              <a href="${t.destinationUrl || '#'}" target="_blank" style="color:#38bdf8; text-decoration:none; font-size:0.78rem; font-family:monospace; word-break:break-all; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;">
-                ${t.destinationUrl || 'Destination'} <i class="ri-external-link-line" style="font-size:0.7rem;"></i>
-              </a>
-            </td>
-            <td style="padding:0.75rem;">
-              <span style="font-size:0.8rem; color:#f59e0b; font-weight:600; display:block;">${t.averageEstimation || (t.visitsCount + ' visits')}</span>
-              <span style="font-size:0.72rem; color:var(--admin-text-muted);">Total visits: ${t.visitsCount || 1}</span>
-            </td>
-            <td style="padding:0.75rem; font-size:0.78rem; color:#94a3b8; white-space:nowrap;">
-              ${lastVisitFormatted}
-            </td>
+        deepTbody.innerHTML = aggregatedRows.map(r => {
+          const ctr = r.impressions > 0 ? ((r.clicks / r.impressions) * 100).toFixed(2) : '0.00';
+          const lastStr = r.lastVisit ? new Date(r.lastVisit).toLocaleString() : 'Synced (15m Batch)';
+          return `
+            <tr>
+              <td style="padding:0.75rem; color:white; font-weight:700;">${escapeAdminHtml(r.uploaderName)}</td>
+              <td style="padding:0.75rem;">
+                <div style="font-weight:600; color:white; font-size:0.85rem;">${escapeAdminHtml(r.adTitle)}</div>
+                <div style="font-size:0.72rem; color:var(--admin-text-muted); font-family:monospace;">Ad ID: ${escapeAdminHtml(r.adId)}</div>
+              </td>
+              <td style="padding:0.75rem;"><span style="background:rgba(56,189,248,0.16); color:#38bdf8; font-size:0.75rem; padding:2px 8px; border-radius:6px; font-weight:700;">Aggregated (All Viewers)</span></td>
+              <td style="padding:0.75rem; color:#cbd5e1;">Views: <strong>${r.impressions.toLocaleString()}</strong> • Hovers: <strong>${r.hovers.toLocaleString()}</strong> • Clicks: <strong>${r.clicks.toLocaleString()}</strong></td>
+              <td style="padding:0.75rem; max-width:220px;"><a href="${r.destinationUrl || '#'}" target="_blank" style="color:#38bdf8; text-decoration:none; font-size:0.78rem; font-family:monospace;">${escapeAdminHtml(r.destinationUrl || 'Campaign Target')}</a></td>
+              <td style="padding:0.75rem;">
+                <span style="font-size:0.8rem; color:#f59e0b; font-weight:600; display:block;">CTR: ${ctr}%</span>
+                <span style="font-size:0.72rem; color:var(--admin-text-muted);">Total visits: ${r.visits.toLocaleString()}</span>
+              </td>
+              <td style="padding:0.75rem; font-size:0.78rem; color:#94a3b8; white-space:nowrap;">${lastStr}</td>
+            </tr>
           `;
-          deepTbody.appendChild(tr);
-        });
+        }).join('');
       }
     }
     try {

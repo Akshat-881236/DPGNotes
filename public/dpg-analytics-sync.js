@@ -240,6 +240,9 @@
     const deviceLogLatest = new Map();
     const adV2EventsDedup = new Map();
     const utmProductAgg = new Map();
+    const docTelemetryAgg = new Map();
+    const adAggregateMap = new Map();
+    const policyCoinAgg = new Map();
 
     for (const rec of records) {
       const t = rec.type;
@@ -358,6 +361,54 @@
         cur.lastTouchDelta += Number(p.lastTouchDelta || (p.isLastTouch !== false ? 1 : 0));
         cur.createdAtMs = Math.max(cur.createdAtMs || 0, rec.createdAtMs || 0);
         utmProductAgg.set(key, cur);
+      } else if (t === 'doc_telemetry' && p.docId) {
+        const key = String(p.docId);
+        const cur = docTelemetryAgg.get(key) || {
+          type: 'doc_telemetry',
+          docId: key,
+          totalScreentimeSec: 0,
+          views: 0,
+          likes: 0,
+          shares: 0,
+          downloads: 0
+        };
+        cur.totalScreentimeSec += Number(p.totalScreentimeSec || 0);
+        cur.views += Number(p.views || 0);
+        cur.likes += Number(p.likes || 0);
+        cur.shares += Number(p.shares || 0);
+        cur.downloads += Number(p.downloads || 0);
+        docTelemetryAgg.set(key, cur);
+      } else if (t === 'ad_aggregate_event' && p.adId) {
+        const key = String(p.adId);
+        const cur = adAggregateMap.get(key) || {
+          type: 'ad_aggregate_event',
+          adId: key,
+          impressionsDelta: 0,
+          hoversDelta: 0,
+          clicksDelta: 0,
+          visitsDelta: 0,
+          screentimeDeltaSec: 0
+        };
+        cur.impressionsDelta += Number(p.impressionsDelta || 0);
+        cur.hoversDelta += Number(p.hoversDelta || 0);
+        cur.clicksDelta += Number(p.clicksDelta || 0);
+        cur.visitsDelta += Number(p.visitsDelta || 0);
+        cur.screentimeDeltaSec += Number(p.screentimeDeltaSec || 0);
+        adAggregateMap.set(key, cur);
+      } else if (t === 'policy_coin_deduction') {
+        const key = `${p.uid || p.guestId || 'anon'}::${p.contributorUid || ''}::${p.isMilestoneSplit ? 'ms' : 'std'}`;
+        const cur = policyCoinAgg.get(key) || {
+          type: 'policy_coin_deduction',
+          uid: p.uid || null,
+          guestId: p.guestId || null,
+          contributorUid: p.contributorUid || '',
+          isMilestoneSplit: Boolean(p.isMilestoneSplit),
+          amount: 0,
+          reason: p.reason || 'Platform Policy Deduction',
+          page: p.page || ''
+        };
+        cur.amount += Number(p.amount || 0);
+        policyCoinAgg.set(key, cur);
       } else {
         out.push({ type: t, ...p, istDate: day, createdAtMs: rec.createdAtMs });
       }
@@ -376,7 +427,10 @@
       websiteTelemetryAgg,
       deviceLogLatest,
       adV2EventsDedup,
-      utmProductAgg
+      utmProductAgg,
+      docTelemetryAgg,
+      adAggregateMap,
+      policyCoinAgg
     ].forEach((m) => {
       m.forEach((val) => out.push(val));
     });
@@ -565,7 +619,24 @@
     };
   }
 
-  // Initialize on boot + visibility wakeups
+  async function syncTelemetry(opts = {}) {
+    // Immediate bulk telemetry flush (15-min interval, visibilitychange hidden, or manual call)
+    return flushDueAnalytics(true);
+  }
+
+  function enqueueTelemetry(docId, fields = {}) {
+    if (!docId) return Promise.resolve(false);
+    return enqueue('doc_telemetry', {
+      docId: String(docId),
+      totalScreentimeSec: Number(fields.totalScreentimeSec || 0),
+      views: Number(fields.views || 0),
+      likes: Number(fields.likes || 0),
+      shares: Number(fields.shares || 0),
+      downloads: Number(fields.downloads || 0)
+    });
+  }
+
+  // Initialize on boot + 15-minute active-tab interval + visibilitychange hidden flush
   if (typeof window !== 'undefined') {
     const bootSync = () => {
       flushDueAnalytics(false).catch(() => {});
@@ -576,8 +647,15 @@
     } else {
       setTimeout(bootSync, 500);
     }
-    document.addEventListener('visibilitychange', () => {
+    setInterval(() => {
       if (document.visibilityState === 'visible') {
+        syncTelemetry().catch(() => {});
+      }
+    }, 15 * 60 * 1000);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') {
+        syncTelemetry({ useBeacon: true }).catch(() => {});
+      } else if (document.visibilityState === 'visible') {
         flushDueAnalytics(false).catch(() => {});
         scheduleNextEightPmCheck();
       }
@@ -590,6 +668,8 @@
     getScheduledCutoffMs,
     coalesceRecords,
     enqueue,
+    enqueueTelemetry,
+    syncTelemetry,
     getAllPending,
     flushDueAnalytics,
     getCached,

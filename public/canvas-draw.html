@@ -263,9 +263,9 @@
   <div id="authBarrierOverlay" class="cd-auth-barrier">
     <div class="cd-auth-card">
       <i class="ri-shield-user-fill" style="font-size:2.4rem; color:var(--accent);"></i>
-      <h2 style="margin:0.6rem 0; font-family:'Outfit',sans-serif;">Contributor Login Required</h2>
+      <h2 style="margin:0.6rem 0; font-family:'Outfit',sans-serif;">Minimum 1,000 DPGCoins or Login Required</h2>
       <p style="color:var(--muted); font-size:0.9rem; margin-bottom:1.25rem;">
-        Canvas Draw Studio is restricted to signed-in DPGNotes contributors. Please log in to draw, import, and export GHTML diagrams.
+        Guests need at least <strong style="color:var(--warn);">1,000 DPGCoins</strong> to use Canvas Draw Studio (or sign in as a Verified Contributor).
       </p>
       <a href="/auth-layer.html?go-to=/canvas-draw.html" class="cd-btn cd-btn-primary">
         <i class="ri-login-box-line"></i> Sign In to Continue
@@ -276,13 +276,13 @@
   <div id="copyCoinsModal" class="cd-auth-barrier" style="display:none;">
     <div class="cd-auth-card">
       <i class="ri-copper-coin-fill" style="font-size:2.4rem; color:var(--warn);"></i>
-      <h2 style="margin:0.6rem 0; font-family:'Outfit',sans-serif;">Confirm GHTML Code Export</h2>
-      <p style="color:var(--muted); font-size:0.9rem; margin-bottom:1.25rem;">
-        Copying / Exporting GHTML Code will deduct <strong style="color:var(--warn);">50 DPGCoins</strong> from your Contributor Vault. Do you want to proceed?
+      <h2 id="coinsModalTitle" style="margin:0.6rem 0; font-family:'Outfit',sans-serif;">Confirm GHTML Action</h2>
+      <p id="coinsModalDesc" style="color:var(--muted); font-size:0.9rem; margin-bottom:1.25rem;">
+        Proceeding will deduct <strong id="coinsModalAmt" style="color:var(--warn);">50 DPGCoins</strong> from your Vault. Do you want to proceed?
       </p>
       <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
         <button type="button" class="cd-btn" id="btnCancelCopyCoins">Cancel</button>
-        <button type="button" class="cd-btn cd-btn-success" id="btnConfirmCopyCoins"><i class="ri-check-line"></i> Confirm &amp; Copy (-50 DPGCoins)</button>
+        <button type="button" class="cd-btn cd-btn-success" id="btnConfirmCopyCoins"><i class="ri-check-line"></i> Confirm &amp; Proceed</button>
       </div>
     </div>
   </div>
@@ -449,6 +449,18 @@
 
     <!-- CENTER: Interactive Paint Canvas + Live Engine Preview -->
     <section class="cd-panel">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; background:rgba(15,23,42,0.55); border:1px solid var(--border); border-radius:9px; padding:6px 10px;">
+        <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+          <span style="font-size:0.72rem; color:var(--accent); font-weight:700;"><i class="ri-book-2-line"></i> Workbook:</span>
+          <select id="workbookSelect" class="cd-select" style="width:140px; padding:4px 7px;"></select>
+          <button type="button" class="cd-btn" id="btnNewWorkbook" style="padding:4px 8px; font-size:0.72rem;" title="Create Workbook"><i class="ri-add-line"></i> Workbook</button>
+          <span style="font-size:0.72rem; color:#34d399; font-weight:700; margin-left:4px;"><i class="ri-file-list-3-line"></i> Sheet:</span>
+          <select id="sheetSelect" class="cd-select" style="width:130px; padding:4px 7px;"></select>
+          <button type="button" class="cd-btn" id="btnNewSheet" style="padding:4px 8px; font-size:0.72rem;" title="Add Canvas Sheet"><i class="ri-add-line"></i> Sheet</button>
+        </div>
+        <span id="wbAutoSaveStatus" style="font-size:0.7rem; color:var(--muted);">IndexedDB Ready</span>
+      </div>
+
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
         <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
           <input type="text" id="diagTitle" class="cd-input" value="Custom GHTML Diagram" style="width:200px;" />
@@ -466,6 +478,18 @@
           <button type="button" class="cd-btn" id="btnAddSlide"><i class="ri-add-line"></i> Slide</button>
           <button type="button" class="cd-btn" id="btnClearSlide"><i class="ri-eraser-line"></i> Clear</button>
         </div>
+      </div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; background:rgba(15,23,42,0.55); border:1px solid var(--border); border-radius:9px; padding:6px 10px;">
+        <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+          <span style="font-size:0.72rem; color:var(--accent); font-weight:700;"><i class="ri-book-2-line"></i> Workbook:</span>
+          <select id="workbookSelect" class="cd-select" style="width:140px; padding:4px 7px;"></select>
+          <button type="button" class="cd-btn" id="btnNewWorkbook" style="padding:4px 8px; font-size:0.72rem;" title="Create Workbook"><i class="ri-add-line"></i> Workbook</button>
+          <span style="font-size:0.72rem; color:#34d399; font-weight:700; margin-left:4px;"><i class="ri-file-list-3-line"></i> Sheet:</span>
+          <select id="sheetSelect" class="cd-select" style="width:130px; padding:4px 7px;"></select>
+          <button type="button" class="cd-btn" id="btnNewSheet" style="padding:4px 8px; font-size:0.72rem;" title="Add Canvas Sheet"><i class="ri-add-line"></i> Sheet</button>
+        </div>
+        <span id="wbAutoSaveStatus" style="font-size:0.7rem; color:var(--muted);">IndexedDB Ready</span>
       </div>
 
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
@@ -517,15 +541,33 @@
       <div id="copyToast" style="display:none; font-size:0.75rem; color:var(--success); text-align:center; font-weight:600;">
         Copied! Paste into Assignment Solution, Practical Solution, or Quiz Generator.
       </div>
+
+      <div id="contributorPublishedPanel" style="display:none; margin-top:8px; border-top:1px solid var(--border); padding-top:8px;">
+        <h3 style="margin-bottom:6px;"><i class="ri-cloud-line"></i> My Published GHTML (Firestore)</h3>
+        <div style="display:flex; gap:6px; margin-bottom:6px;">
+          <button type="button" class="cd-btn" id="btnLoadPublishedDiagrams" style="flex:1; font-size:0.74rem;"><i class="ri-refresh-line"></i> Load My Diagrams</button>
+          <button type="button" class="cd-btn cd-btn-primary" id="btnPushPublishedDiagram" style="flex:1; font-size:0.74rem;" disabled><i class="ri-upload-cloud-2-line"></i> Push Update</button>
+        </div>
+        <select id="publishedDiagSelect" class="cd-select" style="margin-bottom:4px;"><option value="">Select published diagram...</option></select>
+        <div id="publishedSyncStatus" style="font-size:0.72rem; color:var(--muted);">Load your Assignment, Practical, or Quiz diagrams to edit &amp; push with version backup.</div>
+      </div>
     </aside>
   </main>
 
   <script>
     (function () {
       const uid = localStorage.getItem('dpgActiveUserUid');
-      if (!uid) {
+      const isContribUser = Boolean(uid);
+      const guestBal = (window.DPGCoinsPolicy && typeof window.DPGCoinsPolicy.getBalance === 'function')
+        ? window.DPGCoinsPolicy.getBalance()
+        : (Number(localStorage.getItem('dpg_user_coins_balance')) || 0);
+      if (!isContribUser && guestBal < 1000) {
         const barrier = document.getElementById('authBarrierOverlay');
         if (barrier) barrier.style.display = 'flex';
+      }
+      if (isContribUser) {
+        const pubPanel = document.getElementById('contributorPublishedPanel');
+        if (pubPanel) pubPanel.style.display = 'block';
       }
 
       const slides = [
@@ -704,6 +746,7 @@
         const full = `<dpg-diagram id="${diagramMeta.id.replace(/"/g, '&quot;')}" title="${title.replace(/"/g, '&quot;')}" bg="${bgVal}" direction="${dir}"${gapAttr}${modeAttr}${tokenAttr}>\n${inner}\n</dpg-diagram>`;
         codeBox.value = full;
         renderLiveEnginePreview(full);
+        if (typeof scheduleSheetAutoSave === 'function') scheduleSheetAutoSave();
       }
 
       function renderLiveEnginePreview(markup) {
@@ -1497,7 +1540,7 @@
         refreshAll();
       });
 
-      document.getElementById('btnImportCode').addEventListener('click', () => {
+      function executeImportFromCodeBox() {
         const raw = codeBox.value.trim();
         if (!raw || !window.DPGDiagramEngine) return;
         pushUndo();
@@ -1571,6 +1614,11 @@
         syncPropsPanel();
         fitViewToNodes();
         refreshAll();
+      }
+
+      document.getElementById('btnImportCode').addEventListener('click', () => {
+        if (!codeBox.value.trim()) return;
+        openCoinsConfirmModal('import');
       });
 
       // Sync initial DPGCoins pill & start 15-minute incremental stay deduction (-60, -120, -180...)
@@ -1657,14 +1705,30 @@ ${ghtmlCode}
         showCopyToast('Exported dpg-diagram-export.html!');
       }
 
-      document.getElementById('btnCopyCode').addEventListener('click', () => {
-        pendingExportAction = 'copy';
+      // Import / Copy / Export GHTML Code (Contributor: 50 DPGCoins, Guest: 150 DPGCoins, ONLY after confirms)
+      const copyCoinsModal = document.getElementById('copyCoinsModal');
+      let pendingExportAction = 'copy';
+
+      function getCanvasActionCost() {
+        return isContribUser ? 50 : 150;
+      }
+
+      function openCoinsConfirmModal(actionType) {
+        pendingExportAction = actionType;
+        const cost = getCanvasActionCost();
+        const roleLabel = isContribUser ? 'Contributor' : 'Guest';
+        const actionLabel = actionType === 'export' ? 'Export .html' : actionType === 'import' ? 'Import GHTML' : 'Copy GHTML';
+        const titleEl = document.getElementById('coinsModalTitle');
+        const descEl = document.getElementById('coinsModalDesc');
+        const btnEl = document.getElementById('btnConfirmCopyCoins');
+        if (titleEl) titleEl.textContent = `Confirm ${actionLabel}`;
+        if (descEl) descEl.innerHTML = `${actionLabel} (${roleLabel}) will deduct <strong style="color:var(--warn);">${cost} DPGCoins</strong> from your Vault. Do you want to proceed?`;
+        if (btnEl) btnEl.innerHTML = `<i class="ri-check-line"></i> Confirm &amp; ${actionLabel} (-${cost} DPGCoins)`;
         if (copyCoinsModal) copyCoinsModal.style.display = 'flex';
-      });
-      document.getElementById('btnExportHtml')?.addEventListener('click', () => {
-        pendingExportAction = 'export';
-        if (copyCoinsModal) copyCoinsModal.style.display = 'flex';
-      });
+      }
+
+      document.getElementById('btnCopyCode').addEventListener('click', () => openCoinsConfirmModal('copy'));
+      document.getElementById('btnExportHtml')?.addEventListener('click', () => openCoinsConfirmModal('export'));
       document.getElementById('btnCancelCopyCoins').addEventListener('click', () => {
         if (copyCoinsModal) copyCoinsModal.style.display = 'none';
       });
@@ -1672,19 +1736,273 @@ ${ghtmlCode}
         if (copyCoinsModal) copyCoinsModal.style.display = 'none';
         const ghtmlCode = codeBox.value || '';
         const actionType = pendingExportAction;
+        const cost = getCanvasActionCost();
         if (actionType === 'export') {
           exportStandaloneHtml(ghtmlCode);
+        } else if (actionType === 'import') {
+          executeImportFromCodeBox();
         } else {
           copyTextSynchronously(ghtmlCode);
         }
         if (window.DPGCoinsPolicy && typeof window.DPGCoinsPolicy.deductPolicyCoins === 'function') {
-          await window.DPGCoinsPolicy.deductPolicyCoins(50, 'Canvas Draw Studio: Copy / Export GHTML Code (-50 DPGCoins)', {
+          await window.DPGCoinsPolicy.deductPolicyCoins(cost, `Canvas Draw Studio: ${actionType.toUpperCase()} GHTML (-${cost} DPGCoins)`, {
             service: 'canvas-draw-export',
-            action: actionType === 'export' ? 'export_html' : 'copy_ghtml'
+            action: actionType,
+            viewerRole: isContribUser ? 'contributor' : 'guest'
           });
           if (typeof window.DPGCoinsPolicy.showPolicyToast === 'function') {
-            window.DPGCoinsPolicy.showPolicyToast('🪙 -50 DPGCoins deducted for GHTML Code Export', '#f59e0b');
+            window.DPGCoinsPolicy.showPolicyToast(`🪙 -${cost} DPGCoins deducted for ${actionType.toUpperCase()}`, '#f59e0b');
           }
+        }
+      });
+
+      // Local IndexedDB Workbooks & Canvas Sheets (Auto-Saved)
+      const WB_DB = 'dpg_canvas_workbooks_db';
+      let wbDb = null;
+      let activeWorkbookId = localStorage.getItem('dpg_active_wb_id') || 'wb_default';
+      let activeSheetId = localStorage.getItem('dpg_active_sheet_id') || 'sh_default';
+      let sheetSaveTimer = null;
+
+      function openWorkbookDb() {
+        return new Promise((resolve) => {
+          if (wbDb) return resolve(wbDb);
+          if (!window.indexedDB) return resolve(null);
+          const req = indexedDB.open(WB_DB, 1);
+          req.onupgradeneeded = (ev) => {
+            const db = ev.target.result;
+            if (!db.objectStoreNames.contains('workbooks')) db.createObjectStore('workbooks', { keyPath: 'id' });
+            if (!db.objectStoreNames.contains('sheets')) db.createObjectStore('sheets', { keyPath: 'id' });
+          };
+          req.onsuccess = (ev) => { wbDb = ev.target.result; resolve(wbDb); };
+          req.onerror = () => resolve(null);
+        });
+      }
+
+      async function wbGetAll(storeName) {
+        const db = await openWorkbookDb();
+        if (!db) return [];
+        return new Promise((resolve) => {
+          const tx = db.transaction(storeName, 'readonly');
+          const req = tx.objectStore(storeName).getAll();
+          req.onsuccess = () => resolve(req.result || []);
+          req.onerror = () => resolve([]);
+        });
+      }
+
+      async function wbPut(storeName, item) {
+        const db = await openWorkbookDb();
+        if (!db) return false;
+        return new Promise((resolve) => {
+          const tx = db.transaction(storeName, 'readwrite');
+          tx.objectStore(storeName).put(item);
+          tx.oncomplete = () => resolve(true);
+          tx.onerror = () => resolve(false);
+        });
+      }
+
+      async function saveActiveSheetNow() {
+        const sheets = await wbGetAll('sheets');
+        const cur = sheets.find((s) => s.id === activeSheetId) || {
+          id: activeSheetId,
+          workbookId: activeWorkbookId,
+          name: 'Sheet 1',
+          description: 'Default canvas sheet'
+        };
+        cur.slides = JSON.parse(JSON.stringify(slides));
+        cur.diagramMeta = { ...diagramMeta };
+        cur.diagTitle = document.getElementById('diagTitle').value;
+        cur.diagMode = document.getElementById('diagMode').value;
+        cur.diagDir = document.getElementById('diagDir').value;
+        cur.updatedAt = Date.now();
+        await wbPut('sheets', cur);
+        const st = document.getElementById('wbAutoSaveStatus');
+        if (st) st.textContent = 'Saved locally';
+      }
+
+      function scheduleSheetAutoSave() {
+        clearTimeout(sheetSaveTimer);
+        sheetSaveTimer = setTimeout(() => { saveActiveSheetNow().catch(() => {}); }, 350);
+      }
+
+      async function syncWorkbookSelectors(loadSheetIntoCanvas = false) {
+        let wbs = await wbGetAll('workbooks');
+        if (!wbs.length) {
+          await wbPut('workbooks', { id: 'wb_default', title: 'My First Workbook', description: 'Default GHTML workspace', createdAt: Date.now() });
+          wbs = await wbGetAll('workbooks');
+        }
+        if (!wbs.some((w) => w.id === activeWorkbookId)) activeWorkbookId = wbs[0].id;
+        localStorage.setItem('dpg_active_wb_id', activeWorkbookId);
+
+        let allSheets = await wbGetAll('sheets');
+        let wbSheets = allSheets.filter((s) => s.workbookId === activeWorkbookId);
+        if (!wbSheets.length) {
+          await wbPut('sheets', { id: `sh_${Date.now().toString(36)}`, workbookId: activeWorkbookId, name: 'Sheet 1', description: 'Primary sheet', slides: JSON.parse(JSON.stringify(slides)), diagramMeta: { ...diagramMeta }, updatedAt: Date.now() });
+          allSheets = await wbGetAll('sheets');
+          wbSheets = allSheets.filter((s) => s.workbookId === activeWorkbookId);
+        }
+        if (!wbSheets.some((s) => s.id === activeSheetId)) activeSheetId = wbSheets[0].id;
+        localStorage.setItem('dpg_active_sheet_id', activeSheetId);
+
+        const wbSel = document.getElementById('workbookSelect');
+        const shSel = document.getElementById('sheetSelect');
+        if (wbSel) {
+          wbSel.innerHTML = wbs.map((w) => `<option value="${w.id}">${w.title}</option>`).join('');
+          wbSel.value = activeWorkbookId;
+        }
+        if (shSel) {
+          shSel.innerHTML = wbSheets.map((s) => `<option value="${s.id}">${s.name}</option>`).join('');
+          shSel.value = activeSheetId;
+        }
+        if (loadSheetIntoCanvas) {
+          const activeSh = wbSheets.find((s) => s.id === activeSheetId);
+          if (activeSh && Array.isArray(activeSh.slides) && activeSh.slides.length) {
+            slides.length = 0;
+            activeSh.slides.forEach((sl) => slides.push(sl));
+            if (activeSh.diagramMeta) diagramMeta = { ...activeSh.diagramMeta };
+            if (activeSh.diagTitle) document.getElementById('diagTitle').value = activeSh.diagTitle;
+            if (activeSh.diagMode) document.getElementById('diagMode').value = activeSh.diagMode;
+            if (activeSh.diagDir) document.getElementById('diagDir').value = activeSh.diagDir;
+            activeSlideIdx = 0;
+            selectedNodeId = getSlide().nodes[0]?.elementId || null;
+            syncSlideDropdown();
+            syncPropsPanel();
+            fitViewToNodes();
+            drawEditorCanvas();
+            generateGhtmlCode();
+          }
+        }
+      }
+
+      document.getElementById('workbookSelect')?.addEventListener('change', async (e) => {
+        activeWorkbookId = e.target.value;
+        await syncWorkbookSelectors(true);
+      });
+      document.getElementById('sheetSelect')?.addEventListener('change', async (e) => {
+        activeSheetId = e.target.value;
+        await syncWorkbookSelectors(true);
+      });
+      document.getElementById('btnNewWorkbook')?.addEventListener('click', async () => {
+        const title = prompt('Workbook Title * (Required):');
+        if (!title || !title.trim()) return;
+        const description = prompt('Workbook Description (Optional):') || '';
+        const newWbId = `wb_${Date.now().toString(36)}`;
+        await wbPut('workbooks', { id: newWbId, title: title.trim(), description: description.trim(), createdAt: Date.now() });
+        const newShId = `sh_${Date.now().toString(36)}`;
+        await wbPut('sheets', { id: newShId, workbookId: newWbId, name: 'Sheet 1', description: 'Initial sheet', slides: [{ title: 'Slide 1', nodes: [{ elementId: 'blk_a', shape: 'Oval', label: 'Core Concept', sublabel: '', bg: '#93b9e6', color: '#0f172a', x: 180, y: 220, lineStyle: 'solid', img: '', audio: '', video: '' }], edges: [] }], diagramMeta: { id: '', bg: '#f4efe0', gap: null, actionTokenId: '' }, updatedAt: Date.now() });
+        activeWorkbookId = newWbId;
+        activeSheetId = newShId;
+        await syncWorkbookSelectors(true);
+      });
+      document.getElementById('btnNewSheet')?.addEventListener('click', async () => {
+        const name = prompt('Canvas Sheet Name * (Required):');
+        if (!name || !name.trim()) return;
+        const description = prompt('Sheet Description (Optional):') || '';
+        const newShId = `sh_${Date.now().toString(36)}`;
+        await wbPut('sheets', { id: newShId, workbookId: activeWorkbookId, name: name.trim(), description: description.trim(), slides: [{ title: 'Slide 1', nodes: [{ elementId: 'blk_a', shape: 'Oval', label: name.trim(), sublabel: '', bg: '#93b9e6', color: '#0f172a', x: 220, y: 220, lineStyle: 'solid', img: '', audio: '', video: '' }], edges: [] }], diagramMeta: { id: '', bg: '#f4efe0', gap: null, actionTokenId: '' }, updatedAt: Date.now() });
+        activeSheetId = newShId;
+        await syncWorkbookSelectors(true);
+      });
+      syncWorkbookSelectors(true).catch(() => {});
+
+      // Contributor Published GHTML Sync (Assignment, Practical, Quizzes) with Version Backup
+      let publishedDiagramItems = [];
+      async function getFirestoreSdk() {
+        const [{ initializeApp, getApps }, fsMod] = await Promise.all([
+          import('https://www.gstatic.com/firebasejs/12.13.0/firebase-app.js'),
+          import('https://www.gstatic.com/firebasejs/12.13.0/firebase-firestore.js')
+        ]);
+        const app = getApps().find((a) => a.name === 'dpgnotes') || initializeApp({
+          apiKey: "AIzaSyClhxuoGf7ELHD0srUBUPyQM6_CvYNafIE",
+          authDomain: "dpgnotes.firebaseapp.com",
+          projectId: "dpgnotes",
+          storageBucket: "dpgnotes.firebasestorage.app",
+          messagingSenderId: "910494426039",
+          appId: "1:910494426039:web:adeae5315caaf846c43e32"
+        }, 'dpgnotes');
+        return { db: fsMod.getFirestore(app), ...fsMod };
+      }
+
+      document.getElementById('btnLoadPublishedDiagrams')?.addEventListener('click', async () => {
+        if (!uid) return;
+        const st = document.getElementById('publishedSyncStatus');
+        const sel = document.getElementById('publishedDiagSelect');
+        if (st) st.textContent = 'Loading published diagrams from Firestore...';
+        try {
+          const { db, collection, getDocs } = await getFirestoreSdk();
+          publishedDiagramItems = [];
+          const sources = [
+            { kind: 'assignment', colRef: collection(db, 'assignment_solutions', uid, 'solutions') },
+            { kind: 'practical', colRef: collection(db, 'practical_solutions', uid, 'solutions') },
+            { kind: 'quiz', colRef: collection(db, 'contributors', uid, 'quizzes') }
+          ];
+          for (const src of sources) {
+            const snap = await getDocs(src.colRef);
+            snap.forEach((docSnap) => {
+              const d = docSnap.data() || {};
+              const jsonStr = JSON.stringify(d);
+              const matches = jsonStr.match(/<\s*(?:dpg-diagram|block-diagram|dpg-mindmap)\b[^>]*>[\s\S]*?<\s*\/\s*(?:dpg-diagram|block-diagram|dpg-mindmap)\s*>/gi) || [];
+              matches.forEach((rawTag, mIdx) => {
+                const unescaped = rawTag.replace(/\\"/g, '"').replace(/\\n/g, '\n');
+                publishedDiagramItems.push({
+                  kind: src.kind,
+                  docId: docSnap.id,
+                  docTitle: d.title || docSnap.id,
+                  oldMarkup: unescaped,
+                  rawData: d,
+                  idx: mIdx
+                });
+              });
+            });
+          }
+          if (sel) {
+            sel.innerHTML = `<option value="">Select published diagram (${publishedDiagramItems.length})...</option>` +
+              publishedDiagramItems.map((it, i) => `<option value="${i}">[${it.kind.toUpperCase()}] ${it.docTitle} (#${it.idx + 1})</option>`).join('');
+          }
+          if (st) st.textContent = `Loaded ${publishedDiagramItems.length} published diagram(s).`;
+        } catch (err) {
+          if (st) st.textContent = `Load notice: ${err.message}`;
+        }
+      });
+
+      document.getElementById('publishedDiagSelect')?.addEventListener('change', (e) => {
+        const idx = Number(e.target.value);
+        const item = publishedDiagramItems[idx];
+        const pushBtn = document.getElementById('btnPushPublishedDiagram');
+        if (!item) { if (pushBtn) pushBtn.disabled = true; return; }
+        codeBox.value = item.oldMarkup;
+        executeImportFromCodeBox();
+        if (pushBtn) pushBtn.disabled = false;
+      });
+
+      document.getElementById('btnPushPublishedDiagram')?.addEventListener('click', async () => {
+        if (!uid) return;
+        const idx = Number(document.getElementById('publishedDiagSelect')?.value);
+        const item = publishedDiagramItems[idx];
+        const st = document.getElementById('publishedSyncStatus');
+        if (!item) return;
+        if (st) st.textContent = 'Backing up previous version & pushing update to Firestore...';
+        try {
+          const { db, doc, updateDoc, arrayUnion } = await getFirestoreSdk();
+          const newMarkup = codeBox.value.trim();
+          const colPath = item.kind === 'assignment'
+            ? ['assignment_solutions', uid, 'solutions', item.docId]
+            : item.kind === 'practical'
+              ? ['practical_solutions', uid, 'solutions', item.docId]
+              : ['contributors', uid, 'quizzes', item.docId];
+          const ref = doc(db, ...colPath);
+          const replacedJson = JSON.stringify(item.rawData).replace(JSON.stringify(item.oldMarkup).slice(1, -1), JSON.stringify(newMarkup).slice(1, -1));
+          const updatedPayload = JSON.parse(replacedJson);
+          delete updatedPayload.previousVersions;
+          await updateDoc(ref, {
+            ...updatedPayload,
+            previousVersions: arrayUnion({ savedAt: new Date().toISOString(), oldMarkup: item.oldMarkup }),
+            updatedAt: new Date().toISOString()
+          });
+          item.oldMarkup = newMarkup;
+          item.rawData = updatedPayload;
+          if (st) st.textContent = `Updated ${item.kind} (${item.docTitle}) with version backup & preserved action-token-ids!`;
+        } catch (err) {
+          if (st) st.textContent = `Push error: ${err.message}`;
         }
       });
 

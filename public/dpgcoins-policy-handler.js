@@ -491,6 +491,23 @@
     const oldBal = getBalance();
     const newBal = setBalance(oldBal - deductAmt);
 
+    // Record structured policy / milestone / utility deduction in IndexedDB telemetry buffer
+    try {
+      if (window.DPGAnalyticsSync && typeof window.DPGAnalyticsSync.enqueue === "function") {
+        window.DPGAnalyticsSync.enqueue("policy_coin_deduction", {
+          uid: uid || null,
+          guestId: uid ? null : guestId,
+          amount: deductAmt,
+          reason: reason || "DPGNotes Platform Policy Deduction",
+          page: window.location.pathname || "/",
+          isMilestoneSplit: Boolean(meta && meta.isMilestoneSplit),
+          contributorUid: (meta && meta.contributorUid) ? String(meta.contributorUid) : "",
+          contributorShare: (meta && meta.isMilestoneSplit) ? Math.ceil(deductAmt / 2) : 0,
+          adminShare: (meta && meta.isMilestoneSplit) ? Math.ceil(deductAmt / 2) : deductAmt
+        });
+      }
+    } catch (_) {}
+
     try {
       const res = await fetch(`${getApiBase()}/api/coins/policy-deduct`, {
         method: "POST",
