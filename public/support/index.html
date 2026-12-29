@@ -5,6 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Community Support &amp; Query Cards | DPGNotes</title>
   <meta name="description" content="Browse DPGNotes community support tickets, answer questions, upvote helpful solutions, or open a new support ticket." />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" id="canonicalTag" href="https://dpgnotes.web.app/support/index.html" />
+  <script type="application/ld+json" id="dynamicSupportJsonLd">
+    {
+      "@context": "https://schema.org",
+      "@type": "CollectionPage",
+      "name": "DPGNotes Community Support & Query Cards",
+      "url": "https://dpgnotes.web.app/support/index.html"
+    }
+  </script>
   <link rel="icon" type="image/png" href="/ANH.png" />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
   <link href="https://cdn.jsdelivr.net/npm/remixicon@4.2.0/fonts/remixicon.css" rel="stylesheet" />
@@ -130,6 +140,63 @@
       });
     }
 
+    function updateHeadJsonLd(schemaObj, pageTitle, pageDesc, canonicalUrl) {
+      const ldEl = document.getElementById('dynamicSupportJsonLd');
+      if (ldEl) ldEl.textContent = JSON.stringify(schemaObj);
+      if (pageTitle) document.title = pageTitle;
+      const metaDesc = document.querySelector('meta[name="description"]');
+      if (metaDesc && pageDesc) metaDesc.setAttribute('content', pageDesc);
+      const canEl = document.getElementById('canonicalTag');
+      if (canEl && canonicalUrl) canEl.setAttribute('href', canonicalUrl);
+    }
+
+    function injectListJsonLd(tickets) {
+      updateHeadJsonLd({
+        '@context': 'https://schema.org',
+        '@type': 'CollectionPage',
+        'name': 'DPGNotes Community Support & Query Cards',
+        'url': 'https://dpgnotes.web.app/support/index.html',
+        'mainEntity': {
+          '@type': 'ItemList',
+          'numberOfItems': tickets.length,
+          'itemListElement': tickets.slice(0, 50).map((t, idx) => ({
+            '@type': 'ListItem',
+            'position': idx + 1,
+            'name': t.title || 'Support Query',
+            'url': `https://dpgnotes.web.app/support/index.html?query-card-id=${encodeURIComponent(t.id)}`
+          }))
+        }
+      }, 'Community Support & Query Cards | DPGNotes', 'Browse DPGNotes community support tickets, answer questions, upvote helpful solutions, or open a new support ticket.', 'https://dpgnotes.web.app/support/index.html');
+    }
+
+    function injectDetailJsonLd(ticket) {
+      const url = `https://dpgnotes.web.app/support/index.html?query-card-id=${encodeURIComponent(ticket.id)}`;
+      const plainText = String(ticket.rawDescription || ticket.descriptionHtml || '').replace(/<[^>]*>/g, '').slice(0, 300);
+      const answers = Array.isArray(ticket.answers) ? ticket.answers : [];
+      updateHeadJsonLd({
+        '@context': 'https://schema.org',
+        '@type': 'QAPage',
+        'mainEntity': {
+          '@type': 'Question',
+          'name': ticket.title || 'Support Query',
+          'text': plainText || ticket.title || '',
+          'answerCount': answers.length,
+          'upvoteCount': ticket.likes || 0,
+          'dateCreated': ticket.createdAtMs ? new Date(ticket.createdAtMs).toISOString() : new Date().toISOString(),
+          'author': {
+            '@type': 'Person',
+            'name': ticket.creatorType === 'contributor' ? (ticket.name || 'Verified Contributor') : (`Guest (${ticket.guestId || 'anon'})`)
+          },
+          'suggestedAnswer': answers.map(a => ({
+            '@type': 'Answer',
+            'text': String(a.body || '').slice(0, 500),
+            'dateCreated': a.createdAt ? new Date(a.createdAt).toISOString() : new Date().toISOString(),
+            'author': { '@type': 'Person', 'name': a.authorName || 'Community Member' }
+          }))
+        }
+      }, `${ticket.title || 'Support Ticket'} | DPGNotes Support`, plainText || ticket.title, url);
+    }
+
     async function openTicketDetail(ticketId) {
       let ticket = allTickets.find(t => t.id === ticketId);
       if (!ticket) {
@@ -146,6 +213,7 @@
       if (window.DPGAnalyticsSync && typeof window.DPGAnalyticsSync.enqueue === 'function') {
         window.DPGAnalyticsSync.enqueue('ticket_analytics', { ticketId: ticket.id, viewsDelta: 1 });
       }
+      injectDetailJsonLd(ticket);
 
       document.getElementById('listView').style.display = 'none';
       document.getElementById('detailView').style.display = 'block';
@@ -245,6 +313,7 @@
       url.searchParams.delete('id');
       url.searchParams.delete('ticketId');
       window.history.replaceState({}, '', url.toString());
+      injectListJsonLd(allTickets);
     });
 
     document.getElementById('searchTickets').addEventListener('input', renderList);
@@ -266,6 +335,7 @@
         catSel.appendChild(opt);
       });
       renderList();
+      injectListJsonLd(allTickets);
       const params = new URLSearchParams(window.location.search);
       const qcid = params.get('query-card-id') || params.get('qcid') || params.get('id') || params.get('ticketId');
       if (qcid) openTicketDetail(qcid);
