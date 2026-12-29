@@ -10,6 +10,7 @@
   <link href="https://cdn.jsdelivr.net/npm/remixicon@4.2.0/fonts/remixicon.css" rel="stylesheet" />
   <link rel="stylesheet" href="/auth-component.css" />
   <script src="/config.js"></script>
+  <script src="/custom-dialogs.js"></script>
   <script src="/dpgcoins-policy-handler.js?v=1.0.1"></script>
   <script src="/dpg-diagram-engine.js?v=1.0.2"></script>
   <script type="module" src="/auth-component.js"></script>
@@ -1875,21 +1876,21 @@ ${ghtmlCode}
         await syncWorkbookSelectors(true);
       });
       document.getElementById('btnNewWorkbook')?.addEventListener('click', async () => {
-        const title = prompt('Workbook Title * (Required):');
+        const title = await (window.customPrompt ? window.customPrompt('Workbook Title * (Required):') : Promise.resolve(prompt('Workbook Title * (Required):')));
         if (!title || !title.trim()) return;
-        const description = prompt('Workbook Description (Optional):') || '';
+        const description = (await (window.customPrompt ? window.customPrompt('Workbook Description (Optional):') : Promise.resolve(prompt('Workbook Description (Optional):')))) || '';
         const newWbId = `wb_${Date.now().toString(36)}`;
         await wbPut('workbooks', { id: newWbId, title: title.trim(), description: description.trim(), createdAt: Date.now() });
         const newShId = `sh_${Date.now().toString(36)}`;
-        await wbPut('sheets', { id: newShId, workbookId: newWbId, name: 'Sheet 1', description: 'Initial sheet', slides: [{ title: 'Slide 1', nodes: [{ elementId: 'blk_a', shape: 'Oval', label: 'Core Concept', sublabel: '', bg: '#93b9e6', color: '#0f172a', x: 180, y: 220, lineStyle: 'solid', img: '', audio: '', video: '' }], edges: [] }], diagramMeta: { id: '', bg: '#f4efe0', gap: null, actionTokenId: '' }, updatedAt: Date.now() });
+        await wbPut('sheets', { id: newShId, workbookId: newWbId, name: 'Sheet 1', description: 'Initial sheet', slides: [{ title: 'Slide 1', nodes: [{ elementId: 'blk_a', shape: 'Oval', label: 'Core Concept', sublabel: '', bg: '#93b9e6', color: '#0f172a', x: 180, y: 220, hasExplicitCoords: true, lineStyle: 'solid', img: '', audio: '', video: '' }], edges: [] }], diagramMeta: { id: '', bg: '#f4efe0', gap: null, actionTokenId: '' }, updatedAt: Date.now() });
         activeWorkbookId = newWbId;
         activeSheetId = newShId;
         await syncWorkbookSelectors(true);
       });
       document.getElementById('btnNewSheet')?.addEventListener('click', async () => {
-        const name = prompt('Canvas Sheet Name * (Required):');
+        const name = await (window.customPrompt ? window.customPrompt('Canvas Sheet Name * (Required):') : Promise.resolve(prompt('Canvas Sheet Name * (Required):')));
         if (!name || !name.trim()) return;
-        const description = prompt('Sheet Description (Optional):') || '';
+        const description = (await (window.customPrompt ? window.customPrompt('Sheet Description (Optional):') : Promise.resolve(prompt('Sheet Description (Optional):')))) || '';
         const newShId = `sh_${Date.now().toString(36)}`;
         await wbPut('sheets', { id: newShId, workbookId: activeWorkbookId, name: name.trim(), description: description.trim(), slides: [{ title: 'Slide 1', nodes: [{ elementId: 'blk_a', shape: 'Oval', label: name.trim(), sublabel: '', bg: '#93b9e6', color: '#0f172a', x: 220, y: 220, lineStyle: 'solid', img: '', audio: '', video: '' }], edges: [] }], diagramMeta: { id: '', bg: '#f4efe0', gap: null, actionTokenId: '' }, updatedAt: Date.now() });
         activeSheetId = newShId;

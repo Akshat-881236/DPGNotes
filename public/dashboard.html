@@ -2298,7 +2298,8 @@
                 `).join('');
                 tbody.querySelectorAll('[data-del-my-ticket]').forEach(btn => {
                   btn.addEventListener('click', async () => {
-                    if (!confirm('Delete this ticket?')) return;
+                    const ok = window.customConfirm ? await window.customConfirm('Delete this ticket?') : confirm('Delete this ticket?');
+                    if (!ok) return;
                     await deleteDoc(doc(db, 'support_tickets', btn.getAttribute('data-del-my-ticket')));
                     loadMyTickets();
                   });

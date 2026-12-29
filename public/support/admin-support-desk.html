@@ -9,6 +9,7 @@
   <link href="https://cdn.jsdelivr.net/npm/remixicon@4.2.0/fonts/remixicon.css" rel="stylesheet" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="/config.js"></script>
+  <script src="/custom-dialogs.js"></script>
   <script>
     (function () {
       const token = localStorage.getItem('adminToken');
@@ -81,6 +82,16 @@
         <tbody id="adminTicketsBody"><tr><td colspan="6">Loading tickets...</td></tr></tbody>
       </table>
     </section>
+
+    <section class="sp-card">
+      <h3 style="margin:0 0 12px; font-family:'Outfit',sans-serif;"><i class="ri-flag-2-fill" style="color:#f87171;"></i> Flagged Community Answers Moderation (&plusmn;10,000 DPGCoins)</h3>
+      <table>
+        <thead>
+          <tr><th>Ticket</th><th>Answer Author</th><th>Answer Excerpt</th><th>Flagged By &amp; Reason</th><th>Moderation Actions</th></tr>
+        </thead>
+        <tbody id="adminFlaggedAnswersBody"><tr><td colspan="5" style="color:var(--muted);">No flagged answers pending review.</td></tr></tbody>
+      </table>
+    </section>
   </main>
 
   <script type="module">
@@ -142,7 +153,8 @@
           const msg = t.creatorType === 'contributor'
             ? `Delete this Contributor ticket and deduct 6,500 DPGCoins from ${t.name || t.contributorUid}?`
             : 'Delete this Guest ticket (no coin deduction for Guest)?';
-          if (!confirm(msg)) return;
+          const ok = window.customConfirm ? await window.customConfirm(msg) : confirm(msg);
+          if (!ok) return;
           await deleteDoc(doc(db, 'support_tickets', id));
           if (t.creatorType === 'contributor' && t.contributorUid) {
             const uRef = doc(db, 'users', t.contributorUid);
@@ -194,6 +206,74 @@
         });
       }
       renderTable();
+      renderFlaggedAnswers();
+    }
+
+    async function applyPenaltyCoins(targetUid, targetGuestId, amount, source, reason) {
+      if (targetUid) {
+        const uRef = doc(db, 'users', targetUid);
+        await updateDoc(uRef, { dpgCoins: increment(-amount) }).catch(() => {});
+        await addDoc(collection(uRef, 'coins_transactions'), {
+          type: 'debit', amount, source, reason, timestamp: serverTimestamp()
+        }).catch(() => {});
+      } else if (targetGuestId) {
+        const gRef = doc(db, 'guests', targetGuestId);
+        await updateDoc(gRef, { dpgCoins: increment(-amount) }).catch(() => {});
+      }
+    }
+
+    function renderFlaggedAnswers() {
+      const tbody = document.getElementById('adminFlaggedAnswersBody');
+      if (!tbody) return;
+      const flaggedRows = [];
+      allTickets.forEach(t => {
+        (t.answers || []).forEach((a, idx) => {
+          if (a && a.flagged) flaggedRows.push({ ticket: t, ans: a, idx });
+        });
+      });
+      if (!flaggedRows.length) {
+        tbody.innerHTML = '<tr><td colspan="5" style="color:var(--muted);">No flagged answers pending review.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = flaggedRows.map((row, rIdx) => `
+        <tr>
+          <td><a href="/support/index.html?query-card-id=${encodeURIComponent(row.ticket.id)}" target="_blank" style="color:#38bdf8;">${esc(row.ticket.title)}</a></td>
+          <td>${esc(row.ans.authorName || 'Community Member')}</td>
+          <td style="max-width:260px;">${esc(String(row.ans.body || '').slice(0, 140))}</td>
+          <td><span style="color:#fde68a;">${esc(row.ans.flaggedBy || 'User')}</span><br/><span style="font-size:0.74rem;color:#94a3b8;">${esc(row.ans.flagReason || '')}</span></td>
+          <td style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button type="button" class="sp-btn sp-btn-danger" data-approve-ans-flag="${rIdx}">Approve Flag (-10k Author)</button>
+            <button type="button" class="sp-btn" data-dismiss-ans-flag="${rIdx}">Clear (-10k Flagger)</button>
+          </td>
+        </tr>
+      `).join('');
+
+      tbody.querySelectorAll('[data-approve-ans-flag]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const row = flaggedRows[Number(btn.getAttribute('data-approve-ans-flag'))];
+          if (!row) return;
+          const ok = await window.customConfirm(`Approve flag, delete this harmful answer, and fine ${row.ans.authorName || 'Author'} -10,000 DPGCoins?`);
+          if (!ok) return;
+          const nextAnswers = (row.ticket.answers || []).filter((_, i) => i !== row.idx);
+          await updateDoc(doc(db, 'support_tickets', row.ticket.id), { answers: nextAnswers });
+          await applyPenaltyCoins(row.ans.authorUid, row.ans.guestId || row.ans.actorKey, 10000, 'support_answer_harmful_penalty', `Admin approved harmful answer flag on ticket (${row.ticket.title}): -10,000 DPGCoins`);
+          await loadTickets();
+        });
+      });
+
+      tbody.querySelectorAll('[data-dismiss-ans-flag]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const row = flaggedRows[Number(btn.getAttribute('data-dismiss-ans-flag'))];
+          if (!row) return;
+          const ok = await window.customConfirm(`Answer is clear! Dismiss flag and fine unnecessary flagger (${row.ans.flaggedBy || 'Flagger'}) -10,000 DPGCoins?`);
+          if (!ok) return;
+          const nextAnswers = [...(row.ticket.answers || [])];
+          nextAnswers[row.idx] = { ...row.ans, flagged: false, flagStatus: 'cleared' };
+          await updateDoc(doc(db, 'support_tickets', row.ticket.id), { answers: nextAnswers });
+          await applyPenaltyCoins(row.ans.flaggedByUid, row.ans.flaggedBy, 10000, 'support_false_flag_penalty', `False/unnecessary flag penalty on ticket (${row.ticket.title}): -10,000 DPGCoins`);
+          await loadTickets();
+        });
+      });
     }
 
     document.getElementById('tabAllTickets').addEventListener('click', () => {
@@ -201,12 +281,148 @@
       document.getElementById('tabAllTickets').classList.add('active');
       document.getElementById('tabFlaggedTickets').classList.remove('active');
       renderTable();
+      renderFlaggedAnswers();
+    }
+
+    async function applyPenaltyCoins(targetUid, targetGuestId, amount, source, reason) {
+      if (targetUid) {
+        const uRef = doc(db, 'users', targetUid);
+        await updateDoc(uRef, { dpgCoins: increment(-amount) }).catch(() => {});
+        await addDoc(collection(uRef, 'coins_transactions'), {
+          type: 'debit', amount, source, reason, timestamp: serverTimestamp()
+        }).catch(() => {});
+      } else if (targetGuestId) {
+        const gRef = doc(db, 'guests', targetGuestId);
+        await updateDoc(gRef, { dpgCoins: increment(-amount) }).catch(() => {});
+      }
+    }
+
+    function renderFlaggedAnswers() {
+      const tbody = document.getElementById('adminFlaggedAnswersBody');
+      if (!tbody) return;
+      const flaggedRows = [];
+      allTickets.forEach(t => {
+        (t.answers || []).forEach((a, idx) => {
+          if (a && a.flagged) flaggedRows.push({ ticket: t, ans: a, idx });
+        });
+      });
+      if (!flaggedRows.length) {
+        tbody.innerHTML = '<tr><td colspan="5" style="color:var(--muted);">No flagged answers pending review.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = flaggedRows.map((row, rIdx) => `
+        <tr>
+          <td><a href="/support/index.html?query-card-id=${encodeURIComponent(row.ticket.id)}" target="_blank" style="color:#38bdf8;">${esc(row.ticket.title)}</a></td>
+          <td>${esc(row.ans.authorName || 'Community Member')}</td>
+          <td style="max-width:260px;">${esc(String(row.ans.body || '').slice(0, 140))}</td>
+          <td><span style="color:#fde68a;">${esc(row.ans.flaggedBy || 'User')}</span><br/><span style="font-size:0.74rem;color:#94a3b8;">${esc(row.ans.flagReason || '')}</span></td>
+          <td style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button type="button" class="sp-btn sp-btn-danger" data-approve-ans-flag="${rIdx}">Approve Flag (-10k Author)</button>
+            <button type="button" class="sp-btn" data-dismiss-ans-flag="${rIdx}">Clear (-10k Flagger)</button>
+          </td>
+        </tr>
+      `).join('');
+
+      tbody.querySelectorAll('[data-approve-ans-flag]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const row = flaggedRows[Number(btn.getAttribute('data-approve-ans-flag'))];
+          if (!row) return;
+          const ok = await window.customConfirm(`Approve flag, delete this harmful answer, and fine ${row.ans.authorName || 'Author'} -10,000 DPGCoins?`);
+          if (!ok) return;
+          const nextAnswers = (row.ticket.answers || []).filter((_, i) => i !== row.idx);
+          await updateDoc(doc(db, 'support_tickets', row.ticket.id), { answers: nextAnswers });
+          await applyPenaltyCoins(row.ans.authorUid, row.ans.guestId || row.ans.actorKey, 10000, 'support_answer_harmful_penalty', `Admin approved harmful answer flag on ticket (${row.ticket.title}): -10,000 DPGCoins`);
+          await loadTickets();
+        });
+      });
+
+      tbody.querySelectorAll('[data-dismiss-ans-flag]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const row = flaggedRows[Number(btn.getAttribute('data-dismiss-ans-flag'))];
+          if (!row) return;
+          const ok = await window.customConfirm(`Answer is clear! Dismiss flag and fine unnecessary flagger (${row.ans.flaggedBy || 'Flagger'}) -10,000 DPGCoins?`);
+          if (!ok) return;
+          const nextAnswers = [...(row.ticket.answers || [])];
+          nextAnswers[row.idx] = { ...row.ans, flagged: false, flagStatus: 'cleared' };
+          await updateDoc(doc(db, 'support_tickets', row.ticket.id), { answers: nextAnswers });
+          await applyPenaltyCoins(row.ans.flaggedByUid, row.ans.flaggedBy, 10000, 'support_false_flag_penalty', `False/unnecessary flag penalty on ticket (${row.ticket.title}): -10,000 DPGCoins`);
+          await loadTickets();
+        });
+      });
     });
     document.getElementById('tabFlaggedTickets').addEventListener('click', () => {
       filterFlaggedOnly = true;
       document.getElementById('tabFlaggedTickets').classList.add('active');
       document.getElementById('tabAllTickets').classList.remove('active');
       renderTable();
+      renderFlaggedAnswers();
+    }
+
+    async function applyPenaltyCoins(targetUid, targetGuestId, amount, source, reason) {
+      if (targetUid) {
+        const uRef = doc(db, 'users', targetUid);
+        await updateDoc(uRef, { dpgCoins: increment(-amount) }).catch(() => {});
+        await addDoc(collection(uRef, 'coins_transactions'), {
+          type: 'debit', amount, source, reason, timestamp: serverTimestamp()
+        }).catch(() => {});
+      } else if (targetGuestId) {
+        const gRef = doc(db, 'guests', targetGuestId);
+        await updateDoc(gRef, { dpgCoins: increment(-amount) }).catch(() => {});
+      }
+    }
+
+    function renderFlaggedAnswers() {
+      const tbody = document.getElementById('adminFlaggedAnswersBody');
+      if (!tbody) return;
+      const flaggedRows = [];
+      allTickets.forEach(t => {
+        (t.answers || []).forEach((a, idx) => {
+          if (a && a.flagged) flaggedRows.push({ ticket: t, ans: a, idx });
+        });
+      });
+      if (!flaggedRows.length) {
+        tbody.innerHTML = '<tr><td colspan="5" style="color:var(--muted);">No flagged answers pending review.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = flaggedRows.map((row, rIdx) => `
+        <tr>
+          <td><a href="/support/index.html?query-card-id=${encodeURIComponent(row.ticket.id)}" target="_blank" style="color:#38bdf8;">${esc(row.ticket.title)}</a></td>
+          <td>${esc(row.ans.authorName || 'Community Member')}</td>
+          <td style="max-width:260px;">${esc(String(row.ans.body || '').slice(0, 140))}</td>
+          <td><span style="color:#fde68a;">${esc(row.ans.flaggedBy || 'User')}</span><br/><span style="font-size:0.74rem;color:#94a3b8;">${esc(row.ans.flagReason || '')}</span></td>
+          <td style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button type="button" class="sp-btn sp-btn-danger" data-approve-ans-flag="${rIdx}">Approve Flag (-10k Author)</button>
+            <button type="button" class="sp-btn" data-dismiss-ans-flag="${rIdx}">Clear (-10k Flagger)</button>
+          </td>
+        </tr>
+      `).join('');
+
+      tbody.querySelectorAll('[data-approve-ans-flag]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const row = flaggedRows[Number(btn.getAttribute('data-approve-ans-flag'))];
+          if (!row) return;
+          const ok = await window.customConfirm(`Approve flag, delete this harmful answer, and fine ${row.ans.authorName || 'Author'} -10,000 DPGCoins?`);
+          if (!ok) return;
+          const nextAnswers = (row.ticket.answers || []).filter((_, i) => i !== row.idx);
+          await updateDoc(doc(db, 'support_tickets', row.ticket.id), { answers: nextAnswers });
+          await applyPenaltyCoins(row.ans.authorUid, row.ans.guestId || row.ans.actorKey, 10000, 'support_answer_harmful_penalty', `Admin approved harmful answer flag on ticket (${row.ticket.title}): -10,000 DPGCoins`);
+          await loadTickets();
+        });
+      });
+
+      tbody.querySelectorAll('[data-dismiss-ans-flag]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const row = flaggedRows[Number(btn.getAttribute('data-dismiss-ans-flag'))];
+          if (!row) return;
+          const ok = await window.customConfirm(`Answer is clear! Dismiss flag and fine unnecessary flagger (${row.ans.flaggedBy || 'Flagger'}) -10,000 DPGCoins?`);
+          if (!ok) return;
+          const nextAnswers = [...(row.ticket.answers || [])];
+          nextAnswers[row.idx] = { ...row.ans, flagged: false, flagStatus: 'cleared' };
+          await updateDoc(doc(db, 'support_tickets', row.ticket.id), { answers: nextAnswers });
+          await applyPenaltyCoins(row.ans.flaggedByUid, row.ans.flaggedBy, 10000, 'support_false_flag_penalty', `False/unnecessary flag penalty on ticket (${row.ticket.title}): -10,000 DPGCoins`);
+          await loadTickets();
+        });
+      });
     });
     document.getElementById('btnRefreshDesk').addEventListener('click', loadTickets);
 

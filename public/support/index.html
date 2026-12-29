@@ -25,6 +25,7 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-python.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-markup.min.js"></script>
   <script src="/config.js"></script>
+  <script src="/custom-dialogs.js"></script>
   <script src="/dpg-analytics-sync.js"></script>
   <script src="/dpgcoins-policy-handler.js?v=1.0.1"></script>
   <script src="/dpg-diagram-engine.js?v=1.0.2"></script>
@@ -78,7 +79,7 @@
 
   <script type="module">
     import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-app.js";
-    import { getFirestore, collection, getDocs, getDoc, doc, updateDoc, arrayUnion, increment, orderBy, query } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-firestore.js";
+    import { getFirestore, collection, getDocs, getDoc, doc, updateDoc, deleteDoc, arrayUnion, increment, orderBy, query } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-firestore.js";
 
     const app = getApps().find(a => a.name === "dpgnotes") || initializeApp({
       apiKey: "AIzaSyClhxuoGf7ELHD0srUBUPyQM6_CvYNafIE",
@@ -197,6 +198,17 @@
       }, `${ticket.title || 'Support Ticket'} | DPGNotes Support`, plainText || ticket.title, url);
     }
 
+    function formatRichMarkdown(rawText) {
+      let bodyHtml = String(rawText || '').replace(/\*~([\s\S]+?)~\*/g, '<del>$1</del>');
+      if (window.DPGDiagramEngine && typeof window.DPGDiagramEngine.preFormatRichMarkup === 'function') {
+        bodyHtml = window.DPGDiagramEngine.preFormatRichMarkup(bodyHtml);
+      }
+      if (window.marked && typeof window.marked.parse === 'function') {
+        bodyHtml = window.marked.parse(bodyHtml, { gfm: true, breaks: true });
+      }
+      return bodyHtml.replace(/(^|[\s(>])(https?:\/\/[^\s<)"']+)/gi, '$1<a href="$2" target="_blank" rel="noopener" style="color:#38bdf8;">$2</a>');
+    }
+
     async function openTicketDetail(ticketId) {
       let ticket = allTickets.find(t => t.id === ticketId);
       if (!ticket) {
@@ -220,12 +232,14 @@
 
       const likedLocal = JSON.parse(localStorage.getItem('dpg_liked_tickets') || '[]');
       const alreadyLiked = likedLocal.includes(ticket.id) || (Array.isArray(ticket.likedBy) && ticket.likedBy.includes(actorKey));
+      const isTicketOwner = uid ? (ticket.contributorUid === uid) : (ticket.creatorType === 'guest' && ticket.guestId === guestId);
       const detail = document.getElementById('detailCard');
       detail.innerHTML = `
         <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:10px;">
           <span class="sp-cat-pill">${esc(ticket.category)}</span>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
             <button type="button" id="btnLikeTicket" class="sp-btn" ${alreadyLiked ? 'disabled' : ''}><i class="ri-thumb-up-line"></i> Like (<span id="ticketLikeCount">${ticket.likes || 0}</span>)</button>
+            ${isTicketOwner ? `<button type="button" id="btnEditTicket" class="sp-btn"><i class="ri-edit-line"></i> Edit Ticket</button><button type="button" id="btnDeleteTicket" class="sp-btn" style="color:#fca5a5;"><i class="ri-delete-bin-line"></i> Delete Ticket</button>` : ''}
             <button type="button" id="btnFlagTicket" class="sp-btn" style="color:#fca5a5;"><i class="ri-flag-line"></i> Flag for Review</button>
           </div>
         </div>
@@ -236,15 +250,24 @@
         <section style="margin-top:26px; border-top:1px solid var(--border); padding-top:18px;">
           <h3 style="margin:0 0 12px; font-family:'Outfit',sans-serif;">Community Answers (${(ticket.answers || []).length})</h3>
           <div id="answersList">
-            ${(ticket.answers || []).map(a => `
-              <div class="sp-answer">
-                <div style="font-size:0.78rem; color:var(--accent); font-weight:700; margin-bottom:6px;">${esc(a.authorName || 'Community Member')} &bull; ${a.createdAt ? new Date(a.createdAt).toLocaleString() : ''}</div>
+            ${(ticket.answers || []).map((a, idx) => {
+              const isAnsOwner = uid ? (a.authorUid === uid) : (a.actorKey === actorKey);
+              return `
+              <div class="sp-answer" data-ans-idx="${idx}">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:6px;">
+                  <div style="font-size:0.78rem; color:var(--accent); font-weight:700;">${esc(a.authorName || 'Community Member')} &bull; ${a.createdAt ? new Date(a.createdAt).toLocaleString() : ''}${a.flagged ? ' <span style="color:#f87171;">(🚩 Flagged for Review)</span>' : ''}</div>
+                  <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                    ${isAnsOwner ? `<button type="button" class="sp-btn" style="padding:3px 8px;font-size:0.74rem;" data-edit-ans="${idx}">Edit</button><button type="button" class="sp-btn" style="padding:3px 8px;font-size:0.74rem;color:#fca5a5;" data-del-ans="${idx}">Delete</button>` : ''}
+                    ${isTicketOwner && !isAnsOwner ? `<button type="button" class="sp-btn" style="padding:3px 8px;font-size:0.74rem;color:#fca5a5;" data-remove-ans="${idx}">Remove Answer</button>` : ''}
+                    ${!isAnsOwner && !a.flagged ? `<button type="button" class="sp-btn" style="padding:3px 8px;font-size:0.74rem;color:#fde68a;" data-flag-ans="${idx}"><i class="ri-flag-line"></i> Flag</button>` : ''}
+                  </div>
+                </div>
                 <div style="font-size:0.9rem; line-height:1.6;">${a.bodyHtml || esc(a.body)}</div>
-              </div>
-            `).join('') || '<p style="color:var(--muted); font-size:0.86rem;">No answers yet. Be the first to help!</p>'}
+              </div>`;
+            }).join('') || '<p style="color:var(--muted); font-size:0.86rem;">No answers yet. Be the first to help!</p>'}
           </div>
           <form id="answerForm" style="margin-top:16px;">
-            <textarea id="answerInput" class="sp-textarea" style="width:100%; min-height:100px;" required placeholder="Write your helpful answer (supports links &amp; formatting)..."></textarea>
+            <textarea id="answerInput" class="sp-textarea" style="width:100%; min-height:100px;" required placeholder="Write your helpful answer (supports links, Markdown &amp; diagrams)..."></textarea>
             <button type="submit" class="sp-btn sp-btn-primary" style="margin-top:8px;"><i class="ri-reply-line"></i> Post Answer</button>
           </form>
         </section>
@@ -272,12 +295,87 @@
         document.getElementById('btnLikeTicket').disabled = true;
       });
 
+      document.getElementById('btnEditTicket')?.addEventListener('click', async () => {
+        const newTitle = await (window.customPrompt ? window.customPrompt('Edit Ticket Title (max 180 chars):', ticket.title) : Promise.resolve(null));
+        if (!newTitle || !newTitle.trim()) return;
+        const newDesc = await (window.customPrompt ? window.customPrompt('Edit Description (Markdown/GHTML supported):', ticket.rawDescription || '') : Promise.resolve(null));
+        if (newDesc === null) return;
+        const cleanTitle = newTitle.trim().slice(0, 180);
+        const descriptionHtml = formatRichMarkdown(newDesc);
+        await updateDoc(doc(db, 'support_tickets', ticket.id), {
+          title: cleanTitle,
+          rawDescription: newDesc,
+          descriptionHtml,
+          updatedAtMs: Date.now()
+        });
+        ticket.title = cleanTitle;
+        ticket.rawDescription = newDesc;
+        ticket.descriptionHtml = descriptionHtml;
+        openTicketDetail(ticket.id);
+      });
+
+      document.getElementById('btnDeleteTicket')?.addEventListener('click', async () => {
+        const ok = window.customConfirm ? await window.customConfirm('Delete this ticket permanently?') : false;
+        if (!ok) return;
+        await deleteDoc(doc(db, 'support_tickets', ticket.id));
+        allTickets = allTickets.filter(t => t.id !== ticket.id);
+        renderList();
+        document.getElementById('btnBackToList').click();
+      });
+
       document.getElementById('btnFlagTicket')?.addEventListener('click', async () => {
         await updateDoc(doc(db, 'support_tickets', ticket.id), {
           flagged: true,
+          flaggedBy: actorKey,
+          flaggedByUid: uid || '',
           flagCount: increment(1)
         });
         alert('Ticket flagged for Admin review.');
+      });
+
+      detail.querySelectorAll('[data-edit-ans]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const idx = Number(btn.getAttribute('data-edit-ans'));
+          const ans = (ticket.answers || [])[idx];
+          if (!ans) return;
+          const updated = await (window.customPrompt ? window.customPrompt('Edit your answer:', ans.body) : Promise.resolve(null));
+          if (!updated || !updated.trim()) return;
+          const nextAnswers = [...(ticket.answers || [])];
+          nextAnswers[idx] = { ...ans, body: updated.trim(), bodyHtml: formatRichMarkdown(updated.trim()), updatedAt: Date.now() };
+          await updateDoc(doc(db, 'support_tickets', ticket.id), { answers: nextAnswers });
+          ticket.answers = nextAnswers;
+          openTicketDetail(ticket.id);
+        });
+      });
+
+      detail.querySelectorAll('[data-del-ans], [data-remove-ans]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const isRemove = btn.hasAttribute('data-remove-ans');
+          const idx = Number(btn.getAttribute(isRemove ? 'data-remove-ans' : 'data-del-ans'));
+          const msg = isRemove ? 'Remove this unsatisfactory answer from your ticket?' : 'Delete your answer?';
+          const ok = window.customConfirm ? await window.customConfirm(msg) : false;
+          if (!ok) return;
+          const nextAnswers = (ticket.answers || []).filter((_, i) => i !== idx);
+          await updateDoc(doc(db, 'support_tickets', ticket.id), { answers: nextAnswers });
+          ticket.answers = nextAnswers;
+          openTicketDetail(ticket.id);
+        });
+      });
+
+      detail.querySelectorAll('[data-flag-ans]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const idx = Number(btn.getAttribute('data-flag-ans'));
+          const ans = (ticket.answers || [])[idx];
+          if (!ans) return;
+          const reason = await (window.customPrompt ? window.customPrompt('Reason for flagging this answer (False flags incur -10,000 DPGCoins):', 'Violent or harmful content') : Promise.resolve('Violent or harmful content'));
+          if (!reason || !reason.trim()) return;
+          const nextAnswers = [...(ticket.answers || [])];
+          nextAnswers[idx] = { ...ans, flagged: true, flagReason: reason.trim(), flaggedBy: actorKey, flaggedByUid: uid || '', flagStatus: 'pending', flaggedAt: Date.now() };
+          await updateDoc(doc(db, 'support_tickets', ticket.id), { answers: nextAnswers });
+          ticket.answers = nextAnswers;
+          alert('Answer flagged for Admin review.');
+          openTicketDetail(ticket.id);
+        });
       });
 
       document.getElementById('answerForm')?.addEventListener('submit', async (ev) => {
@@ -287,15 +385,17 @@
         let userObj = {};
         try { userObj = JSON.parse(localStorage.getItem('dpgActiveUser') || '{}'); } catch (_) {}
         const authorName = uid ? (userObj.displayName || userObj.name || 'Verified Contributor') : `Guest (${guestId})`;
-        let bodyHtml = rawAns.replace(/\*~([\s\S]+?)~\*/g, '<del>$1</del>');
-        if (window.DPGDiagramEngine && typeof window.DPGDiagramEngine.preFormatRichMarkup === 'function') {
-          bodyHtml = window.DPGDiagramEngine.preFormatRichMarkup(bodyHtml);
-        }
-        if (window.marked && typeof window.marked.parse === 'function') {
-          bodyHtml = window.marked.parse(bodyHtml, { gfm: true, breaks: true });
-        }
-        bodyHtml = bodyHtml.replace(/(^|[\s(>])(https?:\/\/[^\s<)"']+)/gi, '$1<a href="$2" target="_blank" rel="noopener" style="color:#38bdf8;">$2</a>');
-        const ansObj = { authorName, actorKey, body: rawAns, bodyHtml, createdAt: Date.now() };
+        const bodyHtml = formatRichMarkdown(rawAns);
+        const ansObj = {
+          id: `ans_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
+          authorName,
+          actorKey,
+          authorUid: uid || '',
+          guestId: uid ? '' : guestId,
+          body: rawAns,
+          bodyHtml,
+          createdAt: Date.now()
+        };
         await updateDoc(doc(db, 'support_tickets', ticket.id), {
           answers: arrayUnion(ansObj)
         });
