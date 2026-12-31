@@ -317,8 +317,40 @@
               stateMemory
             })
           });
-          const recData = await recRes.json().catch(() => ({}));
-          const recs = Array.isArray(recData.recommendations) ? recData.recommendations : [];
+          let recs = [];
+          if (recRes.ok) {
+            const recData = await recRes.json().catch(() => ({}));
+            recs = Array.isArray(recData.recommendations) ? recData.recommendations : [];
+          } else {
+            // Resilient Rules 1-3 fallback against Firestore support_tickets when backend is waking/rebuilding
+            const stopWords = new Set(['the','and','for','with','that','this','from','have','what','when','where','which','your','how','can','are','was','were','will','not','but','you','our','all','any','into','about','there','their','then','been','being','has','had','does','did','please','help','issue','problem','use']);
+            const tok = (s) => (String(s || '').toLowerCase().match(/[a-z0-9]{3,}/g) || []).filter(w => !stopWords.has(w));
+            const dTokens = tok(title + ' ' + descIn.value);
+            const dSet = new Set(dTokens);
+            const snapAll = await getDocs(collection(db, 'support_tickets'));
+            const candidates = [];
+            snapAll.forEach((d) => {
+              const t = d.data() || {};
+              if (String(t.category || '').trim().toLowerCase() !== category.trim().toLowerCase()) return; // Rule 2
+              const tTokens = tok((t.title || '') + ' ' + (t.rawDescription || ''));
+              const tSet = new Set(tTokens);
+              if (!dSet.size || !tSet.size) return;
+              let overlap = 0;
+              dSet.forEach(w => { if (tSet.has(w)) overlap++; });
+              const ratio = overlap / Math.max(1, Math.min(dSet.size, 12));
+              if (ratio >= 0.16) { // Rule 3
+                candidates.push({
+                  id: d.id,
+                  title: t.title || 'Support Ticket',
+                  snippet: String(t.rawDescription || '').replace(/[#*`>\[\]()_-]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160),
+                  url: `/support/index.html?query-card-id=${encodeURIComponent(d.id)}`,
+                  _score: ratio + Math.min(0.2, (t.likes || 0) * 0.02 + ((t.answers || []).length * 0.05))
+                });
+              }
+            });
+            candidates.sort((a, b) => b._score - a._score);
+            recs = candidates.slice(0, 3).map(({ _score, ...pub }) => pub);
+          }
           if (recs.length > 0) {
             const box = document.getElementById('recommendationsBox');
             const list = document.getElementById('recommendationsList');

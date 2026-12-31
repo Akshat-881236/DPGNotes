@@ -196,11 +196,22 @@
       const stateMemory = (window.DPGActionSpyer && typeof window.DPGActionSpyer.getStateMemory === 'function')
         ? window.DPGActionSpyer.getStateMemory()
         : {};
-      const res = await fetch(`${apiBase}/api/support-engine/chat`, {
+      let res = await fetch(`${apiBase}/api/support-engine/chat`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ question: q, history, stateMemory })
       });
+      if (!res.ok) {
+        res = await fetch(`${apiBase}/api/ai/chat`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            question: q,
+            history,
+            context: { pageContext: 'DPGNotes Support & Legal Helpdesk', stateMemory }
+          })
+        });
+      }
       const data = await res.json();
       thinking.remove();
       appendMsg('ai', data.answer || 'No response received.', data.domActions || []);
