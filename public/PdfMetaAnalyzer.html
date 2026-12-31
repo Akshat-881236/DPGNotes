@@ -775,6 +775,14 @@
                             <div class="section-title">🔍 Page Analysis</div>
                             <div class="metadata-grid" id="pageAnalysis"></div>
                         </div>
+                        <div class="section">
+                            <div class="section-title">🧠 Advance Content, Fonts &amp; Asset Intelligence</div>
+                            <div class="metadata-grid" id="advanceIntelligenceGrid"></div>
+                        </div>
+                        <div class="section">
+                            <div class="section-title">🔗 Extracted Links, Bookmarks &amp; Attachments</div>
+                            <div class="json-viewer" id="advanceAssetsViewer" style="max-height:240px;"></div>
+                        </div>
                     </div>
                     <div id="security" class="tab-content">
                         <div class="section">
@@ -971,11 +979,54 @@
         /**
          * Main PDF analysis function
          */
+        async function computeSha256Hex(buffer) {
+            try {
+                if (window.crypto && window.crypto.subtle) {
+                    const hashBuf = await window.crypto.subtle.digest('SHA-256', buffer);
+                    return Array.from(new Uint8Array(hashBuf)).map(b => b.toString(16).padStart(2, '0')).join('');
+                }
+            } catch (_) {}
+            return 'Unavailable';
+        }
+
+        function scanRawPdfBytes(buffer) {
+            try {
+                const bytes = new Uint8Array(buffer);
+                const headStr = new TextDecoder('latin1').decode(bytes.subarray(0, Math.min(bytes.length, 4096)));
+                const headerMatch = headStr.match(/%PDF-(\d+\.\d+)/);
+                const isLinearized = /\/Linearized\b/.test(headStr);
+
+                // Scan full PDF bytes safely in latin1 for structural markers & XMP packet
+                const fullStr = new TextDecoder('latin1').decode(bytes);
+                const hasEncrypt = /\/Encrypt\b/.test(fullStr);
+                const hasSignatures = /\/Type\s*\/Sig\b|\/ByteRange\s*\[/.test(fullStr);
+                const hasJavaScript = /\/JavaScript\b|\/JS\b/.test(fullStr);
+                const hasOpenAction = /\/OpenAction\b/.test(fullStr);
+                const hasLaunchAction = /\/Launch\b/.test(fullStr);
+                const xmpMatch = fullStr.match(/<\?xpacket[\s\S]*?<\/x:xmpmeta>[\s\S]*?\?>|<x:xmpmeta[\s\S]*?<\/x:xmpmeta>/i);
+
+                return {
+                    headerVersion: headerMatch ? headerMatch[1] : null,
+                    isLinearized,
+                    hasEncrypt,
+                    hasSignatures,
+                    hasJavaScript,
+                    hasOpenAction,
+                    hasLaunchAction,
+                    rawXmpXml: xmpMatch ? xmpMatch[0].slice(0, 12000) : ''
+                };
+            } catch (_) {
+                return { headerVersion: null, isLinearized: false, hasEncrypt: false, hasSignatures: false, hasJavaScript: false, hasOpenAction: false, hasLaunchAction: false, rawXmpXml: '' };
+            }
+        }
+
         async function analyzePDF(file) {
             try {
                 pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
                 const arrayBuffer = await file.arrayBuffer();
-                const pdf = await pdfjsLib.getDocument(arrayBuffer).promise;
+                const rawScan = scanRawPdfBytes(arrayBuffer);
+                const sha256 = await computeSha256Hex(arrayBuffer);
+                const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
                 analyzer.pdfDoc = pdf;
                 const pageCount = pdf.numPages || 1;
                 if (window.DPGCoinsPolicy && typeof window.DPGCoinsPolicy.executeUtilityDeduction === 'function') {
@@ -990,31 +1041,110 @@
                 }
                 const metadata = await pdf.getMetadata();
                 const info = metadata.info || {};
+                const customInfo = (info.Custom && typeof info.Custom === 'object') ? info.Custom : {};
+                const mergedMetadata = { ...info, ...customInfo };
+                delete mergedMetadata.Custom;
+
+                const xmpAll = (metadata.metadata && typeof metadata.metadata.getAll === 'function') ? metadata.metadata.getAll() : {};
                 const params = metadata.parameters || {};
+                const resolvedVersion = info.PDFFormatVersion || rawScan.headerVersion || pdf.version || 'Unknown';
+
+                const [permissions, jsActions, outline, attachments, pageLayout, pageMode] = await Promise.all([
+                    typeof pdf.getPermissions === 'function' ? pdf.getPermissions().catch(() => null) : Promise.resolve(null),
+                    typeof pdf.getJSActions === 'function' ? pdf.getJSActions().catch(() => null) : Promise.resolve(null),
+                    typeof pdf.getOutline === 'function' ? pdf.getOutline().catch(() => null) : Promise.resolve(null),
+                    typeof pdf.getAttachments === 'function' ? pdf.getAttachments().catch(() => null) : Promise.resolve(null),
+                    typeof pdf.getPageLayout === 'function' ? pdf.getPageLayout().catch(() => 'SinglePage') : Promise.resolve('SinglePage'),
+                    typeof pdf.getPageMode === 'function' ? pdf.getPageMode().catch(() => 'UseNone') : Promise.resolve('UseNone')
+                ]);
+
+                const detectedFonts = new Set();
+                const extractedLinks = new Set();
+                let totalWords = 0;
+                let totalChars = 0;
+                let totalAnnotations = 0;
+                const pages = [];
+
+                const pagesToInspect = Math.min(pdf.numPages, 50);
+                for (let i = 1; i <= pagesToInspect; i++) {
+                    const page = await pdf.getPage(i);
+                    const viewport = page.getViewport({ scale: 1 });
+                    pages.push({
+                        number: i,
+                        width: Math.round(viewport.width),
+                        height: Math.round(viewport.height),
+                        rotate: page.rotate || 0
+                    });
+                    if (i <= 20) {
+                        try {
+                            const tc = await page.getTextContent();
+                            const pageText = (tc.items || []).map(it => it.str || '').join(' ').trim();
+                            if (pageText) {
+                                totalChars += pageText.length;
+                                totalWords += pageText.split(/\s+/).filter(Boolean).length;
+                            }
+                            if (tc.styles && typeof tc.styles === 'object') {
+                                Object.values(tc.styles).forEach(st => {
+                                    if (st && st.fontFamily) detectedFonts.add(st.fontFamily);
+                                });
+                            }
+                        } catch (_) {}
+                        try {
+                            const annots = await page.getAnnotations();
+                            totalAnnotations += annots.length;
+                            annots.forEach(a => {
+                                if (a && a.url) extractedLinks.add(a.url);
+                            });
+                        } catch (_) {}
+                    }
+                }
+
                 analyzer.analysisData = {
                     file: {
                         name: file.name,
                         size: file.size,
+                        sha256,
                         lastModified: new Date(file.lastModified).toISOString()
                     },
                     pdf: {
-                        version: pdf.version || 'Unknown',
+                        version: resolvedVersion,
                         numPages: pdf.numPages,
-                        fingerprints: params.fingerprints || []
+                        fingerprints: pdf.fingerprints || params.fingerprints || [],
+                        isLinearized: Boolean(info.IsLinearized || rawScan.isLinearized),
+                        isAcroFormPresent: Boolean(info.IsAcroFormPresent),
+                        isXFAPresent: Boolean(info.IsXFAPresent),
+                        isSignaturesPresent: Boolean(info.IsSignaturesPresent || rawScan.hasSignatures),
+                        language: info.Language || xmpAll['dc:language'] || 'Not specified',
+                        pageLayout: pageLayout || 'SinglePage',
+                        pageMode: pageMode || 'UseNone'
                     },
-                    metadata: info,
-                    pages: []
+                    metadata: mergedMetadata,
+                    xmp: {
+                        parsed: xmpAll,
+                        rawXml: rawScan.rawXmpXml
+                    },
+                    security: {
+                        isEncrypted: Boolean(rawScan.hasEncrypt || permissions !== null),
+                        permissions: permissions,
+                        hasSignatures: Boolean(info.IsSignaturesPresent || rawScan.hasSignatures),
+                        hasJavaScript: Boolean(rawScan.hasJavaScript || (jsActions && Object.keys(jsActions).length > 0)),
+                        jsActions: jsActions || {},
+                        hasOpenAction: rawScan.hasOpenAction,
+                        hasLaunchAction: rawScan.hasLaunchAction
+                    },
+                    advance: {
+                        searchableText: totalWords > 0,
+                        totalWords,
+                        totalChars,
+                        fonts: Array.from(detectedFonts),
+                        outlineCount: Array.isArray(outline) ? outline.length : 0,
+                        outlineTitles: Array.isArray(outline) ? outline.slice(0, 20).map(o => o.title) : [],
+                        attachments: attachments ? Object.keys(attachments) : [],
+                        totalAnnotations,
+                        links: Array.from(extractedLinks).slice(0, 50)
+                    },
+                    pages
                 };
-                for (let i = 1; i <= Math.min(pdf.numPages, 50); i++) {
-                    const page = await pdf.getPage(i);
-                    const viewport = page.getViewport({ scale: 1 });
-                    analyzer.analysisData.pages.push({
-                        number: i,
-                        width: viewport.width,
-                        height: viewport.height,
-                        rotate: page.rotate
-                    });
-                }
                 displayAnalysis();
                 showMessage('PDF analysis complete!', 'success');
                 document.getElementById('emptyState').style.display = 'none';
@@ -1109,6 +1239,8 @@
                 ${createMetadataItem('Keywords', data.metadata.Keywords)}
                 ${createMetadataItem('Creator', data.metadata.Creator)}
                 ${createMetadataItem('Producer', data.metadata.Producer)}
+                ${createMetadataItem('PDF Format Version', data.pdf.version)}
+                ${createMetadataItem('Language', data.pdf.language)}
                 ${createMetadataItem('Creation Date', formatDate(data.metadata.CreationDate))}
                 ${createMetadataItem('Modification Date', formatDate(data.metadata.ModDate))}
                 ${createMetadataItem('Trapped', data.metadata.Trapped || 'N/A')}
@@ -1119,9 +1251,10 @@
          */
         function displayCustomMetadata(data) {
             const container = document.getElementById('customMetadata');
+            const stdKeys = new Set(['Title', 'Author', 'Subject', 'Keywords', 'Creator', 'Producer', 'CreationDate', 'ModDate', 'Trapped', 'PDFFormatVersion', 'IsLinearized', 'IsAcroFormPresent', 'IsXFAPresent', 'IsCollectionPresent', 'IsSignaturesPresent', 'Language']);
             const custom = {};
             Object.entries(data.metadata).forEach(([key, value]) => {
-                if (!['Title', 'Author', 'Subject', 'Keywords', 'Creator', 'Producer', 'CreationDate', 'ModDate', 'Trapped'].includes(key)) {
+                if (!stdKeys.has(key)) {
                     custom[key] = value;
                 }
             });
@@ -1129,7 +1262,7 @@
                 container.innerHTML = '<div style="padding: 20px; text-align: center; color: var(--text-secondary);">No custom metadata found</div>';
             } else {
                 container.innerHTML = Object.entries(custom).map(([key, value]) => 
-                    createMetadataItem(key, value)
+                    createMetadataItem(key, typeof value === 'object' ? JSON.stringify(value) : value)
                 ).join('');
             }
         }
@@ -1138,22 +1271,20 @@
          */
         function displayXMPMetadata(data) {
             const container = document.getElementById('xmpViewer');
-            const anhData = {};
-            Object.entries(data.metadata).forEach(([key, value]) => {
-                if (key.startsWith('ANH_')) {
-                    anhData[key] = value;
-                }
-            });
-            const xmpObj = {
-                'pdf:Creator': data.metadata.Creator,
-                'pdf:Producer': data.metadata.Producer,
-                'dc:title': data.metadata.Title,
-                'dc:creator': data.metadata.Author,
-                'dc:description': data.metadata.Subject,
-                'dc:subject': data.metadata.Keywords ? data.metadata.Keywords.split(', ') : [],
-                ...anhData
-            };
-            container.innerHTML = `<pre>${JSON.stringify(xmpObj, null, 2)}</pre>`;
+            const parsedXmp = (data.xmp && data.xmp.parsed && Object.keys(data.xmp.parsed).length > 0)
+                ? data.xmp.parsed
+                : {
+                    'pdf:Creator': data.metadata.Creator || null,
+                    'pdf:Producer': data.metadata.Producer || null,
+                    'dc:title': data.metadata.Title || null,
+                    'dc:creator': data.metadata.Author || null,
+                    'dc:description': data.metadata.Subject || null,
+                    'dc:subject': data.metadata.Keywords ? String(data.metadata.Keywords).split(/,\s*/) : []
+                };
+            const rawXmlBlock = (data.xmp && data.xmp.rawXml)
+                ? `\n\n/* Raw XMP Packet */\n${data.xmp.rawXml}`
+                : '';
+            container.innerHTML = `<pre>${escapeHtml(JSON.stringify(parsedXmp, null, 2) + rawXmlBlock)}</pre>`;
         }
         /**
          * Display validation
@@ -1194,25 +1325,28 @@
         function displayCompliance(data) {
             const container = document.getElementById('complianceList');
             container.innerHTML = '';
+            const adv = data.advance || {};
+            const hasXmp = data.xmp && ((data.xmp.parsed && Object.keys(data.xmp.parsed).length > 0) || Boolean(data.xmp.rawXml));
             const checks = [
                 {
-                    label: 'PDF/A Compatible',
-                    status: data.metadata.producer ? 'pass' : 'warning'
+                    label: 'PDF/A Metadata Readiness',
+                    status: (data.metadata.Producer && hasXmp) ? 'pass' : 'warning',
+                    message: hasXmp ? 'XMP & Producer present' : 'Missing XMP packet'
                 },
                 {
                     label: 'Searchable Text',
-                    status: 'warning',
-                    message: 'Requires OCR analysis'
+                    status: adv.searchableText ? 'pass' : 'warning',
+                    message: adv.searchableText ? `${adv.totalWords.toLocaleString()} words extracted` : 'No selectable text (likely scanned/image PDF)'
                 },
                 {
-                    label: 'Accessibility',
-                    status: 'warning',
-                    message: 'Requires full parsing'
+                    label: 'Bookmarks / Navigation Outline',
+                    status: adv.outlineCount > 0 ? 'pass' : 'warning',
+                    message: adv.outlineCount > 0 ? `${adv.outlineCount} top-level bookmarks` : 'No outline bookmarks'
                 },
                 {
                     label: 'Digital Signature',
-                    status: 'warning',
-                    message: 'Not found'
+                    status: data.security && data.security.hasSignatures ? 'pass' : 'warning',
+                    message: data.security && data.security.hasSignatures ? 'Signature dictionary detected' : 'Not signed'
                 }
             ];
             checks.forEach(check => {
@@ -1229,6 +1363,9 @@
                 { prop: 'PDF Version', value: data.pdf.version },
                 { prop: 'Total Pages', value: data.pdf.numPages },
                 { prop: 'File Size', value: formatFileSize(data.file.size) },
+                { prop: 'SHA-256 Checksum', value: `<span style="font-family:monospace;font-size:11px;word-break:break-all;">${data.file.sha256 || 'N/A'}</span>` },
+                { prop: 'Linearized (Fast Web View)', value: data.pdf.isLinearized ? 'Yes' : 'No' },
+                { prop: 'Interactive Forms (AcroForm / XFA)', value: `${data.pdf.isAcroFormPresent ? 'AcroForm' : 'No AcroForm'}${data.pdf.isXFAPresent ? ' + XFA' : ''}` },
                 { prop: 'Orientation', value: data.pages[0] ? (data.pages[0].width > data.pages[0].height ? 'Landscape' : 'Portrait') : 'N/A' }
             ];
             structure.forEach(item => {
@@ -1241,65 +1378,89 @@
             });
             const renderContainer = document.getElementById('renderingProps');
             renderContainer.innerHTML = `
-                ${createMetadataItem('Default Zoom', 'Fit to Page')}
-                ${createMetadataItem('Page Layout', 'Single Page')}
-                ${createMetadataItem('Rendering Mode', 'Normal')}
+                ${createMetadataItem('Page Layout', data.pdf.pageLayout || 'SinglePage')}
+                ${createMetadataItem('Page Mode', data.pdf.pageMode || 'UseNone')}
+                ${createMetadataItem('Document Language', data.pdf.language || 'Not specified')}
             `;
             const pageContainer = document.getElementById('pageAnalysis');
             if (data.pages.length > 0) {
                 const avgWidth = Math.round(data.pages.reduce((a, p) => a + p.width, 0) / data.pages.length);
                 const avgHeight = Math.round(data.pages.reduce((a, p) => a + p.height, 0) / data.pages.length);
                 pageContainer.innerHTML = `
-                    ${createMetadataItem('Average Page Width', `${avgWidth}px`)}
-                    ${createMetadataItem('Average Page Height', `${avgHeight}px`)}
-                    ${createMetadataItem('Pages Analyzed', `${Math.min(data.pages.length, 50)} of ${data.pdf.numPages}`)}
+                    ${createMetadataItem('Average Page Width', `${avgWidth} pt`)}
+                    ${createMetadataItem('Average Page Height', `${avgHeight} pt`)}
+                    ${createMetadataItem('Pages Analyzed', `${data.pages.length} of ${data.pdf.numPages}`)}
                 `;
+            }
+            const adv = data.advance || {};
+            const advGrid = document.getElementById('advanceIntelligenceGrid');
+            if (advGrid) {
+                advGrid.innerHTML = `
+                    ${createMetadataItem('Extracted Words (up to 20p)', String(adv.totalWords || 0))}
+                    ${createMetadataItem('Extracted Characters', String(adv.totalChars || 0))}
+                    ${createMetadataItem('Detected Font Families', (adv.fonts && adv.fonts.length) ? adv.fonts.join(', ') : 'None detected')}
+                    ${createMetadataItem('Annotations Found', String(adv.totalAnnotations || 0))}
+                    ${createMetadataItem('Outline Bookmarks', String(adv.outlineCount || 0))}
+                    ${createMetadataItem('Embedded Attachments', String((adv.attachments || []).length))}
+                `;
+            }
+            const advViewer = document.getElementById('advanceAssetsViewer');
+            if (advViewer) {
+                advViewer.innerHTML = `<pre>${escapeHtml(JSON.stringify({
+                    outlineBookmarks: adv.outlineTitles || [],
+                    attachments: adv.attachments || [],
+                    extractedLinks: adv.links || []
+                }, null, 2))}</pre>`;
             }
         }
         /**
          * Display security
          */
         function displaySecurity(data) {
+            const sec = data.security || {};
+            const adv = data.advance || {};
             const secContainer = document.getElementById('securityList');
             secContainer.innerHTML = '';
             const securityChecks = [
                 {
                     label: 'Encryption',
-                    status: 'pass',
-                    message: 'None detected'
+                    status: sec.isEncrypted ? 'warning' : 'pass',
+                    message: sec.isEncrypted ? 'Encrypted / Permission-restricted PDF' : 'Unencrypted'
                 },
                 {
                     label: 'Digital Signatures',
-                    status: 'pass',
-                    message: 'Not present'
+                    status: sec.hasSignatures ? 'pass' : 'warning',
+                    message: sec.hasSignatures ? 'Digital signature dictionary present' : 'Not present'
                 },
                 {
-                    label: 'Embedded Scripts',
-                    status: 'pass',
-                    message: 'None detected'
+                    label: 'Embedded JavaScript / Actions',
+                    status: (sec.hasJavaScript || sec.hasLaunchAction) ? 'warning' : 'pass',
+                    message: sec.hasJavaScript ? 'JavaScript action markers detected' : (sec.hasOpenAction ? 'OpenAction present (no JS)' : 'None detected')
                 },
                 {
-                    label: 'External References',
-                    status: 'pass',
-                    message: 'Safe'
+                    label: 'External Hyperlinks',
+                    status: (adv.links && adv.links.length > 0) ? 'warning' : 'pass',
+                    message: (adv.links && adv.links.length > 0) ? `${adv.links.length} external/URI link(s) found` : 'None detected'
                 }
             ];
             securityChecks.forEach(check => {
                 secContainer.innerHTML += createValidationItem(check.label, check.status, check.message);
             });
+            const perms = sec.permissions;
+            const hasPerm = (flag) => !Array.isArray(perms) || perms.includes(flag);
             const encContainer = document.getElementById('encryptionStatus');
             encContainer.innerHTML = `
-                ${createMetadataItem('Encryption Level', 'None')}
-                ${createMetadataItem('User Password', 'Not Set')}
-                ${createMetadataItem('Owner Password', 'Not Set')}
-                ${createMetadataItem('Print Allowed', 'Yes')}
+                ${createMetadataItem('Encryption Status', sec.isEncrypted ? 'Restricted / Encrypted' : 'None')}
+                ${createMetadataItem('Digital Signatures', sec.hasSignatures ? 'Present' : 'Not Present')}
+                ${createMetadataItem('JavaScript Actions', sec.hasJavaScript ? 'Detected' : 'None')}
+                ${createMetadataItem('Launch Actions', sec.hasLaunchAction ? 'Detected' : 'None')}
             `;
             const permContainer = document.getElementById('permissionsGrid');
             permContainer.innerHTML = `
-                ${createMetadataItem('Print', '✓ Allowed')}
-                ${createMetadataItem('Copy', '✓ Allowed')}
-                ${createMetadataItem('Edit', '✓ Allowed')}
-                ${createMetadataItem('Extract', '✓ Allowed')}
+                ${createMetadataItem('Print', hasPerm(4) ? '✓ Allowed' : '✕ Restricted')}
+                ${createMetadataItem('Modify Contents', hasPerm(8) ? '✓ Allowed' : '✕ Restricted')}
+                ${createMetadataItem('Copy / Extract', hasPerm(16) ? '✓ Allowed' : '✕ Restricted')}
+                ${createMetadataItem('Modify Annotations', hasPerm(32) ? '✓ Allowed' : '✕ Restricted')}
             `;
         }
         /**

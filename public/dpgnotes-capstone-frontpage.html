@@ -432,7 +432,7 @@
         <i class="ri-edit-2-line"></i> Customize Details
       </button>
       <button type="button" class="btn-act" id="btnCapstonePrint" onclick="handleCapstonePrint()">
-        <i class="ri-printer-fill"></i> Print / Save as PDF (-500 Coins)
+        <i class="ri-printer-fill"></i> Print
       </button>
       <a href="/index.html" class="btn-act btn-secondary">
         <i class="ri-home-4-line"></i> Back to DPGNotes
@@ -573,6 +573,13 @@
     }
     async function handleCapstonePrint() {
       const CAPSTONE_FEE = 500;
+      if (typeof window.customConfirm === 'function') {
+        const confirmed = await window.customConfirm(
+          `Printing this Capstone Cover Page will deduct ${CAPSTONE_FEE} DPGCoins as a service fee. Do you want to proceed?`,
+          { title: 'Confirm Service Fee' }
+        );
+        if (!confirmed) return;
+      }
       const btn = document.getElementById('btnCapstonePrint');
       if (btn) btn.disabled = true;
       try {

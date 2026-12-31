@@ -1057,6 +1057,15 @@
     });
     async function deductCoverPageCoins(actionLabel = 'Cover Page Generation') {
       const COVER_FEE = 500;
+      if (typeof window.customConfirm === 'function') {
+        const confirmed = await window.customConfirm(
+          `This action (${actionLabel}) will deduct ${COVER_FEE} DPGCoins as a service fee. Proceed?`,
+          { title: 'Confirm Service Fee' }
+        );
+        if (!confirmed) {
+          throw new Error('Cancelled by user');
+        }
+      }
       const reason = `Practical Cover Page Generator (${actionLabel}) - ${COVER_FEE} DPGCoins`;
       if (window.DPGCoinsPolicy && typeof window.DPGCoinsPolicy.deductPolicyCoins === 'function') {
         try {
