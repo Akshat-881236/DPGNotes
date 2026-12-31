@@ -300,7 +300,9 @@
       if (res.ok) {
         const data = await res.json();
         const ans = String(data.answer || '');
-        const isCanned = ans.includes('DPGNotes operates under strict DRASA regulations')
+        const isCanned = data.source === 'DPGNotes-Deep-Domain-Synthesizer'
+          || ans.includes('DPGNotes operates under strict DRASA regulations')
+          || ans.includes('Academic Tutor Analysis')
           || ans.includes('Academic AI Assistant')
           || ans.includes('Legal & Compliance AI Assistant');
         thinking.remove();
