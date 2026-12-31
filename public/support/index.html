@@ -284,7 +284,7 @@
                     ${!isAnsOwner && !a.flagged ? `<button type="button" class="sp-btn" style="padding:3px 8px;font-size:0.74rem;color:#fde68a;" data-flag-ans="${idx}"><i class="ri-flag-line"></i> Flag</button>` : ''}
                   </div>
                 </div>
-                <div style="font-size:0.9rem; line-height:1.6;">${a.bodyHtml || esc(a.body)}</div>
+                <div style="font-size:0.9rem; line-height:1.6;">${a.bodyHtml || formatRichMarkdown(a.body || '')}</div>
               </div>`;
             }).join('') || '<p style="color:var(--muted); font-size:0.86rem;">No answers yet. Be the first to help!</p>'}
           </div>
