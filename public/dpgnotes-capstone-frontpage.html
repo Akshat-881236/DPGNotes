@@ -5,6 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>DPGNotes - Minor Capstone Project Report Frontpage</title>
   <link rel="icon" type="image/png" href="ANH.png">
+  <script src="/config.js"></script>
+  <script src="/custom-dialogs.js"></script>
+  <script src="/dpg-analytics-sync.js"></script>
+  <script src="/dpgcoins-policy-handler.js?v=1.0.1"></script>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800;900&family=Merriweather:ital,wght@0,300;0,400;0,700;0,900;1,300;1,400&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
   <style>
@@ -427,8 +431,8 @@
       <button type="button" class="btn-act btn-secondary" onclick="toggleEditDrawer()">
         <i class="ri-edit-2-line"></i> Customize Details
       </button>
-      <button type="button" class="btn-act" onclick="window.print()">
-        <i class="ri-printer-fill"></i> Print / Save as PDF
+      <button type="button" class="btn-act" id="btnCapstonePrint" onclick="handleCapstonePrint()">
+        <i class="ri-printer-fill"></i> Print / Save as PDF (-500 Coins)
       </button>
       <a href="/index.html" class="btn-act btn-secondary">
         <i class="ri-home-4-line"></i> Back to DPGNotes
@@ -566,6 +570,29 @@
     function updateField(targetId, value) {
       const el = document.getElementById(targetId);
       if (el) el.innerText = value;
+    }
+    async function handleCapstonePrint() {
+      const CAPSTONE_FEE = 500;
+      const btn = document.getElementById('btnCapstonePrint');
+      if (btn) btn.disabled = true;
+      try {
+        if (window.DPGCoinsPolicy && typeof window.DPGCoinsPolicy.deductPolicyCoins === 'function') {
+          await window.DPGCoinsPolicy.deductPolicyCoins(
+            CAPSTONE_FEE,
+            `Capstone Project Cover Page Generator (Print / Save as PDF) - ${CAPSTONE_FEE} DPGCoins`,
+            {
+              service: 'Capstone Project Cover Page Generator',
+              action: 'Print / Save as PDF',
+              cost: CAPSTONE_FEE
+            }
+          );
+        }
+      } catch (err) {
+        console.warn('Capstone 500 DPGCoins deduction notice:', err);
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+      window.print();
     }
   </script>
 </body>

@@ -579,3 +579,57 @@ def sg_analyze_logs(req: SgLogAnalysisRequest):
         "markdown": markdown_report
     }
 
+
+# ==========================================
+# SEPARATE 3-COMPONENT SUPPORT ENGINE
+# ==========================================
+from support_engine import SupportKnowledgeBase, ActionSpyerMemory, SupportInferenceEngine
+
+support_kb = SupportKnowledgeBase(db_client=db)
+support_memory = ActionSpyerMemory()
+support_inference = SupportInferenceEngine(support_kb, support_memory)
+
+
+class SupportRecommendRequest(BaseModel):
+    category: str = ""
+    problem: str = ""
+    situation: str = ""
+    stateMemory: dict = Field(default_factory=dict)
+
+
+class SupportChatRequest(BaseModel):
+    question: str
+    history: List[dict] = Field(default_factory=list)
+    stateMemory: dict = Field(default_factory=dict)
+
+
+@app.post("/api/py/support-engine/crawl")
+def support_engine_crawl():
+    data = support_kb.crawl_all(force=True)
+    return {"success": True, "stats": data.get("stats", {})}
+
+
+@app.post("/api/py/support-engine/recommend")
+def support_engine_recommend(req: SupportRecommendRequest):
+    result = support_inference.recommend_similar_tickets(
+        category=req.category,
+        problem=req.problem,
+        situation=req.situation,
+        raw_state_memory=req.stateMemory,
+    )
+    return {"success": True, **result}
+
+
+@app.post("/api/py/support-engine/chat")
+def support_engine_chat(req: SupportChatRequest):
+    mem = support_memory.normalize_state_memory(req.stateMemory)
+    ctx = support_kb.search_for_chatbot(req.question)
+    result = support_memory.answer_support_chatbot(
+        question=req.question,
+        history=req.history,
+        kb_context=ctx,
+        state_memory=mem,
+    )
+    return {"success": True, **result}
+
+

@@ -123,12 +123,14 @@
         </h2>
         <div class="sol-form-grid">
           <div class="sol-form-group">
-            <label class="sol-label">Subject Name <span class="req">*</span></label>
-            <input type="text" id="inpSubjectName" class="sol-input" placeholder="e.g. Data Structures & Algorithms" required oninput="updateLivePreview()">
+            <label class="sol-label">Subject Name (Resource Title) <span class="req">*</span></label>
+            <input type="text" id="inpSubjectName" class="sol-input" placeholder="e.g. Data Structures & Algorithms — Unit 1-3 Assignment Solution" required oninput="updateLivePreview()">
+            <small style="display:block; margin-top:4px; color:#94a3b8; font-size:0.74rem;">Used as the public Resource Title: <strong>Subject Name + Brief Resource Info</strong> (e.g. <em>DBMS — Normalization Assignment</em>).</small>
           </div>
           <div class="sol-form-group">
             <label class="sol-label">Subject Code <span class="req">*</span></label>
             <input type="text" id="inpSubjectCode" class="sol-input" placeholder="e.g. BCA-301" required oninput="updateLivePreview()">
+            <small style="display:block; margin-top:4px; color:#94a3b8; font-size:0.74rem;">Exact paper code (e.g. <code>BCA-301</code>, <code>CS-502</code>) verifies the curriculum subject.</small>
           </div>
           <div class="sol-form-group">
             <label class="sol-label">Course &amp; Section <span class="req">*</span> <span style="font-size:0.75rem; color:#a5b4fc;">{Course}-{Sec}</span></label>

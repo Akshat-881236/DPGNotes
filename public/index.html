@@ -36,6 +36,11 @@
     "name": "DPGNotes",
     "url": "https://dpgnotes.web.app",
     "logo": "https://dpgnotes.web.app/ANH.png",
+    "parentOrganization": {
+      "@type": "Organization",
+      "name": "Akshat Network Hub",
+      "url": "https://akshat-881236.github.io/AkshatNetworkHub/"
+    },
     "sameAs": [
       "https://github.com/Akshat-881236/DPGNotes",
       "https://akshat-881236.github.io/AkshatNetworkHub"
@@ -1536,13 +1541,16 @@
       border-left: 1px solid rgba(255, 255, 255, 0.1) !important;
       color: #f8fafc !important;
       width: 320px !important;
+      max-width: 88vw !important;
     }
     .offcanvas-edu .offcanvas-header {
       border-bottom: 1px solid rgba(255, 255, 255, 0.08);
       padding: 1.25rem 1.5rem;
     }
     .offcanvas-edu .offcanvas-body {
-      padding: 1.5rem;
+      padding: 1.25rem;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
     }
     .drawer-section-label {
       font-size: 0.72rem;
@@ -2449,6 +2457,7 @@
         </div>
       </a>
       <nav class="desktop-nav d-none d-lg-flex">
+        <a href="about.html" class="nav-pill-link">About</a>
         <a href="#resourcesHub" class="nav-pill-link">Notes &amp; PYQs</a>
         <a href="#academicTools" class="nav-pill-link">Academic Suites</a>
         <a href="train_model.html" class="nav-pill-link">AI Engine</a>
@@ -2550,18 +2559,25 @@
           </button>
         </div>
       </div>
-      <span class="drawer-section-label">Academic Hub</span>
+      <span class="drawer-section-label">Explore &amp; Navigation</span>
+      <a href="index.html" class="drawer-link"><i class="ri-home-4-line"></i> Home</a>
+      <a href="about.html" class="drawer-link"><i class="ri-information-line"></i> About DPGNotes</a>
       <a href="#resourcesHub" class="drawer-link"><i class="ri-book-open-line"></i> All Notes &amp; Exam PYQs</a>
+      <a href="#academicTools" class="drawer-link"><i class="ri-tools-line"></i> Academic Suites</a>
+      <a href="study-hub.html" class="drawer-link"><i class="ri-graduation-cap-line"></i> Study Hub</a>
+      <span class="drawer-section-label">Generators &amp; AI</span>
       <a href="AssignmentCoverPageGenerator/index.html" class="drawer-link"><i class="ri-file-edit-line"></i> Assignment Cover Generator</a>
       <a href="PracticalCoverPageGenerator/index.html" class="drawer-link"><i class="ri-flask-line"></i> Practical File Cover Generator</a>
+      <a href="canvas-draw.html" class="drawer-link"><i class="ri-palette-line"></i> Canvas GHTML Creator</a>
       <a href="train_model.html" class="drawer-link"><i class="ri-brain-line"></i> AI Academic Knowledge Engine</a>
       <a href="dashboard.html" class="drawer-link"><i class="ri-dashboard-line"></i> Contributor Dashboard</a>
-      <span class="drawer-section-label">Curriculum &amp; Legal</span>
+      <span class="drawer-section-label">Curriculum, Legal &amp; Support</span>
       <a href="#curriculumDocs" class="drawer-link"><i class="ri-article-line"></i> Syllabus &amp; Exam Documentation</a>
-      <a href="https://dpgnotes.web.app/overview/index.html" class="drawer-link" style="color:#eab308; font-weight:700;"><i class="ri-shield-keyhole-line"></i> Confidential System Overview</a>
+      <a href="overview/index.html" class="drawer-link" style="color:#eab308; font-weight:700;"><i class="ri-shield-keyhole-line"></i> Confidential System Overview</a>
       <a href="Docs/index.html" class="drawer-link"><i class="ri-file-text-line"></i> Platform Documentation</a>
       <a href="legal/index.html" class="drawer-link"><i class="ri-shield-check-line"></i> Legal &amp; Compliance Center</a>
-      <a href="support-contact-form.html" class="drawer-link"><i class="ri-customer-service-2-line"></i> Grievance &amp; Support Desk</a>
+      <a href="support/index.html" class="drawer-link"><i class="ri-community-line"></i> Community Support Desk</a>
+      <a href="support-contact-form.html" class="drawer-link"><i class="ri-customer-service-2-line"></i> Grievance &amp; Contact</a>
     </div>
   </div>
   <main>
@@ -2593,6 +2609,7 @@
           <a href="dpgnotes-serp.html?query=Operating+Systems" class="search-chip chip-amber">Operating Systems</a>
           <a href="dpgnotes-serp.html?tag=Aptitude+%26+LR" class="search-chip chip-violet">Logical Reasoning</a>
           <a href="dpgnotes-serp.html?tag=Interview+Questions" class="search-chip chip-teal">Interview Prep</a>
+          <a href="about.html" class="search-chip chip-indigo">About DPGNotes</a>
         </div>
         <div class="stats-strip">
           <div class="stat-pill">
@@ -3273,6 +3290,8 @@
             <li><a href="dashboard.html">Contributor Dashboard</a></li>
             <li><a href="train_model.html">AI Knowledge Engine</a></li>
             <li><a href="Docs/index.html">Platform Documentation</a></li>
+            <li><a href="about.html">About DPGNotes</a></li>
+            <li><a href="support/index.html">Community Support Desk</a></li>
           </ul>
           <div class="grievance-box">
             <div class="grievance-header">
@@ -3299,6 +3318,8 @@
       <div class="footer-bottom-bar">
         <p class="m-0">&copy; 2026 DPGNotes | <a href="https://akshat-881236.github.io/AkshatNetworkHub/" target="_blank" rel="noopener" style="color:#94a3b8; text-decoration:underline;">Akshat Network Hub</a>. All rights reserved.</p>
         <div class="footer-legal-inline">
+          <a href="about.html">About</a>
+          <span>&bull;</span>
           <a href="legal/privacy-policy.html">Privacy</a>
           <span>&bull;</span>
           <a href="legal/terms-conditions.html">Terms</a>

@@ -7,4 +7,11 @@ if (typeof window !== 'undefined') {
   } else {
     window.API_BASE_URL = RENDER_BACKEND_URL;
   }
+  if (!window.__dpgActionSpyerScriptLoaded && typeof document !== 'undefined' && document.head) {
+    window.__dpgActionSpyerScriptLoaded = true;
+    var spyerScript = document.createElement('script');
+    spyerScript.src = '/action-spyer.js?v=1.0.0';
+    spyerScript.async = true;
+    document.head.appendChild(spyerScript);
+  }
 }

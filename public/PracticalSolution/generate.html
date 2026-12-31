@@ -123,12 +123,14 @@
         </h2>
         <div class="sol-form-grid">
           <div class="sol-form-group">
-            <label class="sol-label">Subject / Lab Name <span class="req">*</span></label>
-            <input type="text" id="inpSubjectName" class="sol-input" placeholder="e.g. Data Structures & Algorithms Lab" required>
+            <label class="sol-label">Subject / Lab Name (Resource Title) <span class="req">*</span></label>
+            <input type="text" id="inpSubjectName" class="sol-input" placeholder="e.g. Data Structures & Algorithms Lab — Stack & Queue Practical File" required>
+            <small style="display:block; margin-top:4px; color:#94a3b8; font-size:0.74rem;">Used as the public Resource Title: <strong>Subject Name + Brief Resource Info</strong> (e.g. <em>DBMS Lab — SQL Joins Practical</em>).</small>
           </div>
           <div class="sol-form-group">
             <label class="sol-label">Subject / Lab Code <span class="req">*</span></label>
             <input type="text" id="inpSubjectCode" class="sol-input" placeholder="e.g. BCA-301P" required>
+            <small style="display:block; margin-top:4px; color:#94a3b8; font-size:0.74rem;">Exact lab/paper code (e.g. <code>BCA-301P</code>, <code>CS-502L</code>) verifies the curriculum subject.</small>
           </div>
           <div class="sol-form-group">
             <label class="sol-label">Course &amp; Section <span class="req">*</span> <span style="font-size:0.75rem; color:#a5b4fc;">{Course}-{Sec}</span></label>
